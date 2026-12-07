@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
             CompanySettingsSeeder::class,
             RankSlabSeeder::class,
             UserAndAssociateSeeder::class,
+            LandingCmsSeeder::class,
         ]);
     }
 }

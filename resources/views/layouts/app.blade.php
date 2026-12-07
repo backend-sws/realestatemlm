@@ -4,31 +4,34 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', config('app.name', 'RealEstate MLM'))</title>
+    <title>@yield('title', config('app.name', 'RealEstate Advisory'))</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-dvh bg-[#FAF9F6] text-stone-900 antialiased flex flex-col">
-    {{-- Top Subtle Editorial Compliance Strip --}}
-    <div class="bg-[#F3EFE7] border-b border-[#E5DEC9] text-stone-700 text-xs">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
-            <p class="font-medium">
-                Verified Plot Sales &amp; Cleared Brokerage Network <span class="mx-1.5 text-stone-400">•</span> RERA-Ready Documentation <span class="mx-1.5 text-stone-400">•</span> ₹0 Joining Income
+<body class="min-h-dvh bg-white text-[#1f1e1c] antialiased flex flex-col">
+    {{-- Top Minimalist Editorial Strip --}}
+    <div class="bg-[#F7F5F1] border-b border-black/10 text-[#5F5A52] text-[11px] tracking-wide">
+        <div class="max-w-[84rem] mx-auto px-4 sm:px-8 py-2 flex flex-wrap items-center justify-between gap-2">
+            <p class="font-normal">
+                Verified Plotted Developments <span class="mx-2 text-[#B8936A]">|</span> RERA Documented Workflow <span class="mx-2 text-[#B8936A]">|</span> Zero Recruitment Fees
             </p>
-            <div class="flex items-center gap-4 font-semibold">
-                <a href="{{ route('policy.rera') }}" class="hover:text-emerald-900 underline-offset-4 hover:underline">RERA Disclosure</a>
-                <a href="{{ route('landing') }}#callback-inquiry" class="text-emerald-900 hover:underline underline-offset-4">Book Site Visit →</a>
+            <div class="flex items-center gap-5 font-medium">
+                <a href="{{ route('policy.rera') }}" class="hover:text-[#161616] transition">RERA Disclosure</a>
+                <a href="{{ route('landing') }}#callback-inquiry" class="text-[#161616] hover:text-[#8C6A43] transition">Schedule Private Tour →</a>
             </div>
         </div>
     </div>
 
-    {{-- Clean Light Sticky Header --}}
+    {{-- Clean Editorial Light Sticky Header --}}
     <header class="site-header sticky top-0 z-30">
         <div class="header-inner">
-            <a class="text-base sm:text-lg font-bold tracking-tight text-stone-900 no-underline flex items-center gap-2.5" href="{{ route('landing') }}">
-                <span class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-900 text-amber-100 font-bold shadow-sm" aria-hidden="true">RE</span>
+            <a class="text-stone-900 no-underline flex items-center gap-3" href="{{ route('landing') }}">
+                <span class="inline-flex h-10 w-10 items-center justify-center rounded-sm bg-[#161616] text-[#F7F5F1] font-display font-medium tracking-wider text-sm" aria-hidden="true">RE</span>
                 <span class="flex flex-col leading-none">
-                    <span>{{ config('app.name', 'RealEstate MLM') }}</span>
-                    <span class="text-[10px] font-semibold uppercase tracking-widest text-amber-800 mt-0.5">Plot &amp; Associate Advisory</span>
+                    <span class="font-display font-semibold tracking-wider text-sm sm:text-base uppercase text-[#161616]">{{ config('app.name', 'RealEstate Advisory') }}</span>
+                    <span class="text-[10px] font-medium uppercase tracking-[0.2em] text-[#8C6A43] mt-1">Plots &amp; Associate Partners</span>
                 </span>
             </a>
 
@@ -40,7 +43,7 @@
                     popovertargetaction="toggle"
                     aria-controls="site-menu"
                 >
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
                         <line x1="3" y1="6" x2="21" y2="6" />
                         <line x1="3" y1="12" x2="21" y2="12" />
                         <line x1="3" y1="18" x2="21" y2="18" />
@@ -54,21 +57,21 @@
                             Home
                         </a>
                     </li>
-                    <li><a href="{{ route('landing') }}#plot-areas">Plot Areas</a></li>
-                    <li><a href="{{ route('landing') }}#featured-projects">Projects</a></li>
+                    <li><a href="{{ route('landing') }}#plot-areas">Locations</a></li>
+                    <li><a href="{{ route('landing') }}#featured-projects">Developments</a></li>
                     <li><a href="{{ route('landing') }}#gallery">Gallery</a></li>
-                    <li><a href="{{ route('landing') }}#testimonials">Testimonials</a></li>
+                    <li><a href="{{ route('landing') }}#testimonials">Reviews</a></li>
                     <li><a href="{{ route('landing') }}#faq">FAQ</a></li>
                     @auth
                         @if (auth()->user()->canAccessAdminPanel())
                             <li>
-                                <a href="{{ route('admin.dashboard') }}" class="sm:ml-1 sm:bg-emerald-900 sm:text-white sm:hover:bg-emerald-950 font-semibold">
+                                <a href="{{ route('admin.dashboard') }}" class="nav-cta-solid sm:ml-2">
                                     Admin Panel
                                 </a>
                             </li>
                         @else
                             <li>
-                                <a href="{{ route('associate.dashboard') }}" class="sm:ml-1 sm:bg-emerald-900 sm:text-white sm:hover:bg-emerald-950 font-semibold">
+                                <a href="{{ route('associate.dashboard') }}" class="nav-cta-solid sm:ml-2">
                                     Associate Portal
                                 </a>
                             </li>
@@ -76,19 +79,19 @@
                         <li>
                             <form method="POST" action="{{ route('logout') }}" class="inline">
                                 @csrf
-                                <button type="submit" class="w-full text-start px-3 py-2 rounded-lg text-sm font-semibold text-red-700 hover:bg-red-50 cursor-pointer">
+                                <button type="submit" class="w-full text-start px-3 py-2 text-xs font-semibold uppercase tracking-wider text-red-700 hover:bg-red-50 cursor-pointer">
                                     Logout
                                 </button>
                             </form>
                         </li>
                     @else
                         <li>
-                            <a href="{{ route('login') }}" @if (request()->routeIs('login')) aria-current="page" @endif class="sm:border sm:border-stone-300 sm:bg-white sm:hover:bg-stone-100">
+                            <a href="{{ route('login') }}" @if (request()->routeIs('login')) aria-current="page" @endif class="nav-cta-outline sm:ml-2">
                                 Sign In
                             </a>
                         </li>
                         <li>
-                            <a href="{{ route('register') }}" @if (request()->routeIs('register')) aria-current="page" @endif class="sm:ml-1 sm:bg-emerald-900 sm:text-white sm:hover:bg-emerald-950 font-semibold">
+                            <a href="{{ route('register') }}" @if (request()->routeIs('register')) aria-current="page" @endif class="nav-cta-solid sm:ml-1">
                                 Join Network
                             </a>
                         </li>
@@ -102,63 +105,66 @@
         @yield('content')
     </main>
 
-    {{-- Comprehensive Light Luxury Footer --}}
-    <footer class="bg-[#F3EFE7] border-t border-[#E5DEC9] text-stone-700">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-14 grid gap-10 sm:grid-cols-2 lg:grid-cols-4 text-sm">
-            <div class="space-y-4">
-                <div class="flex items-center gap-2.5">
-                    <span class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-900 text-amber-100 font-bold" aria-hidden="true">RE</span>
-                    <span class="font-bold text-stone-900 text-base">{{ config('app.name', 'RealEstate MLM') }}</span>
+    {{-- Comprehensive Editorial Light Footer --}}
+    <footer class="bg-[#F7F5F1] border-t border-black/10 text-[#1F1E1C]">
+        <div class="max-w-[84rem] mx-auto px-4 sm:px-8 py-16 grid gap-12 sm:grid-cols-2 lg:grid-cols-12 text-sm">
+            <div class="lg:col-span-4 space-y-5">
+                <div class="flex items-center gap-3">
+                    <span class="inline-flex h-10 w-10 items-center justify-center rounded-sm bg-[#161616] text-[#F7F5F1] font-display font-medium tracking-wider text-sm" aria-hidden="true">RE</span>
+                    <div>
+                        <div class="font-display font-semibold tracking-wider uppercase text-sm text-[#161616]">{{ config('app.name', 'RealEstate Advisory') }}</div>
+                        <div class="text-[10px] uppercase tracking-[0.18em] text-[#8C6A43]">Your Compass in Plotted Real Estate</div>
+                    </div>
                 </div>
-                <p class="text-xs leading-relaxed text-stone-600">
-                    An integrated Real Estate Plot Inventory, Customer CRM, and Sponsor-Verified Associate Sales Network. Commissions are generated solely from verified plot sales and cleared brokerage.
+                <p class="text-xs leading-relaxed text-[#5F5A52] max-w-sm">
+                    Dedicated residential &amp; commercial plot advisory with concurrency-locked inventory, title verification, and a transparent differential associate commission plan backed strictly by verified sales.
                 </p>
-                <div class="text-xs text-stone-600 space-y-1">
-                    <div><strong class="text-stone-800">Advisory Desk:</strong> Mon–Sat, 10:00 AM – 6:30 PM IST</div>
-                    <div><strong class="text-stone-800">Compliance:</strong> RERA &amp; Direct-Selling Rules Framework</div>
+                <div class="text-xs text-[#5F5A52] space-y-1 pt-1">
+                    <div><strong class="text-[#161616] font-medium">Advisory Hours:</strong> Mon–Sat, 10:00 AM – 6:30 PM IST</div>
+                    <div><strong class="text-[#161616] font-medium">Policy Mode:</strong> Cleared Brokerage Only (5%–18% Cap)</div>
                 </div>
             </div>
 
-            <div class="space-y-3">
-                <h2 class="text-xs font-bold uppercase tracking-widest text-stone-900">Explore Properties</h2>
-                <ul class="space-y-2 text-xs">
-                    <li><a href="{{ route('landing') }}#plot-areas" class="hover:text-emerald-900 hover:underline">Prime Plot Areas &amp; Corridors</a></li>
-                    <li><a href="{{ route('landing') }}#featured-projects" class="hover:text-emerald-900 hover:underline">Featured Plotted Townships</a></li>
-                    <li><a href="{{ route('landing') }}#upcoming-launches" class="hover:text-emerald-900 hover:underline">Upcoming Launches</a></li>
-                    <li><a href="{{ route('landing') }}#gallery" class="hover:text-emerald-900 hover:underline">Project &amp; Site Gallery</a></li>
-                    <li><a href="{{ route('landing') }}#testimonials" class="hover:text-emerald-900 hover:underline">Client &amp; Associate Stories</a></li>
-                    <li><a href="{{ route('landing') }}#callback-inquiry" class="hover:text-emerald-900 hover:underline">Schedule a Site Visit</a></li>
+            <div class="lg:col-span-2 space-y-4">
+                <h2 class="eyebrow">Explore</h2>
+                <ul class="space-y-2.5 text-xs text-[#5F5A52]">
+                    <li><a href="{{ route('landing') }}#plot-areas" class="hover:text-[#161616] transition">Plot Corridors</a></li>
+                    <li><a href="{{ route('landing') }}#featured-projects" class="hover:text-[#161616] transition">Featured Plots</a></li>
+                    <li><a href="{{ route('landing') }}#upcoming-launches" class="hover:text-[#161616] transition">New Launches</a></li>
+                    <li><a href="{{ route('landing') }}#gallery" class="hover:text-[#161616] transition">Photo Gallery</a></li>
+                    <li><a href="{{ route('landing') }}#testimonials" class="hover:text-[#161616] transition">Client Reviews</a></li>
+                    <li><a href="{{ route('landing') }}#callback-inquiry" class="hover:text-[#161616] transition">Book Site Visit</a></li>
                 </ul>
             </div>
 
-            <div class="space-y-3">
-                <h2 class="text-xs font-bold uppercase tracking-widest text-stone-900">Associate &amp; Operations</h2>
-                <ul class="space-y-2 text-xs">
-                    <li><a href="{{ route('login') }}" class="hover:text-emerald-900 hover:underline">Staff &amp; Super Admin Login</a></li>
-                    <li><a href="{{ route('register') }}" class="hover:text-emerald-900 hover:underline">Register with Sponsor Code</a></li>
-                    <li><a href="{{ route('landing') }}#sale-workflow" class="hover:text-emerald-900 hover:underline">12-Step Verified Sale Workflow</a></li>
-                    <li><a href="{{ route('landing') }}#differential-model" class="hover:text-emerald-900 hover:underline">Differential Commission Model</a></li>
-                    <li><a href="{{ route('landing') }}#slabs" class="hover:text-emerald-900 hover:underline">Rank Slabs (5%–18% Draft)</a></li>
-                    <li><a href="{{ route('landing') }}#rewards" class="hover:text-emerald-900 hover:underline">Milestone Reward Catalog</a></li>
+            <div class="lg:col-span-3 space-y-4">
+                <h2 class="eyebrow">Associate Network</h2>
+                <ul class="space-y-2.5 text-xs text-[#5F5A52]">
+                    <li><a href="{{ route('login') }}" class="hover:text-[#161616] transition">Staff &amp; Super Admin Login</a></li>
+                    <li><a href="{{ route('register') }}" class="hover:text-[#161616] transition">Associate Registration</a></li>
+                    <li><a href="{{ route('landing') }}#sale-workflow" class="hover:text-[#161616] transition">12-Step Sale Lifecycle</a></li>
+                    <li><a href="{{ route('landing') }}#differential-model" class="hover:text-[#161616] transition">Differential Payout Math</a></li>
+                    <li><a href="{{ route('landing') }}#slabs" class="hover:text-[#161616] transition">Rank Slabs (Draft)</a></li>
+                    <li><a href="{{ route('landing') }}#rewards" class="hover:text-[#161616] transition">Milestone Rewards</a></li>
                 </ul>
             </div>
 
-            <div class="space-y-3">
-                <h2 class="text-xs font-bold uppercase tracking-widest text-stone-900">Legal &amp; Policies</h2>
-                <ul class="space-y-2 text-xs">
-                    <li><a href="{{ route('policy.privacy') }}" class="hover:text-emerald-900 hover:underline">Privacy Policy &amp; Data Masking</a></li>
-                    <li><a href="{{ route('policy.terms') }}" class="hover:text-emerald-900 hover:underline">Terms of Service &amp; Associate Policy</a></li>
-                    <li><a href="{{ route('policy.refund') }}" class="hover:text-emerald-900 hover:underline">Refund &amp; Cancellation Policy</a></li>
-                    <li><a href="{{ route('policy.rera') }}" class="hover:text-emerald-900 hover:underline">RERA &amp; Direct-Selling Disclosure</a></li>
-                    <li><a href="{{ route('landing') }}#faq" class="hover:text-emerald-900 hover:underline">Frequently Asked Questions</a></li>
+            <div class="lg:col-span-3 space-y-4">
+                <h2 class="eyebrow">Legal &amp; Governance</h2>
+                <ul class="space-y-2.5 text-xs text-[#5F5A52]">
+                    <li><a href="{{ route('policy.privacy') }}" class="hover:text-[#161616] transition">Privacy Policy &amp; Data Masking</a></li>
+                    <li><a href="{{ route('policy.terms') }}" class="hover:text-[#161616] transition">Terms of Service &amp; Associate Policy</a></li>
+                    <li><a href="{{ route('policy.refund') }}" class="hover:text-[#161616] transition">Refund &amp; Cancellation Policy</a></li>
+                    <li><a href="{{ route('policy.rera') }}" class="hover:text-[#161616] transition">RERA &amp; Direct-Selling Disclosure</a></li>
+                    <li><a href="{{ route('landing') }}#faq" class="hover:text-[#161616] transition">Frequently Asked Questions</a></li>
                 </ul>
             </div>
         </div>
 
-        <div class="border-t border-[#E5DEC9] bg-[#ECE6DA]">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3 text-xs text-stone-600">
-                <span>© {{ date('Y') }} {{ config('app.name', 'RealEstate MLM') }}. All rights reserved.</span>
-                <span>No joining fees, no guaranteed returns — verified plot brokerage model only.</span>
+        <div class="border-t border-black/10 bg-[#EFEAE0]">
+            <div class="max-w-[84rem] mx-auto px-4 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-3 text-[11px] text-[#5F5A52]">
+                <span>© {{ date('Y') }} {{ config('app.name', 'RealEstate Advisory') }}. All rights reserved.</span>
+                <span>Verified plot sales &amp; cleared brokerage only • ₹0 joining or recruitment commission.</span>
             </div>
         </div>
     </footer>

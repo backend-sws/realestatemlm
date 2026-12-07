@@ -275,6 +275,7 @@ function initGalleryLightbox() {
 function initPlotFinder() {
     const form = document.getElementById('plot-finder-form');
     const targetArea = document.getElementById('field-preferred_area');
+    const targetSize = document.getElementById('field-plot_dimension');
     const inquirySection = document.getElementById('callback-inquiry');
     if (!form || !targetArea || !inquirySection) {
         return;
@@ -282,9 +283,13 @@ function initPlotFinder() {
 
     form.addEventListener('submit', (event) => {
         event.preventDefault();
-        const selected = form.querySelector('[name="finder_area"]')?.value;
-        if (selected) {
-            targetArea.value = selected;
+        const selectedArea = form.querySelector('[name="finder_area"]')?.value;
+        const selectedSize = form.querySelector('[name="finder_size"]')?.value;
+        if (selectedArea) {
+            targetArea.value = selectedArea;
+        }
+        if (targetSize && selectedSize) {
+            targetSize.value = selectedSize;
         }
         inquirySection.scrollIntoView({ behavior: 'smooth' });
         targetArea.focus();

@@ -1,0 +1,292 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Exceptions\BusinessRuleException;
+use App\Models\CompanySettings;
+use App\Models\LandingContent;
+use App\Models\LandingFormOption;
+use App\Models\LandingInquiry;
+use App\Models\LandingMediaItem;
+use App\Models\PlotCorridor;
+use App\Models\RankSlab;
+use App\Models\User;
+use App\Support\ServiceResult;
+use App\Traits\NormalizesContact;
+use Illuminate\Support\Str;
+
+class LandingCmsService extends BaseService
+{
+    use NormalizesContact;
+
+    /**
+     * Load all dynamic public landing page data from database tables.
+     *
+     * @return array<string, mixed>
+     */
+    public function getPublicLandingPayload(): array
+    {
+        $settings = CompanySettings::query()->latest('policy_version')->first();
+        $rankSlabs = RankSlab::query()
+            ->where('policy_version', $settings?->policy_version ?? 1)
+            ->orderBy('rank_level')
+            ->get();
+
+        $plotCorridors = PlotCorridor::query()
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+
+        $formOptions = LandingFormOption::query()
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get()
+            ->groupBy('group_key');
+
+        $contents = LandingContent::query()
+            ->get()
+            ->keyBy('section_key');
+
+        $mediaItems = LandingMediaItem::query()
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get()
+            ->groupBy('type');
+
+        return [
+            'settings' => $settings,
+            'rankSlabs' => $rankSlabs,
+            'plotCorridors' => $plotCorridors,
+            'plotDimensionOptions' => $formOptions->get('plot_dimension', collect()),
+            'advisoryIntentOptions' => $formOptions->get('advisory_intent', collect()),
+            'inquiryTypeOptions' => $formOptions->get('inquiry_type', collect()),
+            'contents' => $contents,
+            'featuredProjects' => $mediaItems->get('featured_project', collect()),
+            'galleryItems' => $mediaItems->get('gallery', collect()),
+            'testimonials' => $mediaItems->get('testimonial', collect()),
+            'faqs' => $mediaItems->get('faq', collect()),
+        ];
+    }
+
+    /**
+     * Persist a public site-visit or callback inquiry dynamically validated against CMS dropdowns.
+     *
+     * @param  array{full_name: string, mobile: string, preferred_area: string, plot_dimension?: ?string, inquiry_type: string}  $data
+     */
+    public function storeInquiry(array $data): ServiceResult
+    {
+        return $this->runInTransaction(function () use ($data): ServiceResult {
+            $normalizedMobile = $this->normalizeMobile($data['mobile']);
+
+            if ($normalizedMobile === null || strlen($normalizedMobile) !== 10) {
+                throw new BusinessRuleException('Please enter a valid 10-digit Indian mobile number.', 'INVALID_MOBILE');
+            }
+
+            $inquiry = LandingInquiry::query()->create([
+                'full_name' => trim($data['full_name']),
+                'mobile' => trim($data['mobile']),
+                'normalized_mobile' => $normalizedMobile,
+                'preferred_area' => $data['preferred_area'],
+                'plot_dimension' => $data['plot_dimension'] ?? null,
+                'inquiry_type' => $data['inquiry_type'],
+                'status' => 'NEW',
+            ]);
+
+            $this->recordAudit(
+                action: 'LANDING_INQUIRY_SUBMITTED',
+                entityType: LandingInquiry::class,
+                entityId: $inquiry->id,
+                after: [
+                    'full_name' => $inquiry->full_name,
+                    'normalized_mobile' => $normalizedMobile,
+                    'preferred_area' => $inquiry->preferred_area,
+                    'inquiry_type' => $inquiry->inquiry_type,
+                ],
+                reason: 'Public landing callback / site-visit inquiry recorded.',
+            );
+
+            return $this->ok(
+                "Thank you, {$inquiry->full_name}. Our property advisory desk will contact you shortly.",
+                $inquiry,
+                201,
+            );
+        });
+    }
+
+    /**
+     * Load CMS management collections for Super Admin.
+     *
+     * @return array<string, mixed>
+     */
+    public function getAdminCmsPayload(): array
+    {
+        return [
+            'corridors' => PlotCorridor::query()->orderBy('sort_order')->orderBy('id')->get(),
+            'formOptions' => LandingFormOption::query()->orderBy('group_key')->orderBy('sort_order')->get(),
+            'contents' => LandingContent::query()->orderBy('section_key')->get(),
+            'mediaItems' => LandingMediaItem::query()->orderBy('type')->orderBy('sort_order')->get(),
+            'inquiries' => LandingInquiry::query()->latest()->limit(50)->get(),
+        ];
+    }
+
+    /**
+     * @param  array{name: string, tag: string, size_range_label: string, description: string, sort_order?: int}  $data
+     */
+    public function createCorridor(User $actor, array $data): ServiceResult
+    {
+        return $this->runInTransaction(function () use ($actor, $data): ServiceResult {
+            $slug = Str::slug($data['name']);
+            if (PlotCorridor::query()->where('slug', $slug)->exists()) {
+                throw new BusinessRuleException('A plot corridor with this name already exists.', 'DUPLICATE_CORRIDOR');
+            }
+
+            $corridor = PlotCorridor::query()->create([
+                'name' => $data['name'],
+                'slug' => $slug,
+                'tag' => $data['tag'],
+                'size_range_label' => $data['size_range_label'],
+                'description' => $data['description'],
+                'sort_order' => (int) ($data['sort_order'] ?? (PlotCorridor::query()->max('sort_order') + 1)),
+                'is_active' => true,
+            ]);
+
+            $this->recordAudit('LANDING_CORRIDOR_CREATED', PlotCorridor::class, $corridor->id, after: $corridor->toArray(), reason: "Added by {$actor->name}");
+
+            return $this->ok("Plot corridor '{$corridor->name}' added to landing page & form dropdowns.", $corridor, 201);
+        });
+    }
+
+    public function toggleCorridor(PlotCorridor $corridor): ServiceResult
+    {
+        return $this->runInTransaction(function () use ($corridor): ServiceResult {
+            $before = ['is_active' => $corridor->is_active];
+            $corridor->update(['is_active' => ! $corridor->is_active]);
+
+            $this->recordAudit('LANDING_CORRIDOR_TOGGLED', PlotCorridor::class, $corridor->id, before: $before, after: ['is_active' => $corridor->is_active]);
+
+            return $this->ok("Corridor '{$corridor->name}' status updated.");
+        });
+    }
+
+    /**
+     * @param  array{group_key: string, label: string, value?: ?string, sort_order?: int}  $data
+     */
+    public function createFormOption(array $data): ServiceResult
+    {
+        return $this->runInTransaction(function () use ($data): ServiceResult {
+            $rawValue = isset($data['value']) && trim($data['value']) !== ''
+                ? trim($data['value'])
+                : Str::slug($data['label'], '_');
+            $value = strtolower($rawValue);
+
+            if (LandingFormOption::query()->where('group_key', $data['group_key'])->where('value', $value)->exists()) {
+                throw new BusinessRuleException('This dropdown option already exists in the selected group.', 'DUPLICATE_OPTION');
+            }
+
+            $option = LandingFormOption::query()->create([
+                'group_key' => $data['group_key'],
+                'label' => $data['label'],
+                'value' => $value,
+                'sort_order' => (int) ($data['sort_order'] ?? (LandingFormOption::query()->where('group_key', $data['group_key'])->max('sort_order') + 1)),
+                'is_active' => true,
+            ]);
+
+            $this->recordAudit('LANDING_FORM_OPTION_CREATED', LandingFormOption::class, $option->id, after: $option->toArray());
+
+            return $this->ok("Dropdown option '{$option->label}' added.", $option, 201);
+        });
+    }
+
+    public function toggleFormOption(LandingFormOption $option): ServiceResult
+    {
+        return $this->runInTransaction(function () use ($option): ServiceResult {
+            $option->update(['is_active' => ! $option->is_active]);
+            $this->recordAudit('LANDING_FORM_OPTION_TOGGLED', LandingFormOption::class, $option->id, after: ['is_active' => $option->is_active]);
+
+            return $this->ok("Form option '{$option->label}' updated.");
+        });
+    }
+
+    /**
+     * @param  array{eyebrow?: ?string, title: string, subtitle?: ?string, body?: ?string, cta_label?: ?string, cta_url?: ?string}  $data
+     */
+    public function updateContentSection(User $actor, LandingContent $content, array $data): ServiceResult
+    {
+        return $this->runInTransaction(function () use ($actor, $content, $data): ServiceResult {
+            $before = $content->only(['eyebrow', 'title', 'subtitle', 'body', 'cta_label', 'cta_url']);
+
+            $content->update([
+                'eyebrow' => $data['eyebrow'] ?? $content->eyebrow,
+                'title' => $data['title'],
+                'subtitle' => $data['subtitle'] ?? null,
+                'body' => $data['body'] ?? null,
+                'cta_label' => $data['cta_label'] ?? null,
+                'cta_url' => $data['cta_url'] ?? null,
+                'updated_by' => $actor->id,
+            ]);
+
+            $this->recordAudit(
+                'LANDING_CONTENT_UPDATED',
+                LandingContent::class,
+                $content->id,
+                before: $before,
+                after: $content->only(['eyebrow', 'title', 'subtitle', 'body', 'cta_label', 'cta_url']),
+            );
+
+            return $this->ok("Section '{$content->section_key}' updated on the landing page.");
+        });
+    }
+
+    /**
+     * @param  array{type: string, title: string, subtitle?: ?string, body?: ?string, image_path?: ?string, rating?: ?int}  $data
+     */
+    public function createMediaItem(array $data): ServiceResult
+    {
+        return $this->runInTransaction(function () use ($data): ServiceResult {
+            $item = LandingMediaItem::query()->create([
+                'type' => $data['type'],
+                'title' => $data['title'],
+                'subtitle' => $data['subtitle'] ?? null,
+                'body' => $data['body'] ?? null,
+                'image_path' => $data['image_path'] ?? null,
+                'rating' => $data['rating'] ?? null,
+                'sort_order' => (int) (LandingMediaItem::query()->where('type', $data['type'])->max('sort_order') + 1),
+                'is_active' => true,
+            ]);
+
+            $this->recordAudit('LANDING_MEDIA_CREATED', LandingMediaItem::class, $item->id, after: $item->toArray());
+
+            return $this->ok("Item '{$item->title}' added to {$item->type}.", $item, 201);
+        });
+    }
+
+    public function toggleMediaItem(LandingMediaItem $item): ServiceResult
+    {
+        return $this->runInTransaction(function () use ($item): ServiceResult {
+            $item->update(['is_active' => ! $item->is_active]);
+            $this->recordAudit('LANDING_MEDIA_TOGGLED', LandingMediaItem::class, $item->id, after: ['is_active' => $item->is_active]);
+
+            return $this->ok("Landing item '{$item->title}' updated.");
+        });
+    }
+
+    public function updateInquiryStatus(LandingInquiry $inquiry, string $status, ?string $notes = null): ServiceResult
+    {
+        return $this->runInTransaction(function () use ($inquiry, $status, $notes): ServiceResult {
+            $before = $inquiry->only(['status', 'notes']);
+            $inquiry->update([
+                'status' => $status,
+                'notes' => $notes ?? $inquiry->notes,
+            ]);
+
+            $this->recordAudit('LANDING_INQUIRY_UPDATED', LandingInquiry::class, $inquiry->id, before: $before, after: $inquiry->only(['status', 'notes']));
+
+            return $this->ok("Inquiry #{$inquiry->id} marked as {$status}.");
+        });
+    }
+}

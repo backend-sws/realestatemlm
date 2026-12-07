@@ -72,6 +72,11 @@ app/
 | 17 | `payout_batches` & `payout_lines` | Batch: `id`, `batch_code`, `period_start`, `period_end`, `status`, `authorized_by`, `authorized_at`. Line: `id`, `payout_batch_id`, `associate_id`, `direct_income`, `team_income`, `back_forward`, `total_income`, `tds_amount`, `processing_charge`, `loan_deduction`, `payable_amount`, `carry_forward`, `payment_mode`, `bank_reference`, `paid_status`, `paid_at`, `remarks` |
 | 18 | `reward_claims` | `id`, `associate_id`, `rank_slab_id`, `group_business_snapshot`, `self_business_snapshot`, `status` (`RewardClaimStatus`), `verified_by`, `approved_by`, `delivery_proof`, `remarks` |
 | 19 | `audit_logs` | `id`, `actor_id`, `action`, `entity_type`, `entity_id`, `before_state` (JSON), `after_state` (JSON), `reason`, `ip_address`, `user_agent`, `created_at` |
+| 20 | `plot_corridors` | `id`, `name`, `slug`, `tag`, `size_range_label`, `description`, `sort_order`, `is_active` (powers Landing corridors + form dropdowns) |
+| 21 | `landing_form_options` | `id`, `group_key` (`plot_dimension`, `advisory_intent`, `inquiry_type`), `label`, `value`, `sort_order`, `is_active` |
+| 22 | `landing_contents` | `id`, `section_key` (unique: `hero`, `advisory`, `launch_spotlight`, `compliance`, `footer`), `eyebrow`, `title`, `subtitle`, `body`, `cta_label`, `cta_url`, `meta` (JSON), `updated_by` |
+| 23 | `landing_media_items` | `id`, `type` (`gallery`, `testimonial`, `faq`), `title`, `subtitle`, `body`, `image_path`, `rating`, `sort_order`, `is_active` |
+| 24 | `landing_inquiries` | `id`, `full_name`, `mobile`, `normalized_mobile`, `preferred_area`, `plot_dimension`, `inquiry_type`, `status` (`NEW`, `CONTACTED`, `CONVERTED_TO_LEAD`), `assigned_to_user_id`, `converted_lead_id`, `notes` |
 
 ---
 
@@ -99,9 +104,10 @@ app/
   - `CompanySettingsService` (effective-dated policy updates, version increments, audit logs; A17).
   - `AssociateService` (registration with valid active sponsor validation, unique `associate_code` & `referral_code`, zero joining payout, KYC/bank masking; A01, A02, A16).
   - `GenealogyService` (uses `PreventsCircularHierarchy`; tree traversal, direct/total team counts, Super Admin-only sponsor change with mandatory reason & audit after first sale; A03).
+  - `LandingCmsService` (Super Admin-managed dynamic landing page content: `plot_corridors`, `landing_form_options` for Plot Finder & Callback dropdowns, Hero/CTA text, Gallery images, Testimonials, FAQs, Footer contact details, and `landing_inquiries` inbox with audit logging).
   - Policies for `CompanySettings`, `Associate`, `RankSlab`.
 - **Blade Screens:**
-  - Login / Logout, Super Admin Settings & Rank Slab Manager (DRAFT banner), Associate Directory + KYC/Bank verification modal (masked PAN/Account by default), Interactive Genealogy Tree Explorer.
+  - Login / Logout, Super Admin Settings & Rank Slab Manager (DRAFT banner), **Super Admin Dynamic Landing CMS & Form Dropdown Manager** (edit Plot Corridors, Plot Dimensions, Inquiry Types, Gallery, Testimonials, FAQs, Hero/Footer copy & view Callback Inquiries), Associate Directory + KYC/Bank verification modal (masked PAN/Account by default), Interactive Genealogy Tree Explorer.
 - **Verification & Tests:**
   - Feature tests covering `A01`, `A02`, `A03`, `A16`, `A17` + RBAC checks across all 6 roles.
 
@@ -111,9 +117,9 @@ app/
 - **Migrations:**
   - `projects`, `plots`, `plot_price_histories`, `leads`, `lead_activities`, `site_visits`, `bookings`, `sale_payments`, `brokerage_receipts`.
 - **Services & Policies:**
-  - `ProjectService` (RERA number/status fields — configurable, never claiming legal compliance; project documents).
-  - `PlotInventoryService` (CRUD, price change history, time-limited `HELD` with expiry release, `lockForUpdate()` concurrency lock preventing simultaneous double-booking; A05).
-  - `LeadService` (`NormalizesContact` duplicate mobile/email detection, first-touch timestamp, Admin duplicate conflict resolution, separate `owner_associate_id` vs `sponsor_id`; A04).
+  - `ProjectService` (RERA number/status fields — configurable, never claiming legal compliance; project documents; `is_featured_on_landing` toggle feeding Landing Page Featured Townships dynamically).
+  - `PlotInventoryService` (CRUD, price change history, time-limited `HELD` with expiry release, `lockForUpdate()` concurrency lock preventing simultaneous double-booking; dynamically powers live plot availability counts on the Landing Page; A05).
+  - `LeadService` (`NormalizesContact` duplicate mobile/email detection, first-touch timestamp, Admin duplicate conflict resolution, separate `owner_associate_id` vs `sponsor_id`, plus one-click conversion from `landing_inquiries` into `leads`; A04).
   - `SiteVisitService` (schedule, outcome, assigned associate).
   - `BookingService` & `PaymentService` (booking form, discount approval, installment schedule, payment collection, `PlotStatus` transitions via `HasStatusTransitions`).
   - `RegistryVerificationService` & `BrokerageReceiptService` (Finance confirms cleared brokerage, computes `commissionable_brokerage = gross - gst - external_share`; A07).

@@ -17,9 +17,14 @@
                         Live commission payouts are disabled until all Section 14 Owner Policy Decisions (Qualification Period, Self Target Mode, Sale Eligibility &amp; TDS Rules) are confirmed.
                     </p>
                 </div>
-                <a href="#owner-config-section" class="rounded-xl bg-amber-900 px-4 py-2 text-xs font-bold text-white hover:bg-amber-950">
-                    Review Checklist
-                </a>
+                <div class="flex flex-wrap gap-2">
+                    <a href="{{ route('admin.landing-cms.index') }}" class="rounded-xl border border-amber-800/30 bg-white px-4 py-2 text-xs font-bold text-amber-950 hover:bg-amber-100">
+                        Manage Landing CMS
+                    </a>
+                    <a href="{{ route('admin.settings.index') }}" class="rounded-xl bg-amber-900 px-4 py-2 text-xs font-bold text-white hover:bg-amber-950">
+                        Configure Policy &amp; Slabs
+                    </a>
+                </div>
             </div>
         @endif
 

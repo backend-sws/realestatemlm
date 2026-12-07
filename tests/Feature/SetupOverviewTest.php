@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use Database\Seeders\CompanySettingsSeeder;
+use Database\Seeders\LandingCmsSeeder;
 use Database\Seeders\RankSlabSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -18,16 +19,18 @@ class SetupOverviewTest extends TestCase
         $this->seed([
             CompanySettingsSeeder::class,
             RankSlabSeeder::class,
+            LandingCmsSeeder::class,
         ]);
 
         $response = $this->get('/');
 
         $response->assertStatus(200);
-        $response->assertSee('Your Compass in Verified Plotted Real Estate');
-        $response->assertSee('Prime Plot Areas');
-        $response->assertSee('Project &amp; Site Gallery', false);
-        $response->assertSee('Trusted by Plot Buyers');
-        $response->assertSee('Frequently Asked Questions');
+        $response->assertSee('Your compass in');
+        $response->assertSee('verified plotted real estate');
+        $response->assertSee('we are at home');
+        $response->assertSee('site gallery');
+        $response->assertSee('families &amp; partners', false);
+        $response->assertSee('Frequently asked');
         $response->assertSee('Privacy Policy');
         $response->assertSee('DRAFT — Pending Owner Approval');
         $response->assertSee('18%');
@@ -37,6 +40,8 @@ class SetupOverviewTest extends TestCase
 
     public function test_policy_pages_and_callback_inquiry_work(): void
     {
+        $this->seed(LandingCmsSeeder::class);
+
         $this->get('/privacy-policy')->assertStatus(200)->assertSee('Privacy Policy');
         $this->get('/terms-of-service')->assertStatus(200)->assertSee('Terms of Service');
         $this->get('/refund-policy')->assertStatus(200)->assertSee('Refund &amp; Cancellation Policy', false);
@@ -46,15 +51,17 @@ class SetupOverviewTest extends TestCase
             'full_name' => 'Priya Singh',
             'mobile' => '+91 9876543219',
             'preferred_area' => 'East Bypass Corridor',
+            'plot_dimension' => '1000-1400',
             'inquiry_type' => 'site_visit',
             'privacy_accepted' => '1',
         ]);
 
         $inquiry->assertRedirect(route('landing').'#callback-inquiry');
         $inquiry->assertSessionHas('toast.type', 'success');
-        $this->assertDatabaseHas('audit_logs', [
-            'action' => 'LANDING_INQUIRY_SUBMITTED',
-            'entity_id' => '9876543219',
+        $this->assertDatabaseHas('landing_inquiries', [
+            'full_name' => 'Priya Singh',
+            'normalized_mobile' => '9876543219',
+            'preferred_area' => 'East Bypass Corridor',
         ]);
     }
 }

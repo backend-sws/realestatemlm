@@ -5,12 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Admin Panel — ' . config('app.name'))</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-dvh bg-slate-100 text-slate-900 antialiased">
     @php
         $user = auth()->user();
         $role = $user?->role;
+        $computedAccess = $moduleAccess ?? [
+            'projects' => $user?->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::ProjectManager, \App\Enums\UserRole::Auditor) ?? false,
+            'sales' => $user?->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::SalesAdmin, \App\Enums\UserRole::Auditor) ?? false,
+            'finance' => $user?->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::FinanceAdmin, \App\Enums\UserRole::Auditor) ?? false,
+            'associates' => $user?->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::SalesAdmin, \App\Enums\UserRole::FinanceAdmin, \App\Enums\UserRole::Auditor) ?? false,
+            'settings' => $user?->hasRole(\App\Enums\UserRole::SuperAdmin) ?? false,
+            'audit' => $user?->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::FinanceAdmin, \App\Enums\UserRole::Auditor) ?? false,
+        ];
     @endphp
 
     {{-- Mobile Navigation Drawer (modern-web-guidance: navigation-drawer) --}}
@@ -32,7 +43,7 @@
                         Close
                     </button>
                 </div>
-                @include('admin.partials.sidebar-links', ['moduleAccess' => $moduleAccess ?? []])
+                @include('admin.partials.sidebar-links', ['moduleAccess' => $computedAccess])
             </nav>
         </div>
     </dialog>
@@ -51,7 +62,7 @@
             </div>
 
             <nav class="flex-1 overflow-y-auto p-4" aria-label="Staff Navigation">
-                @include('admin.partials.sidebar-links', ['moduleAccess' => $moduleAccess ?? []])
+                @include('admin.partials.sidebar-links', ['moduleAccess' => $computedAccess])
             </nav>
 
             <div class="p-4 border-t border-white/10 text-xs text-slate-300 space-y-2">

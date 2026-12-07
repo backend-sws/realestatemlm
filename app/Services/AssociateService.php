@@ -1,0 +1,235 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Enums\KycStatus;
+use App\Enums\UserRole;
+use App\Exceptions\BusinessRuleException;
+use App\Exceptions\UnauthorizedActionException;
+use App\Models\Associate;
+use App\Models\AssociateSponsorHistory;
+use App\Models\User;
+use App\Support\ServiceResult;
+use App\Traits\NormalizesContact;
+use App\Traits\PreventsCircularHierarchy;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Str;
+
+class AssociateService extends BaseService
+{
+    use NormalizesContact;
+    use PreventsCircularHierarchy;
+
+    public function listAssociates(?string $search = null, ?string $kycFilter = null): LengthAwarePaginator
+    {
+        return Associate::query()
+            ->with(['user', 'sponsor.user'])
+            ->when($search !== null && trim($search) !== '', function ($query) use ($search): void {
+                $term = '%'.trim($search).'%';
+                $query->where('associate_code', 'like', $term)
+                    ->orWhere('referral_code', 'like', $term)
+                    ->orWhereHas('user', function ($userQuery) use ($term): void {
+                        $userQuery->where('name', 'like', $term)
+                            ->orWhere('mobile', 'like', $term)
+                            ->orWhere('email', 'like', $term);
+                    });
+            })
+            ->when($kycFilter !== null && $kycFilter !== '', function ($query) use ($kycFilter): void {
+                $query->where('kyc_status', $kycFilter);
+            })
+            ->latest()
+            ->paginate(15)
+            ->withQueryString();
+    }
+
+    /**
+     * Create an Associate from the Admin panel under an active sponsor (zero joining payout).
+     *
+     * @param  array{name: string, email: string, mobile: string, sponsor_code: string, password: string}  $data
+     */
+    public function createAssociateByAdmin(User $actor, array $data): ServiceResult
+    {
+        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::SalesAdmin)) {
+            throw new UnauthorizedActionException('You do not have permission to onboard Associates.');
+        }
+
+        return $this->runInTransaction(function () use ($actor, $data): ServiceResult {
+            $normalizedMobile = $this->normalizeMobile($data['mobile']);
+            $normalizedEmail = $this->normalizeEmail($data['email']);
+
+            if ($normalizedMobile === null || strlen($normalizedMobile) !== 10) {
+                throw new BusinessRuleException('Enter a valid 10-digit Indian mobile number.', 'INVALID_MOBILE');
+            }
+
+            $sponsorCode = strtoupper(trim($data['sponsor_code']));
+            $sponsor = Associate::query()
+                ->with('user')
+                ->where('referral_code', $sponsorCode)
+                ->orWhere('associate_code', $sponsorCode)
+                ->first();
+
+            if ($sponsor === null || ! $sponsor->isActive() || $sponsor->user === null || ! $sponsor->user->isActive()) {
+                throw new BusinessRuleException('Unknown or inactive sponsor code.', 'INVALID_SPONSOR');
+            }
+
+            $user = User::query()->create([
+                'name' => trim($data['name']),
+                'email' => $normalizedEmail,
+                'mobile' => $normalizedMobile,
+                'password' => $data['password'],
+                'role' => UserRole::Associate,
+                'status' => 'ACTIVE',
+            ]);
+
+            $associate = Associate::query()->create([
+                'user_id' => $user->id,
+                'associate_code' => $this->generateUniqueAssociateCode(),
+                'referral_code' => $this->generateUniqueReferralCode(),
+                'sponsor_id' => $sponsor->id,
+                'kyc_status' => KycStatus::Pending,
+                'status' => 'ACTIVE',
+                'activated_at' => now(),
+            ]);
+
+            $this->assertNoCircularHierarchy(
+                $associate->id,
+                $sponsor->id,
+                static fn (int $id): ?int => Associate::query()->whereKey($id)->value('sponsor_id'),
+            );
+
+            AssociateSponsorHistory::query()->create([
+                'associate_id' => $associate->id,
+                'previous_sponsor_id' => null,
+                'new_sponsor_id' => $sponsor->id,
+                'changed_by' => $actor->id,
+                'approved_by' => $actor->id,
+                'reason' => "Admin onboarding under sponsor {$sponsorCode}",
+            ]);
+
+            $this->recordAudit(
+                action: 'ASSOCIATE_CREATED_BY_ADMIN',
+                entityType: Associate::class,
+                entityId: $associate->id,
+                after: ['associate_code' => $associate->associate_code, 'sponsor_id' => $sponsor->id, 'joining_commission' => 0],
+                reason: "Created by {$actor->name}; zero joining payout.",
+            );
+
+            return $this->ok("Associate {$associate->associate_code} created successfully.", $associate, 201);
+        });
+    }
+
+    /**
+     * Return masked KYC/bank view and log access for privacy compliance (A16).
+     *
+     * @return array<string, mixed>
+     */
+    public function getMaskedProfileForViewer(User $viewer, Associate $associate): array
+    {
+        $canViewOwnOrFinance = $viewer->hasRole(UserRole::SuperAdmin, UserRole::FinanceAdmin)
+            || ($viewer->id === $associate->user_id);
+
+        if (! $canViewOwnOrFinance && ! $viewer->hasRole(UserRole::SalesAdmin, UserRole::Auditor)) {
+            throw new UnauthorizedActionException('You cannot view another member\'s private KYC or bank data.');
+        }
+
+        $panMasked = $this->maskSensitive($associate->pan_encrypted, 4);
+        $bankMasked = $this->maskSensitive($associate->bank_account_encrypted, 4);
+
+        if ($canViewOwnOrFinance) {
+            $this->recordAudit(
+                action: 'ASSOCIATE_KYC_VIEWED',
+                entityType: Associate::class,
+                entityId: $associate->id,
+                reason: "Viewed by {$viewer->role->label()} ({$viewer->email})",
+            );
+        }
+
+        return [
+            'associate' => $associate->load(['user', 'sponsor.user', 'sponsorHistories.previousSponsor.user', 'sponsorHistories.newSponsor.user']),
+            'can_edit_kyc' => $viewer->hasRole(UserRole::SuperAdmin, UserRole::FinanceAdmin),
+            'pan_masked' => $canViewOwnOrFinance ? $panMasked : 'RESTRICTED',
+            'bank_masked' => $canViewOwnOrFinance ? $bankMasked : 'RESTRICTED',
+        ];
+    }
+
+    /**
+     * Update KYC/Bank details and approval status with mandatory reason and audit log.
+     *
+     * @param  array{kyc_status: string, pan_number?: ?string, bank_account_number?: ?string, ifsc_code?: ?string, bank_name?: ?string, status: string, reason: string}  $data
+     */
+    public function updateKycAndBank(User $actor, Associate $associate, array $data): ServiceResult
+    {
+        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::FinanceAdmin)) {
+            throw new UnauthorizedActionException('Only Super Admin or Finance Admin can verify KYC & bank details.');
+        }
+
+        return $this->runInTransaction(function () use ($associate, $data): ServiceResult {
+            $before = [
+                'kyc_status' => $associate->kyc_status->value,
+                'status' => $associate->status,
+                'ifsc_code' => $associate->ifsc_code,
+            ];
+
+            $targetKyc = KycStatus::from($data['kyc_status']);
+
+            $associate->update([
+                'kyc_status' => $targetKyc,
+                'pan_encrypted' => $data['pan_number'] ?? $associate->pan_encrypted,
+                'bank_account_encrypted' => $data['bank_account_number'] ?? $associate->bank_account_encrypted,
+                'ifsc_code' => isset($data['ifsc_code']) ? strtoupper(trim($data['ifsc_code'])) : $associate->ifsc_code,
+                'bank_name' => $data['bank_name'] ?? $associate->bank_name,
+                'bank_verified_at' => $targetKyc === KycStatus::Verified ? now() : null,
+                'status' => $data['status'],
+            ]);
+
+            $this->recordAudit(
+                action: 'ASSOCIATE_KYC_UPDATED',
+                entityType: Associate::class,
+                entityId: $associate->id,
+                before: $before,
+                after: [
+                    'kyc_status' => $targetKyc->value,
+                    'status' => $data['status'],
+                    'ifsc_code' => $associate->ifsc_code,
+                ],
+                reason: $data['reason'],
+            );
+
+            return $this->ok("KYC & status updated for {$associate->associate_code}.", $associate);
+        });
+    }
+
+    private function maskSensitive(?string $value, int $visibleTail = 4): string
+    {
+        if ($value === null || $value === '') {
+            return 'Not Provided';
+        }
+
+        $len = strlen($value);
+        if ($len <= $visibleTail) {
+            return str_repeat('*', $len);
+        }
+
+        return str_repeat('*', $len - $visibleTail).substr($value, -$visibleTail);
+    }
+
+    private function generateUniqueAssociateCode(): string
+    {
+        do {
+            $code = 'RE-'.random_int(10000, 99999);
+        } while (Associate::query()->where('associate_code', $code)->exists());
+
+        return $code;
+    }
+
+    private function generateUniqueReferralCode(): string
+    {
+        do {
+            $code = 'SPON-'.strtoupper(Str::random(6));
+        } while (Associate::query()->where('referral_code', $code)->exists());
+
+        return $code;
+    }
+}

@@ -1,0 +1,123 @@
+@extends('layouts.admin')
+
+@section('title', $associate->associate_code . ' — Associate Profile')
+@section('page-title', 'Associate Profile: ' . $associate->associate_code)
+@section('page-subtitle', 'Masked KYC & Bank Verification (Access Logged)')
+
+@section('content')
+    <div class="space-y-8">
+        <div class="grid gap-6 lg:grid-cols-12">
+            {{-- Profile Summary --}}
+            <section class="lg:col-span-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">{{ $associate->user?->name }}</h2>
+                        <p class="text-xs font-mono text-slate-500">{{ $associate->associate_code }} • {{ $associate->referral_code }}</p>
+                    </div>
+                    <span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-900">{{ $associate->kyc_status->label() }}</span>
+                </div>
+
+                <dl class="space-y-2 text-sm">
+                    <div class="flex justify-between"><dt class="text-slate-500">Email</dt><dd class="font-medium">{{ $associate->user?->email }}</dd></div>
+                    <div class="flex justify-between"><dt class="text-slate-500">Mobile</dt><dd class="font-medium">{{ $associate->user?->mobile }}</dd></div>
+                    <div class="flex justify-between"><dt class="text-slate-500">Primary Sponsor</dt><dd class="font-medium">{{ $associate->sponsor ? $associate->sponsor->associate_code . ' (' . $associate->sponsor->user?->name . ')' : 'Company Root' }}</dd></div>
+                    <div class="flex justify-between"><dt class="text-slate-500">PAN (Masked)</dt><dd class="font-mono font-semibold">{{ $pan_masked }}</dd></div>
+                    <div class="flex justify-between"><dt class="text-slate-500">Bank Account (Masked)</dt><dd class="font-mono font-semibold">{{ $bank_masked }}</dd></div>
+                    <div class="flex justify-between"><dt class="text-slate-500">IFSC / Bank</dt><dd class="font-medium">{{ $associate->ifsc_code ?? '—' }} {{ $associate->bank_name ? '(' . $associate->bank_name . ')' : '' }}</dd></div>
+                </dl>
+
+                <div class="pt-3">
+                    <a href="{{ route('admin.associates.index') }}" class="text-xs font-semibold text-emerald-900 hover:underline">← Back to Associates</a>
+                </div>
+            </section>
+
+            {{-- KYC Verification Form (Super Admin & Finance Admin Only) --}}
+            @if ($can_edit_kyc)
+                <section class="lg:col-span-7 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+                    <h2 class="text-lg font-bold text-slate-900">KYC &amp; Bank Verification</h2>
+                    <form method="POST" action="{{ route('admin.associates.kyc.update', $associate) }}" class="grid gap-4 sm:grid-cols-2">
+                        @csrf
+                        @method('PUT')
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">KYC Status *</label>
+                            <select name="kyc_status" class="form-control" required>
+                                @foreach ($kycStatuses as $kyc)
+                                    <option value="{{ $kyc->value }}" @selected($associate->kyc_status === $kyc)>{{ $kyc->label() }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Account Status *</label>
+                            <select name="status" class="form-control" required>
+                                <option value="ACTIVE" @selected($associate->status === 'ACTIVE')>ACTIVE</option>
+                                <option value="INACTIVE" @selected($associate->status === 'INACTIVE')>INACTIVE</option>
+                                <option value="SUSPENDED" @selected($associate->status === 'SUSPENDED')>SUSPENDED</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Update PAN (Optional)</label>
+                            <input name="pan_number" type="text" placeholder="e.g. XXXXX9999X" class="form-control">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Update Bank Account (Optional)</label>
+                            <input name="bank_account_number" type="text" inputmode="numeric" placeholder="Account number" class="form-control">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">IFSC Code</label>
+                            <input name="ifsc_code" type="text" value="{{ old('ifsc_code', $associate->ifsc_code) }}" placeholder="SBIN0001234" class="form-control">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Bank Name</label>
+                            <input name="bank_name" type="text" value="{{ old('bank_name', $associate->bank_name) }}" class="form-control">
+                        </div>
+
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Audit Reason *</label>
+                            <input name="reason" type="text" required placeholder="e.g. Verified PAN & cancelled cheque" class="form-control">
+                        </div>
+
+                        <div class="sm:col-span-2">
+                            <button type="submit" class="rounded-xl bg-emerald-900 px-6 py-3 text-xs font-bold text-white hover:bg-emerald-950 cursor-pointer">
+                                Save KYC &amp; Audit
+                            </button>
+                        </div>
+                    </form>
+                </section>
+            @endif
+        </div>
+
+        {{-- Sponsor Change History --}}
+        <section>
+            <x-ui.table id="sponsor-history-table" caption="Sponsor / Upline Audit History">
+                <thead>
+                    <tr>
+                        <th scope="col">Date</th>
+                        <th scope="col">Previous Sponsor</th>
+                        <th scope="col">New Sponsor</th>
+                        <th scope="col">Reason</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($associate->sponsorHistories as $history)
+                        <tr>
+                            <th scope="row">{{ $history->created_at?->format('d M Y H:i') }}</th>
+                            <td data-label="Previous Sponsor">{{ $history->previousSponsor?->associate_code ?? 'None' }}</td>
+                            <td data-label="New Sponsor">{{ $history->newSponsor?->associate_code ?? 'Company Root' }}</td>
+                            <td data-label="Reason">{{ $history->reason }}</td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="4" class="text-center text-slate-500 py-5">No sponsor history recorded.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </x-ui.table>
+        </section>
+    </div>
+@endsection
