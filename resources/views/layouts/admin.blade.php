@@ -90,6 +90,7 @@
 
         {{-- Main Workspace --}}
         <div class="admin-main-wrap flex-1 lg:pl-64 flex flex-col min-w-0 transition-all duration-200">
+            <x-ui.impersonation-banner />
             <header class="sticky top-0 z-20 h-16 bg-white/90 backdrop-blur border-b border-slate-200/90 px-4 sm:px-6 flex items-center justify-between gap-4">
                 <div class="flex items-center gap-3 min-w-0">
                     {{-- Mobile Drawer Trigger --}}

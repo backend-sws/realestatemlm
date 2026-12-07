@@ -85,5 +85,17 @@ class UserAndAssociateSeeder extends Seeder
                 'activated_at' => now(),
             ]
         );
+
+        User::query()->updateOrCreate(
+            ['email' => 'customer@realestatemlm.test'],
+            [
+                'name' => 'Demo Plot Buyer',
+                'mobile' => '9000000020',
+                'password' => 'Password@123',
+                'role' => UserRole::Customer,
+                'status' => 'ACTIVE',
+                'email_verified_at' => now(),
+            ]
+        );
     }
 }

@@ -11,6 +11,7 @@ enum UserRole: string
     case ProjectManager = 'project_manager';
     case FinanceAdmin = 'finance_admin';
     case Associate = 'associate';
+    case Customer = 'customer';
     case Auditor = 'auditor';
 
     public function label(): string
@@ -21,12 +22,13 @@ enum UserRole: string
             self::ProjectManager => 'Project Manager',
             self::FinanceAdmin => 'Finance Admin',
             self::Associate => 'Associate',
+            self::Customer => 'Customer (Buyer)',
             self::Auditor => 'Auditor (Read-Only)',
         };
     }
 
     public function isStaff(): bool
     {
-        return $this !== self::Associate;
+        return ! in_array($this, [self::Associate, self::Customer], true);
     }
 }

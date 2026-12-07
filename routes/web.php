@@ -15,8 +15,10 @@ use App\Http\Controllers\Admin\PayoutController;
 use App\Http\Controllers\Admin\ProjectController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\SettingsController;
+use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Associate\DashboardController as AssociateDashboardController;
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\Customer\DashboardController as CustomerDashboardController;
 use App\Http\Controllers\LandingController;
 use Illuminate\Support\Facades\Route;
 
@@ -33,11 +35,18 @@ Route::middleware('guest')->group(function (): void {
 
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
     Route::post('/register', [AuthController::class, 'register'])->name('register.submit');
+
+    Route::get('/customer/register', [AuthController::class, 'showCustomerRegister'])->name('customer.register');
+    Route::post('/customer/register', [AuthController::class, 'registerCustomer'])->name('customer.register.submit');
 });
 
 Route::post('/logout', [AuthController::class, 'logout'])
     ->middleware('auth')
     ->name('logout');
+
+Route::post('/impersonation/stop', [UserController::class, 'stopImpersonation'])
+    ->middleware('auth')
+    ->name('impersonation.stop');
 
 Route::prefix('admin')
     ->name('admin.')
@@ -63,6 +72,12 @@ Route::prefix('admin')
             Route::put('/settings/policy', [SettingsController::class, 'updatePolicy'])->name('settings.policy.update');
             Route::put('/settings/slabs/{slab}', [SettingsController::class, 'updateRankSlab'])->name('settings.slabs.update');
             Route::post('/settings/publish-version', [SettingsController::class, 'publishVersion'])->name('settings.publish-version');
+
+            Route::get('/users', [UserController::class, 'index'])->name('users.index');
+            Route::post('/users', [UserController::class, 'store'])->name('users.store');
+            Route::get('/users/{user}', [UserController::class, 'show'])->name('users.show');
+            Route::put('/users/{user}', [UserController::class, 'update'])->name('users.update');
+            Route::post('/users/{user}/impersonate', [UserController::class, 'impersonate'])->name('users.impersonate');
 
             Route::post('/genealogy/change-sponsor', [GenealogyController::class, 'changeSponsor'])->name('genealogy.change-sponsor');
         });
@@ -223,4 +238,13 @@ Route::prefix('associate')
         Route::post('/leads', [AssociateDashboardController::class, 'storeLead'])->name('leads.store');
         Route::post('/rewards/{slab}/claim', [AssociateDashboardController::class, 'claimReward'])->name('rewards.claim');
         Route::post('/tickets', [AssociateDashboardController::class, 'storeTicket'])->name('tickets.store');
+    });
+
+Route::prefix('customer')
+    ->name('customer.')
+    ->middleware(['auth', 'role:customer'])
+    ->group(function (): void {
+        Route::get('/dashboard', [CustomerDashboardController::class, 'index'])->name('dashboard');
+        Route::get('/bookings/{booking}/invoice', [CustomerDashboardController::class, 'invoice'])->name('bookings.invoice');
+        Route::post('/plots/{plot}/inquire', [CustomerDashboardController::class, 'inquirePlot'])->name('plots.inquire');
     });

@@ -11,6 +11,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-dvh bg-white text-[#1f1e1c] antialiased flex flex-col">
+    <x-ui.impersonation-banner />
     {{-- Top Minimalist Editorial Strip --}}
     <div class="bg-[#F7F5F1] border-b border-black/10 text-[#5F5A52] text-[11px] tracking-wide">
         <div class="max-w-[84rem] mx-auto px-4 sm:px-8 py-2 flex flex-wrap items-center justify-between gap-2">
@@ -67,6 +68,12 @@
                             <li>
                                 <a href="{{ route('admin.dashboard') }}" class="nav-cta-solid sm:ml-2">
                                     Admin Panel
+                                </a>
+                            </li>
+                        @elseif (auth()->user()->role === \App\Enums\UserRole::Customer)
+                            <li>
+                                <a href="{{ route('customer.dashboard') }}" class="nav-cta-solid sm:ml-2">
+                                    My Plots &amp; Invoices
                                 </a>
                             </li>
                         @else

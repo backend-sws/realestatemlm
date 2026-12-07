@@ -28,6 +28,7 @@
                             <li>Sales Admin: sales@realestatemlm.test</li>
                             <li>Finance: finance@realestatemlm.test</li>
                             <li>Associate: associate@realestatemlm.test</li>
+                            <li>Customer: customer@realestatemlm.test</li>
                         </ul>
                     </div>
                 @endif
@@ -116,12 +117,21 @@
                     </button>
                 </form>
 
-                <p class="mt-6 text-center text-sm text-stone-600">
-                    Joining the sales network?
-                    <a href="{{ route('register') }}" class="font-semibold text-emerald-900 hover:underline">
-                        Register as an Associate
-                    </a>
-                </p>
+                <div class="mt-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm text-stone-600">
+                    <span>
+                        Plot Buyer?
+                        <a href="{{ route('customer.register') }}" class="font-semibold text-emerald-900 hover:underline">
+                            Create Customer Account
+                        </a>
+                    </span>
+                    <span class="text-stone-300">|</span>
+                    <span>
+                        Joining the sales network?
+                        <a href="{{ route('register') }}" class="font-semibold text-emerald-900 hover:underline">
+                            Register as Associate
+                        </a>
+                    </span>
+                </div>
             </div>
         </div>
     </div>

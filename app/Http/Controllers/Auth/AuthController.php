@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterAssociateRequest;
+use App\Http\Requests\Auth\RegisterCustomerRequest;
 use App\Services\AuthService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -53,6 +54,20 @@ class AuthController extends Controller
         );
 
         return $this->respondWithResult($request, $result, 'associate.dashboard');
+    }
+
+    public function showCustomerRegister(): View
+    {
+        return view('auth.customer-register');
+    }
+
+    public function registerCustomer(RegisterCustomerRequest $request): RedirectResponse
+    {
+        $result = $this->authService->registerCustomer(
+            $request->safe()->only(['name', 'email', 'mobile', 'password']),
+        );
+
+        return $this->respondWithResult($request, $result, 'customer.dashboard');
     }
 
     public function logout(Request $request): RedirectResponse

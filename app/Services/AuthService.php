@@ -62,9 +62,11 @@ class AuthService extends BaseService
             after: ['role' => $user->role->value],
         );
 
-        $redirectRoute = $user->canAccessAdminPanel()
-            ? 'admin.dashboard'
-            : 'associate.dashboard';
+        $redirectRoute = match (true) {
+            $user->canAccessAdminPanel() => 'admin.dashboard',
+            $user->role === UserRole::Customer => 'customer.dashboard',
+            default => 'associate.dashboard',
+        };
 
         return $this->ok("Welcome back, {$user->name}.", [
             'user' => $user,
@@ -175,6 +177,64 @@ class AuthService extends BaseService
                     'user' => $user,
                     'associate' => $associate,
                 ],
+                201,
+            );
+        });
+    }
+
+    /**
+     * Register a Plot Buyer / Customer portal account (no sponsor code required).
+     *
+     * @param  array{name: string, email: string, mobile: string, password: string}  $data
+     */
+    public function registerCustomer(array $data): ServiceResult
+    {
+        return $this->runInTransaction(function () use ($data): ServiceResult {
+            $normalizedMobile = $this->normalizeMobile($data['mobile']);
+            $normalizedEmail = $this->normalizeEmail($data['email']);
+
+            if ($normalizedMobile === null || strlen($normalizedMobile) !== 10) {
+                throw new BusinessRuleException(
+                    'Please enter a valid 10-digit Indian mobile number.',
+                    'INVALID_MOBILE',
+                );
+            }
+
+            if ($normalizedEmail === null) {
+                throw new BusinessRuleException(
+                    'Please provide a valid email address.',
+                    'INVALID_EMAIL',
+                );
+            }
+
+            $user = User::query()->create([
+                'name' => trim($data['name']),
+                'email' => $normalizedEmail,
+                'mobile' => $normalizedMobile,
+                'password' => $data['password'],
+                'role' => UserRole::Customer,
+                'status' => 'ACTIVE',
+                'email_verified_at' => now(),
+                'last_login_at' => now(),
+            ]);
+
+            $this->recordAudit(
+                action: 'CUSTOMER_REGISTERED',
+                entityType: User::class,
+                entityId: $user->id,
+                after: [
+                    'email' => $normalizedEmail,
+                    'mobile' => $normalizedMobile,
+                ],
+                reason: 'Customer buyer portal registration',
+            );
+
+            Auth::login($user);
+            request()->session()->regenerate();
+
+            return $this->ok(
+                "Welcome {$user->name}! Your Customer Portal account is ready.",
+                ['user' => $user],
                 201,
             );
         });
