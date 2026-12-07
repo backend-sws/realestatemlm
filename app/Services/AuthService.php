@@ -185,7 +185,7 @@ class AuthService extends BaseService
     /**
      * Register a Plot Buyer / Customer portal account (no sponsor code required).
      *
-     * @param  array{name: string, email: string, mobile: string, password: string}  $data
+     * @param  array{name: string, email: string, mobile: string, referral_code?: ?string, password: string}  $data
      */
     public function registerCustomer(array $data): ServiceResult
     {
@@ -207,6 +207,20 @@ class AuthService extends BaseService
                 );
             }
 
+            $referredByAssociateId = null;
+            $refCode = strtoupper(trim((string) ($data['referral_code'] ?? session('referral_code', ''))));
+            if ($refCode !== '') {
+                $referrer = Associate::query()
+                    ->where('status', 'ACTIVE')
+                    ->where(function ($query) use ($refCode): void {
+                        $query->where('referral_code', $refCode)
+                            ->orWhere('associate_code', $refCode);
+                    })
+                    ->first();
+
+                $referredByAssociateId = $referrer?->id;
+            }
+
             $user = User::query()->create([
                 'name' => trim($data['name']),
                 'email' => $normalizedEmail,
@@ -214,6 +228,7 @@ class AuthService extends BaseService
                 'password' => $data['password'],
                 'role' => UserRole::Customer,
                 'status' => 'ACTIVE',
+                'referred_by_associate_id' => $referredByAssociateId,
                 'email_verified_at' => now(),
                 'last_login_at' => now(),
             ]);
@@ -225,6 +240,7 @@ class AuthService extends BaseService
                 after: [
                     'email' => $normalizedEmail,
                     'mobile' => $normalizedMobile,
+                    'referred_by_associate_id' => $referredByAssociateId,
                 ],
                 reason: 'Customer buyer portal registration',
             );

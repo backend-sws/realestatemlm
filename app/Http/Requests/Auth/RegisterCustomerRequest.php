@@ -23,6 +23,7 @@ class RegisterCustomerRequest extends BaseFormRequest
             'name' => ['required', 'string', 'min:3', 'max:120'],
             'mobile' => ['required', 'string', 'regex:/^(\+91[\-\s]?)?[0]?[6-9]\d{9}$/', 'unique:users,mobile'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
+            'referral_code' => ['nullable', 'string', 'max:32'],
             'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()],
         ];
     }

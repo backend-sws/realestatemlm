@@ -92,6 +92,15 @@
                         />
                     </div>
 
+                    <x-ui.form-field
+                        name="referral_code"
+                        label="Advisor Referral Code (Optional)"
+                        type="text"
+                        :value="old('referral_code', $prefilledReferral ?? '')"
+                        hint="Auto-filled if you opened an Associate's referral link"
+                        enterkeyhint="next"
+                    />
+
                     <div class="grid sm:grid-cols-2 gap-x-4">
                         <x-ui.form-field
                             name="password"

@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'user_id',
     'associate_code',
     'referral_code',
+    'referral_clicks',
     'sponsor_id',
     'kyc_status',
     'pan_encrypted',
@@ -92,6 +93,16 @@ class Associate extends Model
     public function supportTickets(): HasMany
     {
         return $this->hasMany(SupportTicket::class)->latest();
+    }
+
+    public function referredCustomers(): HasMany
+    {
+        return $this->hasMany(User::class, 'referred_by_associate_id')->latest();
+    }
+
+    public function referredInquiries(): HasMany
+    {
+        return $this->hasMany(LandingInquiry::class, 'referred_by_associate_id')->latest();
     }
 
     public function isActive(): bool

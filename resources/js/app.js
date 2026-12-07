@@ -1069,8 +1069,45 @@ function initCadCutterWorkbench() {
     });
 }
 
-document.addEventListener('click', (event) => {
+document.addEventListener('click', async (event) => {
     if (event.target.closest('[data-print-statement]')) {
         window.print();
+        return;
+    }
+
+    const copyBtn = event.target.closest('[data-copy-text]');
+    if (copyBtn) {
+        const text = copyBtn.getAttribute('data-copy-text') || '';
+        const originalLabel = copyBtn.textContent;
+        try {
+            await navigator.clipboard.writeText(text);
+            copyBtn.textContent = 'Copied ✓';
+            setTimeout(() => {
+                copyBtn.textContent = originalLabel;
+            }, 2000);
+        } catch {
+            window.prompt('Copy link:', text);
+        }
+        return;
+    }
+
+    const shareBtn = event.target.closest('[data-share-url]');
+    if (shareBtn) {
+        const url = shareBtn.getAttribute('data-share-url') || window.location.href;
+        const title = shareBtn.getAttribute('data-share-title') || document.title;
+        if (navigator.share) {
+            try {
+                await navigator.share({ title, url });
+            } catch {
+                // User cancelled share sheet
+            }
+        } else if (navigator.clipboard) {
+            await navigator.clipboard.writeText(url);
+            const orig = shareBtn.textContent;
+            shareBtn.textContent = 'Link Copied ✓';
+            setTimeout(() => {
+                shareBtn.textContent = orig;
+            }, 2000);
+        }
     }
 });

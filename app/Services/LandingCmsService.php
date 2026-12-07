@@ -100,6 +100,8 @@ class LandingCmsService extends BaseService
                 throw new BusinessRuleException('Please enter a valid 10-digit Indian mobile number.', 'INVALID_MOBILE');
             }
 
+            $referredAssociateId = session('referred_by_associate_id');
+
             $inquiry = LandingInquiry::query()->create([
                 'full_name' => trim($data['full_name']),
                 'mobile' => trim($data['mobile']),
@@ -107,6 +109,7 @@ class LandingCmsService extends BaseService
                 'preferred_area' => $data['preferred_area'],
                 'plot_dimension' => $data['plot_dimension'] ?? null,
                 'inquiry_type' => $data['inquiry_type'],
+                'referred_by_associate_id' => $referredAssociateId ? (int) $referredAssociateId : null,
                 'status' => 'NEW',
             ]);
 

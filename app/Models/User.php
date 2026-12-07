@@ -9,11 +9,12 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'mobile', 'password', 'role', 'status', 'last_login_at'])]
+#[Fillable(['name', 'email', 'mobile', 'password', 'role', 'status', 'referred_by_associate_id', 'last_login_at'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -36,6 +37,11 @@ class User extends Authenticatable
     public function associate(): HasOne
     {
         return $this->hasOne(Associate::class);
+    }
+
+    public function referredByAssociate(): BelongsTo
+    {
+        return $this->belongsTo(Associate::class, 'referred_by_associate_id');
     }
 
     public function hasRole(UserRole ...$roles): bool

@@ -37,8 +37,8 @@
                 @php
                     $tabs = [
                         'overview' => 'Overview & Rank',
-                        'network' => 'My Team (' . $downlines->count() . ')',
-                        'leads' => 'Leads & Sales (' . $myBookings->count() . ')',
+                        'network' => 'Team Tree (' . $downlines->count() . ')',
+                        'leads' => 'Customers & Leads (' . ($myLeads->count() + $referredCustomers->count()) . ')',
                         'income' => 'Commission & Payouts',
                         'rewards' => 'Rewards (' . $rewardCatalog->count() . ')',
                         'support' => 'Announcements & Support',
@@ -86,6 +86,85 @@
             </section>
 
             <div class="grid gap-6 lg:grid-cols-12 items-start">
+                {{-- Referral Links, Tracking & Direct WhatsApp / Social Share --}}
+                <section class="lg:col-span-12 rounded-2xl border border-emerald-200 bg-white p-6 shadow-sm space-y-5">
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                        <div>
+                            <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-800">Referral Links &amp; Live Tracking</div>
+                            <h2 class="text-base font-bold text-slate-900">Share Your Link to Invite Customers &amp; Build Your Team</h2>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 text-xs">
+                            <span class="rounded-full bg-slate-100 px-3 py-1 font-semibold text-slate-800">
+                                Link Clicks: <strong>{{ $referralStats['clicks'] }}</strong>
+                            </span>
+                            <span class="rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 font-semibold text-emerald-900">
+                                Direct Team Joined: <strong>{{ $referralStats['team_joined_count'] }}</strong>
+                            </span>
+                            <span class="rounded-full bg-sky-50 border border-sky-200 px-3 py-1 font-semibold text-sky-900">
+                                Referred Customers: <strong>{{ $referralStats['customers_joined_count'] }}</strong>
+                            </span>
+                            <span class="rounded-full bg-amber-50 border border-amber-200 px-3 py-1 font-semibold text-amber-900">
+                                Plot Inquiries: <strong>{{ $referralStats['inquiries_count'] }}</strong>
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="grid gap-5 md:grid-cols-2">
+                        {{-- Customer Referral Link Card --}}
+                        <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+                            <div>
+                                <div class="text-xs font-bold text-slate-900">Customer Plot Discovery &amp; Signup Link</div>
+                                <p class="text-[11px] text-slate-600">Anyone opening this link who signs up or requests a site visit is tracked under your Customers tab.</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <input type="text" readonly value="{{ $referralStats['customer_landing_url'] }}" aria-label="Customer Referral Link" class="form-control bg-white font-mono text-xs flex-1">
+                                <button type="button" data-copy-text="{{ $referralStats['customer_landing_url'] }}" class="btn-primary btn-sm shrink-0">
+                                    Copy Link
+                                </button>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2 pt-1">
+                                <a href="{{ $referralStats['whatsapp_customer_url'] }}" target="_blank" rel="noopener noreferrer" class="rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-700 transition">
+                                    WhatsApp Share
+                                </a>
+                                <a href="{{ $referralStats['telegram_customer_url'] }}" target="_blank" rel="noopener noreferrer" class="rounded-lg bg-sky-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-sky-700 transition">
+                                    Telegram
+                                </a>
+                                <a href="{{ $referralStats['facebook_customer_url'] }}" target="_blank" rel="noopener noreferrer" class="rounded-lg bg-indigo-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-indigo-700 transition">
+                                    Facebook
+                                </a>
+                                <a href="{{ $referralStats['twitter_customer_url'] }}" target="_blank" rel="noopener noreferrer" class="rounded-lg bg-slate-900 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-slate-800 transition">
+                                    X / Twitter
+                                </a>
+                                <button type="button" data-share-url="{{ $referralStats['customer_landing_url'] }}" data-share-title="Verified RERA Plots" class="btn-secondary btn-sm">
+                                    Share…
+                                </button>
+                            </div>
+                        </div>
+
+                        {{-- Associate Team Referral Link Card --}}
+                        <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+                            <div>
+                                <div class="text-xs font-bold text-slate-900">Associate Team Invite Link (Code: <span class="font-mono text-emerald-800">{{ $associate->referral_code }}</span>)</div>
+                                <p class="text-[11px] text-slate-600">New Associates joining through this link automatically appear in your Team Tree under Level 1.</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <input type="text" readonly value="{{ $referralStats['team_invite_url'] }}" aria-label="Associate Team Invite Link" class="form-control bg-white font-mono text-xs flex-1">
+                                <button type="button" data-copy-text="{{ $referralStats['team_invite_url'] }}" class="btn-primary btn-sm shrink-0">
+                                    Copy Link
+                                </button>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2 pt-1">
+                                <a href="{{ $referralStats['whatsapp_team_url'] }}" target="_blank" rel="noopener noreferrer" class="rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-700 transition">
+                                    WhatsApp Team Invite
+                                </a>
+                                <button type="button" data-copy-text="{{ $referralStats['customer_signup_url'] }}" class="btn-secondary btn-sm">
+                                    Copy Direct Buyer Signup Link
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
                 {{-- Rank Progress Card --}}
                 <section class="lg:col-span-7 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -140,9 +219,23 @@
             </div>
         @endif
 
-        {{-- TAB 2: PRIVACY-SCOPED TEAM NETWORK (A16) --}}
+        {{-- TAB 2: PRIVACY-SCOPED TEAM TREE & NETWORK (A16) --}}
         @if ($activeTab === 'network')
-            <section class="space-y-4">
+            <section class="space-y-6">
+                <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-base font-bold text-slate-900">My Interactive Sponsor Genealogy Tree</h2>
+                            <p class="text-xs text-slate-600">Expand levels to inspect your direct and multi-level downline team (privacy-protected — personal contact &amp; KYC documents are hidden).</p>
+                        </div>
+                        <button type="button" data-copy-text="{{ $referralStats['team_invite_url'] }}" class="btn-primary btn-sm">
+                            Copy Team Invite Link
+                        </button>
+                    </div>
+
+                    @include('associate.partials.tree-node', ['node' => $downlineTree])
+                </div>
+
                 <x-ui.table id="associate-downline-table" :caption="'My Downline Network (' . $downlines->count() . ' Associates • Privacy Protected)'">
                     <thead>
                         <tr>
@@ -176,9 +269,68 @@
             </section>
         @endif
 
-        {{-- TAB 3: MY LEADS, SITE VISITS & SALES --}}
+        {{-- TAB 3: REFERRED CUSTOMERS, MY LEADS & SALES --}}
         @if ($activeTab === 'leads')
             <div class="space-y-6">
+                {{-- Customers who joined via Associate's Referral Link --}}
+                <x-ui.table id="referred-customers-table" :caption="'Customers Joined via My Referral Link (' . $referredCustomers->count() . ')'">
+                    <thead>
+                        <tr>
+                            <th scope="col">Customer Name</th>
+                            <th scope="col">Mobile / Email</th>
+                            <th scope="col">Joined</th>
+                            <th scope="col">Plot Bookings</th>
+                            <th scope="col">Total Value (₹)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($referredCustomers as $cust)
+                            <tr>
+                                <th scope="row">{{ $cust['name'] }}</th>
+                                <td data-label="Contact">
+                                    <span class="font-mono text-xs">{{ $cust['mobile'] }}</span>
+                                    <span class="block text-[11px] text-slate-500">{{ $cust['email'] }}</span>
+                                </td>
+                                <td data-label="Joined" class="text-xs text-slate-500">{{ $cust['joined_at'] }}</td>
+                                <td data-label="Bookings">{{ $cust['bookings_count'] }}</td>
+                                <td data-label="Value">₹{{ number_format($cust['purchase_value']) }}</td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="5" class="text-center text-slate-500 py-6">No customer signups via your referral link yet. Share your Customer Referral Link from Overview.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </x-ui.table>
+
+                {{-- Public Callback Inquiries received via Referral Link --}}
+                <x-ui.table id="referred-inquiries-table" :caption="'Callback Inquiries via My Referral Link (' . $referredInquiries->count() . ')'">
+                    <thead>
+                        <tr>
+                            <th scope="col">Visitor Name</th>
+                            <th scope="col">Mobile</th>
+                            <th scope="col">Preferred Area &amp; Size</th>
+                            <th scope="col">Type</th>
+                            <th scope="col">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($referredInquiries as $inq)
+                            <tr>
+                                <th scope="row">{{ $inq->full_name }}</th>
+                                <td data-label="Mobile" class="font-mono text-xs">{{ $inq->normalized_mobile }}</td>
+                                <td data-label="Area">{{ $inq->preferred_area }} {{ $inq->plot_dimension ? '• ' . $inq->plot_dimension : '' }}</td>
+                                <td data-label="Type">{{ $inq->inquiry_type }}</td>
+                                <td data-label="Status">{{ $inq->status }}</td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="5" class="text-center text-slate-500 py-6">No landing page inquiries tracked via your link yet.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </x-ui.table>
+
                 <x-ui.table id="my-leads-table" :caption="'My Registered Client Leads (' . $myLeads->count() . ')'">
                     <thead>
                         <tr>
