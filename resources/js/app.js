@@ -105,6 +105,31 @@ function initDialogs() {
         });
     });
 
+    if (!('commandForElement' in HTMLButtonElement.prototype)) {
+        document.addEventListener('click', (event) => {
+            const trigger = event.target.closest('button[command="show-modal"][commandfor]');
+            if (!trigger) {
+                return;
+            }
+            const parentDialog = trigger.closest('dialog[open]');
+            if (parentDialog) {
+                parentDialog.close();
+            }
+            const target = document.getElementById(trigger.getAttribute('commandfor'));
+            if (target && typeof target.showModal === 'function') {
+                target.showModal();
+            }
+        });
+    } else {
+        document.addEventListener('click', (event) => {
+            const trigger = event.target.closest('button[data-close-parent-dialog][commandfor]');
+            if (!trigger) {
+                return;
+            }
+            trigger.closest('dialog[open]')?.close();
+        });
+    }
+
     if (!('closedBy' in HTMLDialogElement.prototype)) {
         const isOutside = (event, dialog) => {
             const rect = dialog.getBoundingClientRect();
@@ -142,6 +167,26 @@ function initToasts() {
             } else if (liveRegion) {
                 liveRegion.textContent = text;
             }
+        }
+
+        const type = toast.dataset.toastType || 'info';
+        if (type === 'success' || type === 'info') {
+            let dismissTimer = window.setTimeout(() => {
+                if (typeof toast.hidePopover === 'function' && toast.matches(':popover-open')) {
+                    toast.hidePopover();
+                }
+            }, 5200);
+
+            toast.addEventListener('pointerenter', () => {
+                window.clearTimeout(dismissTimer);
+            });
+            toast.addEventListener('pointerleave', () => {
+                dismissTimer = window.setTimeout(() => {
+                    if (typeof toast.hidePopover === 'function' && toast.matches(':popover-open')) {
+                        toast.hidePopover();
+                    }
+                }, 3000);
+            });
         }
     });
 }
@@ -247,6 +292,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initDesktopSidebarToggle();
     initGalleryLightbox();
     initPlotFinder();
+    initLandSubdivisionTools();
 });
 
 /**
@@ -326,6 +372,22 @@ function initDesktopSidebarToggle() {
                 hideTooltip();
             }
         });
+
+        shell.querySelectorAll('.admin-desktop-sidebar .sidebar-group > summary').forEach((summary) => {
+            summary.addEventListener('click', () => {
+                if (shell.dataset.sidebarCollapsed === 'true') {
+                    applyState(false);
+                }
+                const currentDetails = summary.closest('details.sidebar-group');
+                if (currentDetails && !currentDetails.hasAttribute('open')) {
+                    shell.querySelectorAll('.admin-desktop-sidebar details.sidebar-group[open]').forEach((other) => {
+                        if (other !== currentDetails) {
+                            other.removeAttribute('open');
+                        }
+                    });
+                }
+            });
+        });
     }
 }
 
@@ -376,3 +438,639 @@ function initPlotFinder() {
         targetArea.focus();
     });
 }
+
+/**
+ * Interactive Visual Plot Map filters, Mother Land subdivision blueprint previewer, and Plot Splitter.
+ */
+function initLandSubdivisionTools() {
+    // 1. Visual Map Status + Compass Facing Filter Pills
+    const filterBar = document.querySelector('[data-map-filters]');
+    const compassBar = document.querySelector('[data-compass-controls]');
+    if (filterBar || compassBar) {
+        const tiles = document.querySelectorAll('[data-plot-tile]');
+        let activeBucket = 'all';
+        let activeCompass = 'all';
+
+        const applyMapFilters = () => {
+            tiles.forEach((tile) => {
+                const tileBucket = tile.dataset.plotBucket || 'available';
+                const tileFacing = tile.dataset.plotFacing || 'other';
+                const bucketOk = activeBucket === 'all'
+                    ? tileBucket !== 'subdivided'
+                    : tileBucket === activeBucket;
+                const compassOk = activeCompass === 'all' || tileFacing === activeCompass;
+                tile.classList.toggle('hidden', !(bucketOk && compassOk));
+            });
+        };
+
+        filterBar?.addEventListener('click', (event) => {
+            const btn = event.target.closest('[data-map-filter]');
+            if (!btn) {
+                return;
+            }
+            activeBucket = btn.dataset.mapFilter || 'all';
+            filterBar.querySelectorAll('[data-map-filter]').forEach((item) => {
+                item.classList.toggle('bg-emerald-700', item === btn);
+                item.classList.toggle('text-white', item === btn);
+                item.classList.toggle('bg-white', item !== btn);
+                item.classList.toggle('text-slate-700', item !== btn);
+            });
+            applyMapFilters();
+        });
+
+        compassBar?.addEventListener('click', (event) => {
+            const btn = event.target.closest('[data-compass-filter]');
+            if (!btn) {
+                return;
+            }
+            activeCompass = btn.dataset.compassFilter || 'all';
+            compassBar.querySelectorAll('[data-compass-filter]').forEach((item) => {
+                item.setAttribute('aria-pressed', item === btn ? 'true' : 'false');
+            });
+            applyMapFilters();
+        });
+
+        applyMapFilters();
+    }
+
+    // 2. Master Land Parcel Subdivision Live Preview & Custom Mode
+    document.querySelectorAll('[data-subdivide-form]').forEach((form) => {
+        const capacity = Number.parseFloat(form.dataset.remainingArea || '0');
+        const unit = form.dataset.unit || 'sq.ft';
+        const defaultRate = Number.parseFloat(form.dataset.defaultRate || '1500');
+        const modeInput = form.querySelector('[data-subdivide-mode]');
+        const uniformPanel = form.querySelector('[data-mode-panel="UNIFORM"]');
+        const customPanel = form.querySelector('[data-mode-panel="CUSTOM"]');
+        const customRows = form.querySelector('[data-custom-pieces-list]');
+        const addRowBtn = form.querySelector('[data-add-custom-piece]');
+        const previewBox = form.querySelector('[data-subdivide-preview]');
+        const summaryLabel = form.querySelector('[data-subdivide-summary]');
+
+        const syncDimensions = () => {
+            const w = Number.parseFloat(form.querySelector('[name="width_ft"]')?.value || '0');
+            const l = Number.parseFloat(form.querySelector('[name="length_ft"]')?.value || '0');
+            const areaInput = form.querySelector('[name="area"]');
+            if (w > 0 && l > 0 && areaInput) {
+                areaInput.value = String(Math.round(w * l * 100) / 100);
+            }
+        };
+
+        const renderPreview = () => {
+            if (!previewBox || !summaryLabel) {
+                return;
+            }
+
+            const mode = modeInput?.value || 'UNIFORM';
+            const boxes = [];
+            let totalUsed = 0;
+
+            if (mode === 'UNIFORM') {
+                const prefix = (form.querySelector('[name="prefix"]')?.value || 'P-').toUpperCase();
+                const startNum = Math.max(1, Number.parseInt(form.querySelector('[name="start_number"]')?.value || '101', 10));
+                const count = Math.min(48, Math.max(0, Number.parseInt(form.querySelector('[name="count"]')?.value || '0', 10)));
+                const w = Number.parseFloat(form.querySelector('[name="width_ft"]')?.value || '0');
+                const l = Number.parseFloat(form.querySelector('[name="length_ft"]')?.value || '0');
+                const area = Number.parseFloat(form.querySelector('[name="area"]')?.value || '0') || (w > 0 && l > 0 ? w * l : 0);
+                const rate = Number.parseFloat(form.querySelector('[name="rate_per_unit"]')?.value || String(defaultRate));
+                const directPrice = Number.parseFloat(form.querySelector('[name="base_price"]')?.value || '0');
+                const piecePrice = directPrice > 0 ? directPrice : Math.round(area * rate);
+
+                for (let i = 0; i < count; i += 1) {
+                    totalUsed += area;
+                    boxes.push({
+                        label: `${prefix}${startNum + i}`,
+                        area,
+                        dim: w > 0 && l > 0 ? `${w}×${l}` : '',
+                        price: piecePrice,
+                    });
+                }
+            } else if (customRows) {
+                customRows.querySelectorAll('[data-piece-row]').forEach((row) => {
+                    const label = (row.querySelector('[data-piece-number]')?.value || '?').toUpperCase();
+                    const area = Number.parseFloat(row.querySelector('[data-piece-area]')?.value || '0');
+                    const price = Number.parseFloat(row.querySelector('[data-piece-price]')?.value || '0');
+                    if (area > 0) {
+                        totalUsed += area;
+                        boxes.push({ label, area, dim: '', price });
+                    }
+                });
+            }
+
+            const leftover = Math.round((capacity - totalUsed) * 100) / 100;
+            const overCapacity = leftover < -0.01;
+
+            summaryLabel.innerHTML = '';
+            const span = document.createElement('span');
+            span.className = overCapacity ? 'font-bold text-rose-700' : 'font-semibold text-emerald-800';
+            span.textContent = overCapacity
+                ? `Exceeds remaining capacity by ${Math.abs(leftover).toLocaleString()} ${unit}!`
+                : `Carving ${boxes.length} plot(s) • Using ${totalUsed.toLocaleString()} ${unit} • Leftover Mother Land: ${leftover.toLocaleString()} ${unit}`;
+            summaryLabel.appendChild(span);
+
+            previewBox.innerHTML = '';
+            boxes.slice(0, 16).forEach((box) => {
+                const el = document.createElement('div');
+                el.className = `rounded-lg border px-2.5 py-2 text-[11px] leading-tight ${overCapacity ? 'border-rose-300 bg-rose-50 text-rose-900' : 'border-emerald-300 bg-emerald-50 text-emerald-950'}`;
+                const title = document.createElement('div');
+                title.className = 'font-bold';
+                title.textContent = box.label;
+                const meta = document.createElement('div');
+                meta.className = 'text-[10px] opacity-80';
+                meta.textContent = `${box.area.toLocaleString()} ${unit}${box.dim ? ` (${box.dim})` : ''}`;
+                el.append(title, meta);
+                previewBox.appendChild(el);
+            });
+
+            if (boxes.length > 16) {
+                const more = document.createElement('div');
+                more.className = 'rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-[11px] font-semibold text-slate-600 flex items-center justify-center';
+                more.textContent = `+${boxes.length - 16} more plots`;
+                previewBox.appendChild(more);
+            }
+
+            if (leftover > 0) {
+                const remEl = document.createElement('div');
+                remEl.className = 'rounded-lg border-2 border-dashed border-amber-300 bg-amber-50/70 px-2.5 py-2 text-[11px] text-amber-900';
+                remEl.textContent = `Remaining: ${leftover.toLocaleString()} ${unit}`;
+                previewBox.appendChild(remEl);
+            }
+        };
+
+        form.querySelectorAll('[data-mode-btn]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const targetMode = btn.dataset.modeBtn;
+                if (modeInput) {
+                    modeInput.value = targetMode;
+                }
+                form.querySelectorAll('[data-mode-btn]').forEach((b) => {
+                    b.classList.toggle('bg-emerald-700', b === btn);
+                    b.classList.toggle('text-white', b === btn);
+                    b.classList.toggle('bg-white', b !== btn);
+                    b.classList.toggle('text-slate-700', b !== btn);
+                });
+                if (uniformPanel && customPanel) {
+                    uniformPanel.classList.toggle('hidden', targetMode !== 'UNIFORM');
+                    customPanel.classList.toggle('hidden', targetMode !== 'CUSTOM');
+                    uniformPanel.querySelectorAll('input').forEach((inp) => {
+                        inp.disabled = targetMode !== 'UNIFORM';
+                    });
+                    customPanel.querySelectorAll('input').forEach((inp) => {
+                        inp.disabled = targetMode !== 'CUSTOM';
+                    });
+                }
+                renderPreview();
+            });
+        });
+
+        // Disable custom inputs initially while UNIFORM mode is active
+        if (customPanel) {
+            customPanel.querySelectorAll('input').forEach((inp) => {
+                inp.disabled = true;
+            });
+        }
+
+        if (addRowBtn && customRows) {
+            addRowBtn.addEventListener('click', () => {
+                const idx = customRows.querySelectorAll('[data-piece-row]').length;
+                const parcelCode = form.dataset.parcelCode || 'P';
+                const row = document.createElement('div');
+                row.dataset.pieceRow = '1';
+                row.className = 'grid gap-2 sm:grid-cols-5 items-end bg-slate-50 p-2.5 rounded-lg border border-slate-200';
+                row.innerHTML = `
+                    <div><label class="block text-[10px] font-semibold text-slate-600 mb-1">Plot No. *</label><input type="text" name="pieces[${idx}][plot_number]" data-piece-number value="${parcelCode}-${101 + idx}" required class="form-control"></div>
+                    <div><label class="block text-[10px] font-semibold text-slate-600 mb-1">Area (${unit}) *</label><input type="number" step="0.01" name="pieces[${idx}][area]" data-piece-area value="1200" required class="form-control"></div>
+                    <div><label class="block text-[10px] font-semibold text-slate-600 mb-1">Facing</label><input type="text" name="pieces[${idx}][facing]" value="East" class="form-control"></div>
+                    <div><label class="block text-[10px] font-semibold text-slate-600 mb-1">Base Price (₹) *</label><input type="number" step="0.01" name="pieces[${idx}][base_price]" data-piece-price value="${Math.round(1200 * defaultRate)}" required class="form-control"></div>
+                    <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-700 pb-2"><input type="checkbox" name="pieces[${idx}][is_corner]" value="1" class="h-4 w-4 accent-emerald-800"> Corner</label>
+                `;
+                customRows.appendChild(row);
+                renderPreview();
+            });
+        }
+
+        form.addEventListener('input', (event) => {
+            if (event.target.matches('[name="width_ft"], [name="length_ft"]')) {
+                syncDimensions();
+            }
+            renderPreview();
+        });
+
+        renderPreview();
+    });
+
+    // 3. Individual Existing Plot Splitter (Split into 2/3/4 equal or custom pieces)
+    document.querySelectorAll('[data-split-form]').forEach((form) => {
+        const parentArea = Number.parseFloat(form.dataset.parentArea || '0');
+        const parentPrice = Number.parseFloat(form.dataset.parentPrice || '0');
+        const parentNum = form.dataset.parentNumber || 'P';
+        const unit = form.dataset.unit || 'sq.ft';
+        const list = form.querySelector('[data-split-pieces-list]');
+        const bar = form.querySelector('[data-split-blueprint-bar]');
+        const statusEl = form.querySelector('[data-split-status]');
+
+        const buildRow = (idx, num, area, price) => {
+            const row = document.createElement('div');
+            row.dataset.splitRow = '1';
+            row.className = 'grid gap-2 sm:grid-cols-5 items-end rounded-xl border border-slate-200 bg-slate-50 p-3';
+            row.innerHTML = `
+                <div><label class="block text-[10px] font-semibold text-slate-600 mb-1">Child Plot No. *</label><input type="text" name="pieces[${idx}][plot_number]" data-split-num value="${num}" required class="form-control"></div>
+                <div><label class="block text-[10px] font-semibold text-slate-600 mb-1">Area (${unit}) *</label><input type="number" step="0.01" name="pieces[${idx}][area]" data-split-area value="${area}" required class="form-control"></div>
+                <div><label class="block text-[10px] font-semibold text-slate-600 mb-1">Facing</label><input type="text" name="pieces[${idx}][facing]" value="${form.dataset.facing || 'East'}" class="form-control"></div>
+                <div><label class="block text-[10px] font-semibold text-slate-600 mb-1">Base Price (₹) *</label><input type="number" step="0.01" name="pieces[${idx}][base_price]" data-split-price value="${price}" required class="form-control"></div>
+                <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-700 pb-2"><input type="checkbox" name="pieces[${idx}][is_corner]" value="1" class="h-4 w-4 accent-emerald-800"> Corner</label>
+            `;
+            return row;
+        };
+
+        const renderSplitPreview = () => {
+            if (!list || !bar || !statusEl) {
+                return;
+            }
+            const pieces = [];
+            let sumArea = 0;
+            list.querySelectorAll('[data-split-row]').forEach((row) => {
+                const label = (row.querySelector('[data-split-num]')?.value || '?').toUpperCase();
+                const area = Number.parseFloat(row.querySelector('[data-split-area]')?.value || '0');
+                if (area > 0) {
+                    sumArea += area;
+                    pieces.push({ label, area });
+                }
+            });
+            const rem = Math.round((parentArea - sumArea) * 100) / 100;
+            const valid = rem >= -0.01 && pieces.length >= 2;
+            statusEl.textContent = rem < -0.01
+                ? `Over parent area by ${Math.abs(rem).toLocaleString()} ${unit}!`
+                : `Total Allocated: ${sumArea.toLocaleString()} / ${parentArea.toLocaleString()} ${unit} (Unallocated: ${Math.max(0, rem).toLocaleString()} ${unit})`;
+            statusEl.className = `text-xs font-semibold ${rem < -0.01 ? 'text-rose-700' : 'text-emerald-800'}`;
+
+            bar.innerHTML = '';
+            pieces.forEach((p, idx) => {
+                const pct = Math.max(8, Math.min(100, (p.area / Math.max(parentArea, 1)) * 100));
+                const seg = document.createElement('div');
+                seg.style.width = `${pct}%`;
+                seg.className = `px-2 py-2 text-[11px] font-bold text-center border-r border-white last:border-r-0 ${idx % 2 === 0 ? 'bg-emerald-600 text-white' : 'bg-teal-600 text-white'}`;
+                seg.textContent = `${p.label} (${p.area})`;
+                bar.appendChild(seg);
+            });
+            if (rem > 0) {
+                const remPct = Math.max(8, (rem / Math.max(parentArea, 1)) * 100);
+                const remSeg = document.createElement('div');
+                remSeg.style.width = `${remPct}%`;
+                remSeg.className = 'px-2 py-2 text-[11px] font-semibold text-center bg-amber-100 text-amber-900';
+                remSeg.textContent = `${rem} left`;
+                bar.appendChild(remSeg);
+            }
+            bar.dataset.valid = String(valid);
+        };
+
+        const populateEqualSplit = (parts) => {
+            if (!list) {
+                return;
+            }
+            list.innerHTML = '';
+            const suffix = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+            const eachArea = Math.floor((parentArea / parts) * 100) / 100;
+            const eachPrice = Math.round((parentPrice / parts) * 100) / 100;
+            for (let i = 0; i < parts; i += 1) {
+                const area = i === parts - 1 ? Math.round((parentArea - eachArea * (parts - 1)) * 100) / 100 : eachArea;
+                const price = i === parts - 1 ? Math.round((parentPrice - eachPrice * (parts - 1)) * 100) / 100 : eachPrice;
+                list.appendChild(buildRow(i, `${parentNum}${suffix[i] || `-${i + 1}`}`, area, price));
+            }
+            renderSplitPreview();
+        };
+
+        form.querySelectorAll('[data-split-preset]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                populateEqualSplit(Number.parseInt(btn.dataset.splitPreset || '2', 10));
+            });
+        });
+
+        form.querySelector('[data-add-split-piece]')?.addEventListener('click', () => {
+            if (!list) {
+                return;
+            }
+            const idx = list.querySelectorAll('[data-split-row]').length;
+            if (idx >= 12) {
+                return;
+            }
+            list.appendChild(buildRow(idx, `${parentNum}-${idx + 1}`, Math.round((parentArea / (idx + 1)) * 100) / 100, Math.round(parentPrice / (idx + 1))));
+            renderSplitPreview();
+        });
+
+        form.addEventListener('input', renderSplitPreview);
+        populateEqualSplit(2);
+    });
+
+    // 4. Inline 2D Visual CAD Plot Cutter Workbench (Right inside Visual Map)
+    initCadCutterWorkbench();
+}
+
+/**
+ * Interactive 2D CAD SVG Plot Cutter inside Visual Site Map.
+ */
+function initCadCutterWorkbench() {
+    const workbench = document.getElementById('inline-cad-cutter');
+    const form = workbench?.querySelector('[data-cad-cutter-form]');
+    const svg = document.getElementById('cad-cutter-svg');
+    if (!workbench || !form || !svg) {
+        return;
+    }
+
+    const headingEl = workbench.querySelector('[data-cutter-heading]');
+    const statusEl = workbench.querySelector('[data-cutter-status]');
+    const axisInput = workbench.querySelector('[data-cutter-axis]');
+    const partsInput = workbench.querySelector('[data-cutter-parts]');
+    const widthInput = workbench.querySelector('[data-cutter-width]');
+    const lengthInput = workbench.querySelector('[data-cutter-length]');
+    const internalRoadInput = workbench.querySelector('[data-cutter-internal-road]');
+    const ratioInput = workbench.querySelector('[data-cutter-ratio]');
+    const ratioLabel = workbench.querySelector('[data-cutter-ratio-label]');
+    const facingInput = workbench.querySelector('[data-cutter-facing]');
+    const frontRoadInput = workbench.querySelector('[data-cutter-front-road]');
+    const rateInput = workbench.querySelector('[data-cutter-rate]');
+    const roadAreaHidden = workbench.querySelector('[data-cutter-road-area]');
+    const piecesList = workbench.querySelector('[data-cutter-pieces-list]');
+
+    let currentPlot = {
+        number: 'P',
+        area: 1200,
+        unit: 'sq.ft',
+        price: 1800000,
+    };
+
+    const svgNs = 'http://www.w3.org/2000/svg';
+    const addSvgEl = (tag, attrs = {}, text = null) => {
+        const el = document.createElementNS(svgNs, tag);
+        Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, String(v)));
+        if (text !== null) {
+            el.textContent = text;
+        }
+        return el;
+    };
+
+    const computeAndRender = () => {
+        const axis = axisInput?.value || 'VERTICAL';
+        let count = Math.max(2, Math.min(6, Number.parseInt(partsInput?.value || '2', 10)));
+        if (axis === 'GRID') {
+            count = 4;
+            if (partsInput) {
+                partsInput.value = '4';
+            }
+        }
+
+        const totalW = Math.max(10, Number.parseFloat(widthInput?.value || '40'));
+        const totalL = Math.max(10, Number.parseFloat(lengthInput?.value || '30'));
+        const ratio = Number.parseInt(ratioInput?.value || '50', 10);
+        const roadStripW = Number.parseFloat(internalRoadInput?.value || '0');
+        const frontRoadW = Number.parseFloat(frontRoadInput?.value || '30');
+        const facing = facingInput?.value || 'East';
+        const rate = Math.max(1, Number.parseFloat(rateInput?.value || '1500'));
+
+        if (ratioLabel) {
+            ratioLabel.textContent = count === 2 && axis !== 'GRID' ? `${ratio}% / ${100 - ratio}%` : 'Equal Cut';
+        }
+
+        // Compute internal road area deduction (if road strip > 0)
+        let roadArea = 0;
+        let usableW = totalW;
+        let usableL = totalL;
+        if (roadStripW > 0) {
+            if (axis === 'VERTICAL') {
+                roadArea = Math.round(roadStripW * totalL * 100) / 100;
+                usableW = Math.max(4, totalW - roadStripW);
+            } else {
+                roadArea = Math.round(totalW * roadStripW * 100) / 100;
+                usableL = Math.max(4, totalL - roadStripW);
+            }
+        }
+
+        if (roadAreaHidden) {
+            roadAreaHidden.value = String(roadArea);
+        }
+
+        const totalUsableArea = Math.min(currentPlot.area - roadArea, Math.round(usableW * usableL * 100) / 100);
+        const suffix = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        const rects = [];
+
+        if (axis === 'GRID') {
+            const halfW = Math.round((usableW / 2) * 100) / 100;
+            const halfL = Math.round((usableL / 2) * 100) / 100;
+            for (let row = 0; row < 2; row += 1) {
+                for (let col = 0; col < 2; col += 1) {
+                    const idx = row * 2 + col;
+                    const a = Math.round((halfW * halfL) * 100) / 100;
+                    rects.push({
+                        idx,
+                        num: `${currentPlot.number}${suffix[idx]}`,
+                        w: halfW,
+                        l: halfL,
+                        area: a,
+                        price: Math.round(a * rate),
+                        corner: true,
+                        sideRoad: roadStripW > 0 ? roadStripW : frontRoadW,
+                    });
+                }
+            }
+        } else {
+            const weights = [];
+            if (count === 2) {
+                weights.push(ratio / 100, (100 - ratio) / 100);
+            } else {
+                for (let i = 0; i < count; i += 1) {
+                    weights.push(1 / count);
+                }
+            }
+
+            weights.forEach((wt, idx) => {
+                const w = axis === 'VERTICAL' ? Math.round(usableW * wt * 100) / 100 : usableW;
+                const l = axis === 'HORIZONTAL' ? Math.round(usableL * wt * 100) / 100 : usableL;
+                const a = Math.round(w * l * 100) / 100;
+                rects.push({
+                    idx,
+                    num: `${currentPlot.number}${suffix[idx] || `-${idx + 1}`}`,
+                    w,
+                    l,
+                    area: a,
+                    price: Math.round(a * rate),
+                    corner: idx === 0 || idx === count - 1,
+                    sideRoad: idx === 0 && roadStripW > 0 ? roadStripW : null,
+                });
+            });
+        }
+
+        const sumChildArea = Math.round(rects.reduce((acc, r) => acc + r.area, 0) * 100) / 100;
+        const exceedsParent = sumChildArea + roadArea > currentPlot.area + 0.05;
+
+        if (statusEl) {
+            statusEl.textContent = exceedsParent
+                ? `Warning: ${sumChildArea.toLocaleString()} + ${roadArea.toLocaleString()} road exceeds parent (${currentPlot.area.toLocaleString()} ${currentPlot.unit}) — adjust dimensions.`
+                : `${rects.length} Sub-Plots (${sumChildArea.toLocaleString()} ${currentPlot.unit}) + ${roadArea.toLocaleString()} ${currentPlot.unit} Road = ${(sumChildArea + roadArea).toLocaleString()} / ${currentPlot.area.toLocaleString()} ${currentPlot.unit}`;
+            statusEl.className = `text-xs font-bold ${exceedsParent ? 'text-rose-700' : 'text-emerald-800'}`;
+        }
+
+        // Draw CAD Blueprint SVG (viewBox 720 x 270)
+        svg.innerHTML = '';
+        const boxX = 78;
+        const boxY = 58;
+        const boxW = 540;
+        const boxH = 176;
+
+        // Top Approach Road
+        svg.appendChild(addSvgEl('rect', { x: boxX, y: 24, width: boxW, height: 24, rx: 4, fill: '#334155' }));
+        svg.appendChild(addSvgEl('text', { x: boxX + boxW / 2, y: 40, 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 700, fill: '#f8fafc' }, `${frontRoadW} FT APPROACH ROAD (${facing.toUpperCase()} FACING)`));
+
+        // Mini SVG Compass in top-left corner
+        svg.appendChild(addSvgEl('circle', { cx: 36, cy: 36, r: 22, fill: '#ffffff', stroke: '#cbd5e1', 'stroke-width': 1.5 }));
+        svg.appendChild(addSvgEl('polygon', { points: '36,17 40,35 36,31 32,35', fill: '#dc2626' }));
+        svg.appendChild(addSvgEl('text', { x: 36, y: 29, 'text-anchor': 'middle', 'font-size': 8, 'font-weight': 800, fill: '#991b1b' }, 'N'));
+
+        // Outer Dimension Labels (Width ft top & Length ft left)
+        svg.appendChild(addSvgEl('text', { x: boxX + boxW / 2, y: boxY - 3, 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 700, fill: '#065f46' }, `◄── Total Width: ${totalW} ft ──►`));
+        svg.appendChild(addSvgEl('text', { x: 42, y: boxY + boxH / 2, 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 700, fill: '#065f46', transform: `rotate(-90 42 ${boxY + boxH / 2})` }, `↕ Depth: ${totalL} ft`));
+
+        // Outer border
+        svg.appendChild(addSvgEl('rect', { x: boxX, y: boxY, width: boxW, height: boxH, fill: '#f8fafc', stroke: exceedsParent ? '#e11d48' : '#059669', 'stroke-width': 2 }));
+
+        if (axis === 'VERTICAL') {
+            const roadVisualW = roadStripW > 0 ? Math.max(26, (roadStripW / totalW) * boxW) : 0;
+            const availVisualW = boxW - roadVisualW;
+            let cursorX = boxX;
+
+            rects.forEach((r, idx) => {
+                if (roadStripW > 0 && idx === Math.floor(rects.length / 2)) {
+                    svg.appendChild(addSvgEl('rect', { x: cursorX, y: boxY, width: roadVisualW, height: boxH, fill: '#475569' }));
+                    svg.appendChild(addSvgEl('text', { x: cursorX + roadVisualW / 2, y: boxY + boxH / 2, 'text-anchor': 'middle', 'font-size': 9, 'font-weight': 700, fill: '#f8fafc', transform: `rotate(-90 ${cursorX + roadVisualW / 2} ${boxY + boxH / 2})` }, `${roadStripW}ft ROAD`));
+                    cursorX += roadVisualW;
+                }
+
+                const rw = (r.w / Math.max(usableW, 1)) * availVisualW;
+                svg.appendChild(addSvgEl('rect', { x: cursorX + 1, y: boxY + 1, width: Math.max(8, rw - 2), height: boxH - 2, fill: idx % 2 === 0 ? '#ecfdf5' : '#f0fdfa', stroke: '#10b981', 'stroke-width': 1.5 }));
+                svg.appendChild(addSvgEl('text', { x: cursorX + rw / 2, y: boxY + 54, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 800, fill: '#064e3b' }, r.num));
+                svg.appendChild(addSvgEl('text', { x: cursorX + rw / 2, y: boxY + 76, 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 700, fill: '#047857' }, `${r.w}×${r.l} ft`));
+                svg.appendChild(addSvgEl('text', { x: cursorX + rw / 2, y: boxY + 96, 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 600, fill: '#334155' }, `${r.area} ${currentPlot.unit}`));
+                svg.appendChild(addSvgEl('text', { x: cursorX + rw / 2, y: boxY + 116, 'text-anchor': 'middle', 'font-size': 9, 'font-weight': 700, fill: '#0f766e' }, `₹${(r.price / 100000).toFixed(2)}L`));
+                cursorX += rw;
+            });
+        } else if (axis === 'HORIZONTAL') {
+            const roadVisualH = roadStripW > 0 ? Math.max(24, (roadStripW / totalL) * boxH) : 0;
+            const availVisualH = boxH - roadVisualH;
+            let cursorY = boxY;
+
+            rects.forEach((r, idx) => {
+                if (roadStripW > 0 && idx === Math.floor(rects.length / 2)) {
+                    svg.appendChild(addSvgEl('rect', { x: boxX, y: cursorY, width: boxW, height: roadVisualH, fill: '#475569' }));
+                    svg.appendChild(addSvgEl('text', { x: boxX + boxW / 2, y: cursorY + roadVisualH / 2 + 3, 'text-anchor': 'middle', 'font-size': 9, 'font-weight': 700, fill: '#f8fafc' }, `${roadStripW} FT INTERNAL ROAD`));
+                    cursorY += roadVisualH;
+                }
+
+                const rh = (r.l / Math.max(usableL, 1)) * availVisualH;
+                svg.appendChild(addSvgEl('rect', { x: boxX + 1, y: cursorY + 1, width: boxW - 2, height: Math.max(12, rh - 2), fill: idx % 2 === 0 ? '#ecfdf5' : '#f0fdfa', stroke: '#10b981', 'stroke-width': 1.5 }));
+                svg.appendChild(addSvgEl('text', { x: boxX + 18, y: cursorY + rh / 2 + 4, 'font-size': 11, 'font-weight': 800, fill: '#064e3b' }, `${r.num} • ${r.w}×${r.l} ft (${r.area} ${currentPlot.unit}) • ₹${r.price.toLocaleString()}`));
+                cursorY += rh;
+            });
+        } else {
+            const roadVisualH = roadStripW > 0 ? 22 : 0;
+            const halfW = boxW / 2;
+            const halfH = (boxH - roadVisualH) / 2;
+
+            rects.forEach((r, idx) => {
+                const row = Math.floor(idx / 2);
+                const col = idx % 2;
+                const rx = boxX + col * halfW;
+                const ry = boxY + row * halfH + (row === 1 ? roadVisualH : 0);
+                svg.appendChild(addSvgEl('rect', { x: rx + 1, y: ry + 1, width: halfW - 2, height: halfH - 2, fill: idx % 2 === 0 ? '#ecfdf5' : '#f0fdfa', stroke: '#10b981', 'stroke-width': 1.5 }));
+                svg.appendChild(addSvgEl('text', { x: rx + halfW / 2, y: ry + halfH / 2 - 4, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 800, fill: '#064e3b' }, `${r.num} (${r.w}×${r.l} ft)`));
+                svg.appendChild(addSvgEl('text', { x: rx + halfW / 2, y: ry + halfH / 2 + 12, 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 600, fill: '#047857' }, `${r.area} ${currentPlot.unit} • ₹${r.price.toLocaleString()}`));
+            });
+
+            if (roadVisualH > 0) {
+                svg.appendChild(addSvgEl('rect', { x: boxX, y: boxY + halfH, width: boxW, height: roadVisualH, fill: '#475569' }));
+                svg.appendChild(addSvgEl('text', { x: boxX + boxW / 2, y: boxY + halfH + 14, 'text-anchor': 'middle', 'font-size': 9, 'font-weight': 700, fill: '#f8fafc' }, `${roadStripW} FT INTERNAL SECTOR ROAD`));
+            }
+        }
+
+        // Render editable piece rows
+        if (piecesList) {
+            piecesList.innerHTML = '';
+            rects.forEach((r) => {
+                const row = document.createElement('div');
+                row.className = 'grid gap-2 sm:grid-cols-7 items-end rounded-xl border border-slate-200 bg-white p-2.5';
+                row.innerHTML = `
+                    <div><label class="block text-[10px] font-semibold text-slate-600 mb-1">Plot No. *</label><input type="text" name="pieces[${r.idx}][plot_number]" value="${r.num}" required class="form-control"></div>
+                    <div><label class="block text-[10px] font-semibold text-slate-600 mb-1">Width (ft)</label><input type="number" step="0.1" name="pieces[${r.idx}][width_ft]" value="${r.w}" class="form-control"></div>
+                    <div><label class="block text-[10px] font-semibold text-slate-600 mb-1">Length (ft)</label><input type="number" step="0.1" name="pieces[${r.idx}][length_ft]" value="${r.l}" class="form-control"></div>
+                    <div><label class="block text-[10px] font-semibold text-slate-600 mb-1">Area *</label><input type="number" step="0.01" name="pieces[${r.idx}][area]" value="${r.area}" required class="form-control"></div>
+                    <div><label class="block text-[10px] font-semibold text-slate-600 mb-1">Facing</label><input type="text" name="pieces[${r.idx}][facing]" value="${facing}" class="form-control"></div>
+                    <div><label class="block text-[10px] font-semibold text-slate-600 mb-1">Front Road (ft)</label><input type="number" step="1" name="pieces[${r.idx}][front_road_width_ft]" value="${frontRoadW}" class="form-control"></div>
+                    <div><label class="block text-[10px] font-semibold text-slate-600 mb-1">Price (₹) *</label><input type="number" step="1" name="pieces[${r.idx}][base_price]" value="${r.price}" required class="form-control"></div>
+                `;
+                piecesList.appendChild(row);
+            });
+        }
+
+        // Expose totalUsableArea check via dataset
+        svg.dataset.totalUsable = String(totalUsableArea);
+    };
+
+    document.addEventListener('click', (event) => {
+        const trigger = event.target.closest('[data-open-cad-cutter]');
+        if (!trigger) {
+            return;
+        }
+        const area = Number.parseFloat(trigger.dataset.area || '1000');
+        const price = Number.parseFloat(trigger.dataset.basePrice || '1500000');
+        let w = Number.parseFloat(trigger.dataset.widthFt || '0');
+        let l = Number.parseFloat(trigger.dataset.lengthFt || '0');
+        if (w <= 0 || l <= 0) {
+            // Reasonable architectural frontage/depth factorization fallback
+            l = area >= 1200 ? 40 : (area >= 600 ? 25 : 20);
+            w = Math.round((area / l) * 100) / 100;
+        }
+
+        currentPlot = {
+            number: trigger.dataset.plotNumber || 'P',
+            area,
+            unit: trigger.dataset.unit || 'sq.ft',
+            price,
+        };
+
+        form.action = trigger.dataset.splitAction || '#';
+        if (headingEl) {
+            headingEl.textContent = `Visual Cut: Plot ${currentPlot.number} (${area.toLocaleString()} ${currentPlot.unit} • ${w}×${l} ft)`;
+        }
+        if (widthInput) {
+            widthInput.value = String(w);
+        }
+        if (lengthInput) {
+            lengthInput.value = String(l);
+        }
+        if (facingInput) {
+            facingInput.value = trigger.dataset.facing || 'East';
+        }
+        if (frontRoadInput) {
+            frontRoadInput.value = trigger.dataset.frontRoad || '30';
+        }
+        if (rateInput) {
+            rateInput.value = String(Math.round(price / Math.max(area, 1)));
+        }
+
+        workbench.classList.remove('hidden');
+        computeAndRender();
+        workbench.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+
+    workbench.querySelector('[data-close-cad-cutter]')?.addEventListener('click', () => {
+        workbench.classList.add('hidden');
+    });
+
+    [axisInput, partsInput, widthInput, lengthInput, internalRoadInput, ratioInput, facingInput, frontRoadInput, rateInput].forEach((ctrl) => {
+        ctrl?.addEventListener('input', computeAndRender);
+        ctrl?.addEventListener('change', computeAndRender);
+    });
+}
+
+document.addEventListener('click', (event) => {
+    if (event.target.closest('[data-print-statement]')) {
+        window.print();
+    }
+});

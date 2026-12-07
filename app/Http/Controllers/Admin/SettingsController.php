@@ -9,6 +9,7 @@ use App\Enums\SelfTargetMode;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UpdatePolicySettingsRequest;
 use App\Http\Requests\Admin\UpdateRankSlabRequest;
+use App\Models\AuditLog;
 use App\Models\CompanySettings;
 use App\Models\RankSlab;
 use App\Services\CompanySettingsService;
@@ -35,6 +36,7 @@ class SettingsController extends Controller
             'rankSlabs' => $rankSlabs,
             'qualificationPeriods' => QualificationPeriod::cases(),
             'selfTargetModes' => SelfTargetMode::cases(),
+            'recentAudits' => AuditLog::query()->with('actor')->latest()->limit(30)->get(),
         ]);
     }
 

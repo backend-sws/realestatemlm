@@ -1,315 +1,538 @@
 @extends('layouts.admin')
 
-@section('title', 'Landing CMS & Inquiries — ' . config('app.name'))
-@section('page-title', 'Dynamic Landing Page CMS & Inquiries')
-@section('page-subtitle', 'Control plot corridors, form dropdowns, hero copy, gallery, testimonials, FAQs, and callback leads')
+@section('title', 'Website & Landing CMS — ' . config('app.name'))
+@section('page-title', 'Dynamic Website CMS & Inquiries')
+@section('page-subtitle', 'Focused tabs to manage corridors, form dropdowns, hero copy, gallery items, and public callback inquiries')
 
 @section('content')
-    <div class="space-y-10">
-        {{-- 1. Plot Corridors (Feeds Plot Areas + Inquiry Dropdown) --}}
-        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-6">
-            <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
-                <div>
-                    <h2 class="text-lg font-bold text-slate-900">1. Plot Areas / Corridors (Dynamic Form Dropdown)</h2>
-                    <p class="text-xs text-slate-600">Every active corridor here appears on the Landing Page AND inside the Plot Finder / Callback Inquiry dropdowns.</p>
-                </div>
-            </div>
+    @php
+        $activeTab = in_array(request()->string('tab')->toString(), ['corridors', 'options', 'content', 'media', 'inquiries'], true)
+            ? request()->string('tab')->toString()
+            : 'corridors';
+    @endphp
 
-            <form method="POST" action="{{ route('admin.landing-cms.corridors.store') }}" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5 items-end bg-slate-50 p-4 rounded-xl border border-slate-200">
-                @csrf
-                <div>
-                    <label for="c-name" class="block text-xs font-semibold text-slate-700 mb-1">Corridor Name *</label>
-                    <input id="c-name" name="name" type="text" required placeholder="e.g. West Tech Park" class="form-control">
-                </div>
-                <div>
-                    <label for="c-tag" class="block text-xs font-semibold text-slate-700 mb-1">Badge Tag *</label>
-                    <input id="c-tag" name="tag" type="text" required placeholder="e.g. High Growth" class="form-control">
-                </div>
-                <div>
-                    <label for="c-size" class="block text-xs font-semibold text-slate-700 mb-1">Size Range *</label>
-                    <input id="c-size" name="size_range_label" type="text" required placeholder="1,000 – 2,000 sq.ft" class="form-control">
-                </div>
-                <div>
-                    <label for="c-desc" class="block text-xs font-semibold text-slate-700 mb-1">Short Description *</label>
-                    <input id="c-desc" name="description" type="text" required placeholder="40ft paved avenues & clear titles" class="form-control">
-                </div>
-                <button type="submit" class="rounded-lg bg-emerald-900 px-4 py-3 text-xs font-bold text-white hover:bg-emerald-950 cursor-pointer min-h-[48px]">
-                    + Add Corridor
-                </button>
-            </form>
+    <div class="space-y-5 w-full">
+        {{-- Top CMS Sub-Page Navigation Bar --}}
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-2xs">
+            <nav class="flex flex-wrap items-center gap-2" aria-label="CMS Sections">
+                <a href="{{ route('admin.landing-cms.index', ['tab' => 'corridors']) }}" class="rounded-xl px-3 py-2 text-xs font-semibold transition {{ $activeTab === 'corridors' ? 'bg-rose-100 text-rose-950 border border-rose-200' : 'text-slate-600 hover:bg-slate-100' }}">
+                    Plot Corridors ({{ $corridors->count() }})
+                </a>
+                <a href="{{ route('admin.landing-cms.index', ['tab' => 'options']) }}" class="rounded-xl px-3 py-2 text-xs font-semibold transition {{ $activeTab === 'options' ? 'bg-rose-100 text-rose-950 border border-rose-200' : 'text-slate-600 hover:bg-slate-100' }}">
+                    Form Dropdowns ({{ $formOptions->count() }})
+                </a>
+                <a href="{{ route('admin.landing-cms.index', ['tab' => 'content']) }}" class="rounded-xl px-3 py-2 text-xs font-semibold transition {{ $activeTab === 'content' ? 'bg-rose-100 text-rose-950 border border-rose-200' : 'text-slate-600 hover:bg-slate-100' }}">
+                    Hero & Copy ({{ $contents->count() }})
+                </a>
+                <a href="{{ route('admin.landing-cms.index', ['tab' => 'media']) }}" class="rounded-xl px-3 py-2 text-xs font-semibold transition {{ $activeTab === 'media' ? 'bg-rose-100 text-rose-950 border border-rose-200' : 'text-slate-600 hover:bg-slate-100' }}">
+                    Gallery, Projects & FAQs ({{ $mediaItems->total() }})
+                </a>
+                <a href="{{ route('admin.landing-cms.index', ['tab' => 'inquiries']) }}" class="rounded-xl px-3 py-2 text-xs font-semibold transition {{ $activeTab === 'inquiries' ? 'bg-rose-100 text-rose-950 border border-rose-200' : 'text-slate-600 hover:bg-slate-100' }}">
+                    Callback Inquiries ({{ $inquiries->total() }})
+                </a>
+            </nav>
 
-            <x-ui.table id="cms-corridors-table" caption="Configured Plot Corridors">
-                <thead>
-                    <tr>
-                        <th scope="col">Corridor</th>
-                        <th scope="col">Tag</th>
-                        <th scope="col">Size Range</th>
-                        <th scope="col">Status</th>
-                        <th scope="col">Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($corridors as $corridor)
-                        <tr>
-                            <th scope="row">{{ $corridor->name }}</th>
-                            <td data-label="Tag">{{ $corridor->tag }}</td>
-                            <td data-label="Size Range">{{ $corridor->size_range_label }}</td>
-                            <td data-label="Status">
-                                <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $corridor->is_active ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-200 text-slate-700' }}">
-                                    {{ $corridor->is_active ? 'Active' : 'Hidden' }}
-                                </span>
-                            </td>
-                            <td data-label="Action">
-                                <form method="POST" action="{{ route('admin.landing-cms.corridors.toggle', $corridor) }}">
-                                    @csrf
-                                    @method('PATCH')
-                                    <button type="submit" class="rounded border border-slate-300 px-3 py-1 text-xs font-semibold hover:bg-slate-100 cursor-pointer">
-                                        {{ $corridor->is_active ? 'Disable' : 'Enable' }}
-                                    </button>
-                                </form>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </x-ui.table>
-        </section>
-
-        {{-- 2. Dynamic Form Dropdown Options --}}
-        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-6">
             <div>
-                <h2 class="text-lg font-bold text-slate-900">2. Inquiry &amp; Plot Finder Dropdown Options</h2>
-                <p class="text-xs text-slate-600">Manage Plot Dimension, Advisory Intent, and Inquiry Type options displayed on the Landing Page forms.</p>
+                @if ($activeTab === 'corridors')
+                    <button type="button" command="show-modal" commandfor="create-corridor-modal" class="btn-primary btn-sm">+ Add Corridor</button>
+                @elseif ($activeTab === 'options')
+                    <button type="button" command="show-modal" commandfor="create-option-modal" class="btn-primary btn-sm">+ Add Dropdown Option</button>
+                @elseif ($activeTab === 'media')
+                    <button type="button" command="show-modal" commandfor="create-media-modal" class="btn-primary btn-sm">+ Add Media / Review / FAQ</button>
+                @endif
             </div>
+        </div>
 
-            <form method="POST" action="{{ route('admin.landing-cms.options.store') }}" class="grid gap-4 sm:grid-cols-4 items-end bg-slate-50 p-4 rounded-xl border border-slate-200">
-                @csrf
+        {{-- TAB 1: PLOT CORRIDORS --}}
+        @if ($activeTab === 'corridors')
+            <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
                 <div>
-                    <label for="o-group" class="block text-xs font-semibold text-slate-700 mb-1">Dropdown Group *</label>
-                    <select id="o-group" name="group_key" class="form-control" required>
-                        <option value="plot_dimension">Plot Dimension</option>
-                        <option value="advisory_intent">Advisory Intent</option>
-                        <option value="inquiry_type">Inquiry Type</option>
-                    </select>
+                    <h2 class="text-base font-bold text-slate-900">Plot Areas / Corridors (Dynamic Form Dropdown)</h2>
+                    <p class="text-xs text-slate-600">Active corridors appear on the public Landing Page cards AND inside the Plot Finder & Callback dropdowns.</p>
                 </div>
-                <div>
-                    <label for="o-label" class="block text-xs font-semibold text-slate-700 mb-1">Display Label *</label>
-                    <input id="o-label" name="label" type="text" required placeholder="e.g. 2,400 – 3,600 sq.ft" class="form-control">
-                </div>
-                <div>
-                    <label for="o-value" class="block text-xs font-semibold text-slate-700 mb-1">Key Value (Optional)</label>
-                    <input id="o-value" name="value" type="text" placeholder="e.g. 2400-3600" class="form-control">
-                </div>
-                <button type="submit" class="rounded-lg bg-emerald-900 px-4 py-3 text-xs font-bold text-white hover:bg-emerald-950 cursor-pointer min-h-[48px]">
-                    + Add Option
-                </button>
-            </form>
 
-            <x-ui.table id="cms-options-table" caption="Active & Inactive Form Dropdown Options">
-                <thead>
-                    <tr>
-                        <th scope="col">Group</th>
-                        <th scope="col">Label</th>
-                        <th scope="col">Value</th>
-                        <th scope="col">Status</th>
-                        <th scope="col">Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($formOptions as $opt)
+                <x-ui.table id="cms-corridors-table" caption="Configured Plot Corridors">
+                    <thead>
                         <tr>
-                            <th scope="row">{{ $opt->group_key }}</th>
-                            <td data-label="Label">{{ $opt->label }}</td>
-                            <td data-label="Value"><span class="font-mono text-xs">{{ $opt->value }}</span></td>
-                            <td data-label="Status">
-                                <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $opt->is_active ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-200 text-slate-700' }}">
-                                    {{ $opt->is_active ? 'Active' : 'Disabled' }}
-                                </span>
-                            </td>
-                            <td data-label="Action">
-                                <form method="POST" action="{{ route('admin.landing-cms.options.toggle', $opt) }}">
-                                    @csrf
-                                    @method('PATCH')
-                                    <button type="submit" class="rounded border border-slate-300 px-3 py-1 text-xs font-semibold hover:bg-slate-100 cursor-pointer">
-                                        {{ $opt->is_active ? 'Disable' : 'Enable' }}
-                                    </button>
-                                </form>
-                            </td>
+                            <th scope="col">Corridor</th>
+                            <th scope="col">Tag</th>
+                            <th scope="col">Size Range</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Actions</th>
                         </tr>
-                    @endforeach
-                </tbody>
-            </x-ui.table>
-        </section>
+                    </thead>
+                    <tbody>
+                        @foreach ($corridors as $corridor)
+                            <tr>
+                                <th scope="row">{{ $corridor->name }}</th>
+                                <td data-label="Tag">{{ $corridor->tag }}</td>
+                                <td data-label="Size Range">{{ $corridor->size_range_label }}</td>
+                                <td data-label="Status">
+                                    <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $corridor->is_active ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-200 text-slate-700' }}">
+                                        {{ $corridor->is_active ? 'Active' : 'Hidden' }}
+                                    </span>
+                                </td>
+                                <td data-label="Actions">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <button type="button" command="show-modal" commandfor="edit-corridor-{{ $corridor->id }}" class="btn-secondary btn-sm">
+                                            Edit
+                                        </button>
+                                        <form method="POST" action="{{ route('admin.landing-cms.corridors.toggle', $corridor) }}">
+                                            @csrf
+                                            @method('PATCH')
+                                            <input type="hidden" name="redirect_tab" value="corridors">
+                                            <button type="submit" class="btn-secondary btn-sm">
+                                                {{ $corridor->is_active ? 'Disable' : 'Enable' }}
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </x-ui.table>
+            </section>
+        @endif
 
-        {{-- 3. Editable Section Texts --}}
-        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-6">
-            <div>
-                <h2 class="text-lg font-bold text-slate-900">3. Editable Landing Copy (Hero, Advisory Desk, Spotlight &amp; Footer)</h2>
-            </div>
+        {{-- TAB 2: FORM DROPDOWN OPTIONS --}}
+        @if ($activeTab === 'options')
+            <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+                <div>
+                    <h2 class="text-base font-bold text-slate-900">Inquiry &amp; Plot Finder Dropdown Options</h2>
+                    <p class="text-xs text-slate-600">Manage Plot Dimension, Advisory Intent, and Inquiry Type options displayed on the public website forms.</p>
+                </div>
 
-            <div class="grid gap-6 lg:grid-cols-2">
-                @foreach ($contents as $content)
-                    <form method="POST" action="{{ route('admin.landing-cms.contents.update', $content) }}" class="rounded-xl border border-slate-200 bg-slate-50 p-5 space-y-3">
-                        @csrf
-                        @method('PUT')
-                        <div class="text-xs font-bold uppercase tracking-wider text-emerald-900">Section: {{ $content->section_key }}</div>
-                        <div class="grid sm:grid-cols-2 gap-3">
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">Eyebrow</label>
-                                <input name="eyebrow" type="text" value="{{ $content->eyebrow }}" class="form-control">
+                <x-ui.table id="cms-options-table" caption="Active & Inactive Form Dropdown Options">
+                    <thead>
+                        <tr>
+                            <th scope="col">Group</th>
+                            <th scope="col">Label</th>
+                            <th scope="col">Value</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($formOptions as $opt)
+                            <tr>
+                                <th scope="row">{{ $opt->group_key }}</th>
+                                <td data-label="Label">{{ $opt->label }}</td>
+                                <td data-label="Value"><span class="font-mono text-xs">{{ $opt->value }}</span></td>
+                                <td data-label="Status">
+                                    <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $opt->is_active ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-200 text-slate-700' }}">
+                                        {{ $opt->is_active ? 'Active' : 'Disabled' }}
+                                    </span>
+                                </td>
+                                <td data-label="Actions">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <button type="button" command="show-modal" commandfor="edit-option-{{ $opt->id }}" class="btn-secondary btn-sm">
+                                            Edit
+                                        </button>
+                                        <form method="POST" action="{{ route('admin.landing-cms.options.toggle', $opt) }}">
+                                            @csrf
+                                            @method('PATCH')
+                                            <input type="hidden" name="redirect_tab" value="options">
+                                            <button type="submit" class="btn-secondary btn-sm">
+                                                {{ $opt->is_active ? 'Disable' : 'Enable' }}
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </x-ui.table>
+            </section>
+        @endif
+
+        {{-- TAB 3: HERO & SECTION COPY --}}
+        @if ($activeTab === 'content')
+            <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
+                <div>
+                    <h2 class="text-base font-bold text-slate-900">Editable Landing Copy (Hero, Advisory Desk, Spotlight & Footer)</h2>
+                </div>
+
+                <div class="grid gap-5 lg:grid-cols-2">
+                    @foreach ($contents as $content)
+                        <form method="POST" action="{{ route('admin.landing-cms.contents.update', $content) }}" class="rounded-xl border border-slate-200 bg-slate-50 p-5 space-y-3">
+                            @csrf
+                            @method('PUT')
+                            <input type="hidden" name="redirect_tab" value="content">
+                            <div class="text-xs font-bold uppercase tracking-wider text-emerald-900">Section: {{ $content->section_key }}</div>
+                            <div class="grid sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Eyebrow</label>
+                                    <input name="eyebrow" type="text" value="{{ $content->eyebrow }}" class="form-control">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Title *</label>
+                                    <input name="title" type="text" value="{{ $content->title }}" required class="form-control">
+                                </div>
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">Title *</label>
-                                <input name="title" type="text" value="{{ $content->title }}" required class="form-control">
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Body Copy</label>
+                                <textarea name="body" rows="2" class="form-control">{{ $content->body }}</textarea>
                             </div>
+                            <div class="grid sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">CTA Label</label>
+                                    <input name="cta_label" type="text" value="{{ $content->cta_label }}" class="form-control">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">CTA URL</label>
+                                    <input name="cta_url" type="text" value="{{ $content->cta_url }}" class="form-control">
+                                </div>
+                            </div>
+                            <button type="submit" class="btn-primary btn-sm">
+                                Save {{ $content->section_key }}
+                            </button>
+                        </form>
+                    @endforeach
+                </div>
+            </section>
+        @endif
+
+        {{-- TAB 4: GALLERY, FEATURED PROJECTS, TESTIMONIALS & FAQs --}}
+        @if ($activeTab === 'media')
+            <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-4">
+                    <h2 class="text-base font-bold text-slate-900">Featured Projects, Gallery, Testimonials & FAQs</h2>
+                    <search>
+                        <form method="GET" action="{{ route('admin.landing-cms.index') }}" class="flex flex-wrap items-center gap-2">
+                            <input type="hidden" name="tab" value="media">
+                            <select name="media_type" class="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white">
+                                <option value="">All Media Types</option>
+                                @foreach (['featured_project' => 'Featured Projects', 'gallery' => 'Photo Gallery', 'testimonial' => 'Testimonials', 'faq' => 'FAQs'] as $val => $lbl)
+                                    <option value="{{ $val }}" @selected($mediaTypeFilter === $val)>{{ $lbl }}</option>
+                                @endforeach
+                            </select>
+                            <button type="submit" class="btn-primary btn-sm">Filter</button>
+                            @if ($mediaTypeFilter !== '')
+                                <a href="{{ route('admin.landing-cms.index', ['tab' => 'media']) }}" class="btn-secondary btn-sm">Reset</a>
+                            @endif
+                        </form>
+                    </search>
+                </div>
+
+                <x-ui.table id="cms-media-table" :caption="'Dynamic Landing Items (' . $mediaItems->total() . ' total)'">
+                    <thead>
+                        <tr>
+                            <th scope="col">Type</th>
+                            <th scope="col">Title</th>
+                            <th scope="col">Subtitle</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($mediaItems as $item)
+                            <tr>
+                                <th scope="row">{{ $item->type }}</th>
+                                <td data-label="Title">{{ $item->title }}</td>
+                                <td data-label="Subtitle">{{ $item->subtitle ?? '—' }}</td>
+                                <td data-label="Status">
+                                    <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $item->is_active ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-200 text-slate-700' }}">
+                                        {{ $item->is_active ? 'Visible' : 'Hidden' }}
+                                    </span>
+                                </td>
+                                <td data-label="Actions">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <button type="button" command="show-modal" commandfor="edit-media-{{ $item->id }}" class="btn-secondary btn-sm">
+                                            Edit
+                                        </button>
+                                        <form method="POST" action="{{ route('admin.landing-cms.media.toggle', $item) }}">
+                                            @csrf
+                                            @method('PATCH')
+                                            <input type="hidden" name="redirect_tab" value="media">
+                                            <button type="submit" class="btn-secondary btn-sm">
+                                                {{ $item->is_active ? 'Hide' : 'Show' }}
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </x-ui.table>
+
+                @if ($mediaItems->hasPages())
+                    <div class="pt-2">
+                        {{ $mediaItems->appends(['tab' => 'media'])->links() }}
+                    </div>
+                @endif
+            </section>
+        @endif
+
+        {{-- TAB 5: CALLBACK INQUIRIES --}}
+        @if ($activeTab === 'inquiries')
+            <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900">Public Callback &amp; Site-Visit Inquiries ({{ $inquiries->total() }})</h2>
+                        <p class="text-xs text-slate-600">Submitted from the public Landing Page callback form.</p>
+                    </div>
+                    <search>
+                        <form method="GET" action="{{ route('admin.landing-cms.index') }}" class="flex flex-wrap items-center gap-2">
+                            <input type="hidden" name="tab" value="inquiries">
+                            <input type="search" name="inquiry_search" value="{{ $inquirySearch }}" placeholder="Name, mobile, corridor..." class="rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                            <select name="inquiry_status" class="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white">
+                                <option value="">All Statuses</option>
+                                @foreach (['NEW', 'CONTACTED', 'ARCHIVED'] as $ist)
+                                    <option value="{{ $ist }}" @selected($inquiryStatusFilter === $ist)>{{ $ist }}</option>
+                                @endforeach
+                            </select>
+                            <button type="submit" class="btn-primary btn-sm">Filter</button>
+                        </form>
+                    </search>
+                </div>
+
+                <x-ui.table id="cms-inquiries-table" caption="Recent Landing Page Inquiries">
+                    <thead>
+                        <tr>
+                            <th scope="col">Name</th>
+                            <th scope="col">Mobile</th>
+                            <th scope="col">Corridor</th>
+                            <th scope="col">Type / Size</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($inquiries as $inq)
+                            <tr>
+                                <th scope="row">{{ $inq->full_name }}</th>
+                                <td data-label="Mobile" class="font-mono text-xs">{{ $inq->normalized_mobile }}</td>
+                                <td data-label="Corridor">{{ $inq->preferred_area }}</td>
+                                <td data-label="Type / Size">{{ $inq->inquiry_type }} {{ $inq->plot_dimension ? '(' . $inq->plot_dimension . ')' : '' }}</td>
+                                <td data-label="Status">
+                                    <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $inq->status === 'NEW' ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-800' }}">
+                                        {{ $inq->status }}
+                                    </span>
+                                </td>
+                                <td data-label="Actions">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <form method="POST" action="{{ route('admin.landing-cms.inquiries.update', $inq) }}" class="flex items-center gap-1.5">
+                                            @csrf
+                                            @method('PATCH')
+                                            <input type="hidden" name="redirect_tab" value="inquiries">
+                                            <select name="status" class="rounded-lg border border-slate-300 px-2 py-1 text-xs bg-white">
+                                                <option value="NEW" @selected($inq->status === 'NEW')>NEW</option>
+                                                <option value="CONTACTED" @selected($inq->status === 'CONTACTED')>CONTACTED</option>
+                                                <option value="ARCHIVED" @selected($inq->status === 'ARCHIVED')>ARCHIVED</option>
+                                            </select>
+                                            <button type="submit" class="btn-secondary btn-sm">Save</button>
+                                        </form>
+                                        @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::SalesAdmin))
+                                            <form method="POST" action="{{ route('admin.inquiries.convert', $inq) }}">
+                                                @csrf
+                                                <button type="submit" class="btn-primary btn-sm">Convert to Lead →</button>
+                                            </form>
+                                        @endif
+                                    </div>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="6" class="text-center text-slate-500 py-8">No inquiries matched your filters.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </x-ui.table>
+
+                @if ($inquiries->hasPages())
+                    <div class="pt-2">
+                        {{ $inquiries->appends(['tab' => 'inquiries'])->links() }}
+                    </div>
+                @endif
+            </section>
+        @endif
+
+        {{-- Create Modals --}}
+        <x-ui.modal id="create-corridor-modal" title="Add Plot Area / Corridor">
+            <form method="POST" action="{{ route('admin.landing-cms.corridors.store') }}" class="space-y-4" data-validate>
+                @csrf
+                <input type="hidden" name="redirect_tab" value="corridors">
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <label for="c-name" class="block text-xs font-semibold text-slate-700 mb-1">Corridor Name *</label>
+                        <input id="c-name" name="name" type="text" required placeholder="e.g. West Tech Park" class="form-control">
+                    </div>
+                    <div>
+                        <label for="c-tag" class="block text-xs font-semibold text-slate-700 mb-1">Badge Tag *</label>
+                        <input id="c-tag" name="tag" type="text" required placeholder="e.g. High Growth" class="form-control">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label for="c-size" class="block text-xs font-semibold text-slate-700 mb-1">Size Range *</label>
+                        <input id="c-size" name="size_range_label" type="text" required placeholder="1,000 – 2,000 sq.ft" class="form-control">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label for="c-desc" class="block text-xs font-semibold text-slate-700 mb-1">Short Description *</label>
+                        <textarea id="c-desc" name="description" rows="2" required placeholder="40ft paved avenues & clear titles" class="form-control"></textarea>
+                    </div>
+                </div>
+                <div class="flex justify-end pt-2">
+                    <button type="submit" class="btn-primary">+ Add Corridor</button>
+                </div>
+            </form>
+        </x-ui.modal>
+
+        <x-ui.modal id="create-option-modal" title="Add Landing Form Dropdown Option">
+            <form method="POST" action="{{ route('admin.landing-cms.options.store') }}" class="space-y-4" data-validate>
+                @csrf
+                <input type="hidden" name="redirect_tab" value="options">
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="sm:col-span-2">
+                        <label for="o-group" class="block text-xs font-semibold text-slate-700 mb-1">Dropdown Group *</label>
+                        <select id="o-group" name="group_key" class="form-control" required>
+                            <option value="plot_dimension">Plot Dimension</option>
+                            <option value="advisory_intent">Advisory Intent</option>
+                            <option value="inquiry_type">Inquiry Type</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="o-label" class="block text-xs font-semibold text-slate-700 mb-1">Display Label *</label>
+                        <input id="o-label" name="label" type="text" required placeholder="e.g. 2,400 – 3,600 sq.ft" class="form-control">
+                    </div>
+                    <div>
+                        <label for="o-value" class="block text-xs font-semibold text-slate-700 mb-1">Key Value (Optional)</label>
+                        <input id="o-value" name="value" type="text" placeholder="e.g. 2400-3600" class="form-control">
+                    </div>
+                </div>
+                <div class="flex justify-end pt-2">
+                    <button type="submit" class="btn-primary">+ Add Option</button>
+                </div>
+            </form>
+        </x-ui.modal>
+
+        <x-ui.modal id="create-media-modal" title="Add Gallery, Featured Project, Testimonial or FAQ">
+            <form method="POST" action="{{ route('admin.landing-cms.media.store') }}" enctype="multipart/form-data" class="space-y-4" data-validate>
+                @csrf
+                <input type="hidden" name="redirect_tab" value="media">
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <label for="m-type" class="block text-xs font-semibold text-slate-700 mb-1">Type *</label>
+                        <select id="m-type" name="type" class="form-control" required>
+                            <option value="featured_project">Featured Project</option>
+                            <option value="gallery">Photo Gallery</option>
+                            <option value="testimonial">Testimonial</option>
+                            <option value="faq">FAQ Item</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="m-title" class="block text-xs font-semibold text-slate-700 mb-1">Title / Name / Question *</label>
+                        <input id="m-title" name="title" type="text" required class="form-control">
+                    </div>
+                    <div>
+                        <label for="m-sub" class="block text-xs font-semibold text-slate-700 mb-1">Subtitle / Location / Role</label>
+                        <input id="m-sub" name="subtitle" type="text" class="form-control">
+                    </div>
+                    <div>
+                        <label for="m-rating" class="block text-xs font-semibold text-slate-700 mb-1">Rating (1–5 for Reviews)</label>
+                        <input id="m-rating" name="rating" type="number" min="1" max="5" class="form-control">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label for="m-body" class="block text-xs font-semibold text-slate-700 mb-1">Description / Quote / Answer</label>
+                        <textarea id="m-body" name="body" rows="2" class="form-control"></textarea>
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label for="m-file" class="block text-xs font-semibold text-slate-700 mb-1">Upload Image (Optional)</label>
+                        <input id="m-file" name="image_file" type="file" accept="image/*" class="form-control">
+                    </div>
+                </div>
+                <div class="flex justify-end pt-2">
+                    <button type="submit" class="btn-primary">+ Add Landing Item</button>
+                </div>
+            </form>
+        </x-ui.modal>
+
+        {{-- Edit Modals --}}
+        @foreach ($corridors as $corridor)
+            <x-ui.modal id="edit-corridor-{{ $corridor->id }}" :title="'Edit Corridor — ' . $corridor->name">
+                <form method="POST" action="{{ route('admin.landing-cms.corridors.update', $corridor) }}" class="space-y-4">
+                    @csrf
+                    @method('PUT')
+                    <input type="hidden" name="redirect_tab" value="corridors">
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Corridor Name *</label>
+                            <input type="text" name="name" value="{{ $corridor->name }}" required class="form-control">
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Body Copy</label>
-                            <textarea name="body" rows="2" class="form-control">{{ $content->body }}</textarea>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Badge Tag *</label>
+                            <input type="text" name="tag" value="{{ $corridor->tag }}" required class="form-control">
                         </div>
-                        <div class="grid sm:grid-cols-2 gap-3">
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">CTA Label</label>
-                                <input name="cta_label" type="text" value="{{ $content->cta_label }}" class="form-control">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">CTA URL</label>
-                                <input name="cta_url" type="text" value="{{ $content->cta_url }}" class="form-control">
-                            </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Size Range *</label>
+                            <input type="text" name="size_range_label" value="{{ $corridor->size_range_label }}" required class="form-control">
                         </div>
-                        <button type="submit" class="rounded-lg bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800 cursor-pointer">
-                            Save {{ $content->section_key }}
-                        </button>
-                    </form>
-                @endforeach
-            </div>
-        </section>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Description *</label>
+                            <textarea name="description" rows="2" required class="form-control">{{ $corridor->description }}</textarea>
+                        </div>
+                    </div>
+                    <div class="flex justify-end pt-2">
+                        <button type="submit" class="btn-primary">Update Corridor</button>
+                    </div>
+                </form>
+            </x-ui.modal>
+        @endforeach
 
-        {{-- 4. Featured Projects, Gallery, Testimonials & FAQs --}}
-        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-6">
-            <div>
-                <h2 class="text-lg font-bold text-slate-900">4. Featured Projects, Gallery, Testimonials &amp; FAQs</h2>
-            </div>
+        @foreach ($formOptions as $opt)
+            <x-ui.modal id="edit-option-{{ $opt->id }}" :title="'Edit Option — ' . $opt->group_key">
+                <form method="POST" action="{{ route('admin.landing-cms.options.update', $opt) }}" class="space-y-4">
+                    @csrf
+                    @method('PUT')
+                    <input type="hidden" name="redirect_tab" value="options">
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Display Label *</label>
+                            <input type="text" name="label" value="{{ $opt->label }}" required class="form-control">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Sort Order</label>
+                            <input type="number" name="sort_order" min="0" value="{{ $opt->sort_order }}" class="form-control">
+                        </div>
+                    </div>
+                    <div class="flex justify-end pt-2">
+                        <button type="submit" class="btn-primary">Update Option</button>
+                    </div>
+                </form>
+            </x-ui.modal>
+        @endforeach
 
-            <form method="POST" action="{{ route('admin.landing-cms.media.store') }}" enctype="multipart/form-data" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
-                @csrf
-                <div>
-                    <label for="m-type" class="block text-xs font-semibold text-slate-700 mb-1">Type *</label>
-                    <select id="m-type" name="type" class="form-control" required>
-                        <option value="featured_project">Featured Project</option>
-                        <option value="gallery">Photo Gallery</option>
-                        <option value="testimonial">Testimonial</option>
-                        <option value="faq">FAQ Item</option>
-                    </select>
-                </div>
-                <div>
-                    <label for="m-title" class="block text-xs font-semibold text-slate-700 mb-1">Title / Name / Question *</label>
-                    <input id="m-title" name="title" type="text" required class="form-control">
-                </div>
-                <div>
-                    <label for="m-sub" class="block text-xs font-semibold text-slate-700 mb-1">Subtitle / Location / Role</label>
-                    <input id="m-sub" name="subtitle" type="text" class="form-control">
-                </div>
-                <div class="sm:col-span-2">
-                    <label for="m-body" class="block text-xs font-semibold text-slate-700 mb-1">Description / Quote / Answer</label>
-                    <input id="m-body" name="body" type="text" class="form-control">
-                </div>
-                <div>
-                    <label for="m-file" class="block text-xs font-semibold text-slate-700 mb-1">Upload Image (Optional)</label>
-                    <input id="m-file" name="image_file" type="file" accept="image/*" class="form-control">
-                </div>
-                <div>
-                    <label for="m-rating" class="block text-xs font-semibold text-slate-700 mb-1">Rating (1–5 for Reviews)</label>
-                    <input id="m-rating" name="rating" type="number" min="1" max="5" class="form-control">
-                </div>
-                <div class="flex items-end">
-                    <button type="submit" class="w-full rounded-lg bg-emerald-900 px-4 py-3 text-xs font-bold text-white hover:bg-emerald-950 cursor-pointer min-h-[48px]">
-                        + Add Landing Item
-                    </button>
-                </div>
-            </form>
-
-            <x-ui.table id="cms-media-table" caption="Dynamic Landing Items">
-                <thead>
-                    <tr>
-                        <th scope="col">Type</th>
-                        <th scope="col">Title</th>
-                        <th scope="col">Subtitle</th>
-                        <th scope="col">Status</th>
-                        <th scope="col">Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($mediaItems as $item)
-                        <tr>
-                            <th scope="row">{{ $item->type }}</th>
-                            <td data-label="Title">{{ $item->title }}</td>
-                            <td data-label="Subtitle">{{ $item->subtitle ?? '—' }}</td>
-                            <td data-label="Status">
-                                <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $item->is_active ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-200 text-slate-700' }}">
-                                    {{ $item->is_active ? 'Visible' : 'Hidden' }}
-                                </span>
-                            </td>
-                            <td data-label="Action">
-                                <form method="POST" action="{{ route('admin.landing-cms.media.toggle', $item) }}">
-                                    @csrf
-                                    @method('PATCH')
-                                    <button type="submit" class="rounded border border-slate-300 px-3 py-1 text-xs font-semibold hover:bg-slate-100 cursor-pointer">
-                                        {{ $item->is_active ? 'Hide' : 'Show' }}
-                                    </button>
-                                </form>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </x-ui.table>
-        </section>
-
-        {{-- 5. Callback Inquiries Inbox --}}
-        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
-            <div>
-                <h2 class="text-lg font-bold text-slate-900">5. Public Callback &amp; Site-Visit Inquiries</h2>
-                <p class="text-xs text-slate-600">Submitted from the Landing Page callback form.</p>
-            </div>
-
-            <x-ui.table id="cms-inquiries-table" caption="Recent Landing Page Inquiries">
-                <thead>
-                    <tr>
-                        <th scope="col">Name</th>
-                        <th scope="col">Mobile</th>
-                        <th scope="col">Corridor</th>
-                        <th scope="col">Type / Size</th>
-                        <th scope="col">Status</th>
-                        <th scope="col">Update</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse ($inquiries as $inq)
-                        <tr>
-                            <th scope="row">{{ $inq->full_name }}</th>
-                            <td data-label="Mobile">{{ $inq->normalized_mobile }}</td>
-                            <td data-label="Corridor">{{ $inq->preferred_area }}</td>
-                            <td data-label="Type / Size">{{ $inq->inquiry_type }} {{ $inq->plot_dimension ? '(' . $inq->plot_dimension . ')' : '' }}</td>
-                            <td data-label="Status">{{ $inq->status }}</td>
-                            <td data-label="Update">
-                                <form method="POST" action="{{ route('admin.landing-cms.inquiries.update', $inq) }}" class="flex items-center gap-2">
-                                    @csrf
-                                    @method('PATCH')
-                                    <select name="status" class="rounded border border-slate-300 px-2 py-1 text-xs">
-                                        <option value="NEW" @selected($inq->status === 'NEW')>NEW</option>
-                                        <option value="CONTACTED" @selected($inq->status === 'CONTACTED')>CONTACTED</option>
-                                        <option value="ARCHIVED" @selected($inq->status === 'ARCHIVED')>ARCHIVED</option>
-                                    </select>
-                                    <button type="submit" class="rounded bg-slate-900 px-2.5 py-1 text-xs font-semibold text-white cursor-pointer">Save</button>
-                                </form>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="6" class="text-center text-slate-500 py-6">No inquiries submitted yet.</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </x-ui.table>
-        </section>
+        @foreach ($mediaItems as $item)
+            <x-ui.modal id="edit-media-{{ $item->id }}" :title="'Edit ' . ucfirst(str_replace('_', ' ', $item->type))">
+                <form method="POST" action="{{ route('admin.landing-cms.media.update', $item) }}" enctype="multipart/form-data" class="space-y-4">
+                    @csrf
+                    @method('PUT')
+                    <input type="hidden" name="redirect_tab" value="media">
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Title / Name / Question *</label>
+                            <input type="text" name="title" value="{{ $item->title }}" required class="form-control">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Subtitle / Location / Role</label>
+                            <input type="text" name="subtitle" value="{{ $item->subtitle }}" class="form-control">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Body / Quote / Answer</label>
+                            <textarea name="body" rows="3" class="form-control">{{ $item->body }}</textarea>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Replace Image (Optional)</label>
+                            <input type="file" name="image_file" accept="image/*" class="form-control">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Rating (1–5)</label>
+                            <input type="number" name="rating" min="1" max="5" value="{{ $item->rating }}" class="form-control">
+                        </div>
+                    </div>
+                    <div class="flex justify-end pt-2">
+                        <button type="submit" class="btn-primary">Update Item</button>
+                    </div>
+                </form>
+            </x-ui.modal>
+        @endforeach
     </div>
 @endsection

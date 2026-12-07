@@ -5,18 +5,82 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Associate;
 
 use App\Http\Controllers\Controller;
+use App\Models\RankSlab;
+use App\Services\AssociatePortalService;
+use App\Services\RewardService;
+use App\Services\SupportAndAnnouncementService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
+    public function __construct(
+        private readonly AssociatePortalService $portalService,
+        private readonly RewardService $rewardService,
+        private readonly SupportAndAnnouncementService $supportService,
+    ) {}
+
     public function index(Request $request): View
     {
         $user = $request->user()->load(['associate.sponsor.user']);
+        $associate = $user->associate;
 
-        return view('associate.dashboard', [
-            'user' => $user,
-            'associate' => $user->associate,
+        abort_if($associate === null, 403, 'Associate profile is required.');
+
+        $activeTab = in_array($request->string('tab')->toString(), ['overview', 'network', 'leads', 'income', 'rewards', 'support'], true)
+            ? $request->string('tab')->toString()
+            : 'overview';
+
+        $payload = $this->portalService->getPortalPayload($associate);
+        $payload['user'] = $user;
+        $payload['activeTab'] = $activeTab;
+
+        return view('associate.dashboard', $payload);
+    }
+
+    public function storeLead(Request $request): RedirectResponse
+    {
+        $associate = $request->user()->associate;
+        abort_if($associate === null, 403);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'min:2', 'max:120'],
+            'mobile' => ['required', 'string', 'min:10', 'max:20'],
+            'email' => ['nullable', 'email', 'max:150'],
+            'city' => ['nullable', 'string', 'max:100'],
+            'budget' => ['nullable', 'numeric', 'min:0'],
+            'interested_project_id' => ['nullable', 'integer', 'exists:projects,id'],
         ]);
+
+        $result = $this->portalService->submitClientLead($request->user(), $associate, $validated);
+
+        return $this->respondWithResult($request, $result, 'associate.dashboard', ['tab' => 'leads']);
+    }
+
+    public function claimReward(Request $request, RankSlab $slab): RedirectResponse
+    {
+        $associate = $request->user()->associate;
+        abort_if($associate === null, 403);
+
+        $result = $this->rewardService->submitClaim($request->user(), $associate, $slab);
+
+        return $this->respondWithResult($request, $result, 'associate.dashboard', ['tab' => 'rewards']);
+    }
+
+    public function storeTicket(Request $request): RedirectResponse
+    {
+        $associate = $request->user()->associate;
+        abort_if($associate === null, 403);
+
+        $validated = $request->validate([
+            'category' => ['required', 'string', 'in:KYC,COMMISSION,LEAD,PLOT,OTHER'],
+            'subject' => ['required', 'string', 'min:3', 'max:150'],
+            'message' => ['required', 'string', 'min:5', 'max:2000'],
+        ]);
+
+        $result = $this->supportService->createTicket($request->user(), $associate, $validated);
+
+        return $this->respondWithResult($request, $result, 'associate.dashboard', ['tab' => 'support']);
     }
 }

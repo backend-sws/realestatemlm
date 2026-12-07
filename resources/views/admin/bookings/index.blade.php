@@ -5,102 +5,54 @@
 @section('page-subtitle', 'Concurrency-locked plot booking, edit/refund controls, and configurable sale eligibility milestones')
 
 @section('content')
-    <div class="space-y-6 w-full">
-        {{-- Search & Filters --}}
-        <search class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <form method="GET" action="{{ route('admin.bookings.index') }}" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5 items-end">
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Search Booking / Customer / Plot</label>
-                    <input type="search" name="search" value="{{ $search }}" placeholder="BK-2026..., A-101..." class="form-control">
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Booking Status</label>
-                    <select name="status" class="form-control">
-                        <option value="">All Statuses</option>
-                        @foreach ($plotStatuses as $st)
-                            <option value="{{ $st->value }}" @selected($statusFilter === $st->value)>{{ $st->label() }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Registry Status</label>
-                    <select name="registry_status" class="form-control">
-                        <option value="">All Registry States</option>
-                        @foreach (['PENDING', 'IN_PROGRESS', 'VERIFIED'] as $rs)
-                            <option value="{{ $rs }}" @selected($registryFilter === $rs)>{{ $rs }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Eligibility</label>
-                    <select name="eligibility" class="form-control">
-                        <option value="">All Eligibility</option>
-                        <option value="eligible" @selected($eligibilityFilter === 'eligible')>Commission Eligible</option>
-                        <option value="pending" @selected($eligibilityFilter === 'pending')>Pending Conditions</option>
-                    </select>
-                </div>
-                <div class="flex items-center gap-2">
-                    <button type="submit" class="btn-primary">Filter</button>
-                    <a href="{{ route('admin.bookings.index') }}" class="btn-secondary">Reset</a>
-                </div>
-            </form>
-        </search>
-
-        @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::SalesAdmin))
-            <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
-                <h2 class="text-base font-bold text-slate-900">Create Concurrency-Locked Booking</h2>
-                <form method="POST" action="{{ route('admin.bookings.store') }}" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 items-end" data-validate>
-                    @csrf
+    <div class="space-y-5 w-full">
+        {{-- Search & Filters + New Booking CTA --}}
+        <div class="flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+            <search class="flex-1 min-w-[300px]">
+                <form method="GET" action="{{ route('admin.bookings.index') }}" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5 items-end">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Customer Lead *</label>
-                        <select name="customer_lead_id" class="form-control" required>
-                            @foreach ($leads as $lead)
-                                <option value="{{ $lead->id }}">#{{ $lead->id }} — {{ $lead->name }} ({{ $lead->normalized_mobile }})</option>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Search Booking / Customer / Plot</label>
+                        <input type="search" name="search" value="{{ $search }}" placeholder="BK-2026..., A-101..." class="form-control">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Booking Status</label>
+                        <select name="status" class="form-control">
+                            <option value="">All Statuses</option>
+                            @foreach ($plotStatuses as $st)
+                                <option value="{{ $st->value }}" @selected($statusFilter === $st->value)>{{ $st->label() }}</option>
                             @endforeach
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Available / Held Plot *</label>
-                        <select name="plot_id" class="form-control" required>
-                            @foreach ($availablePlots as $plot)
-                                <option value="{{ $plot->id }}">{{ $plot->project?->project_code }} / {{ $plot->plot_number }} (₹{{ number_format((float) $plot->base_price) }})</option>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Registry Status</label>
+                        <select name="registry_status" class="form-control">
+                            <option value="">All Registry States</option>
+                            @foreach (['PENDING', 'IN_PROGRESS', 'VERIFIED'] as $rs)
+                                <option value="{{ $rs }}" @selected($registryFilter === $rs)>{{ $rs }}</option>
                             @endforeach
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Primary Closing Associate *</label>
-                        <select name="seller_associate_id" class="form-control" required>
-                            @foreach ($associates as $assoc)
-                                <option value="{{ $assoc->id }}">{{ $assoc->associate_code }} — {{ $assoc->user?->name }}</option>
-                            @endforeach
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Eligibility</label>
+                        <select name="eligibility" class="form-control">
+                            <option value="">All Eligibility</option>
+                            <option value="eligible" @selected($eligibilityFilter === 'eligible')>Commission Eligible</option>
+                            <option value="pending" @selected($eligibilityFilter === 'pending')>Pending Conditions</option>
                         </select>
                     </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Agreed Price (₹) *</label>
-                        <input name="agreed_price" type="number" step="0.01" required placeholder="2000000" class="form-control">
+                    <div class="flex items-center gap-2">
+                        <button type="submit" class="btn-primary">Filter</button>
+                        <a href="{{ route('admin.bookings.index') }}" class="btn-secondary">Reset</a>
                     </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Token Amount (₹)</label>
-                        <input name="token_amount" type="number" step="0.01" value="100000" class="form-control">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Payment Mode</label>
-                        <select name="payment_mode" class="form-control">
-                            <option value="BANK_TRANSFER">BANK_TRANSFER</option>
-                            <option value="UPI">UPI</option>
-                            <option value="CHEQUE">CHEQUE</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Bank Reference</label>
-                        <input name="bank_reference" type="text" placeholder="UTR / Ref" class="form-control">
-                    </div>
-                    <button type="submit" class="btn-primary">
-                        Confirm Plot Booking
-                    </button>
                 </form>
-            </section>
-        @endif
+            </search>
+
+            @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::SalesAdmin))
+                <button type="button" command="show-modal" commandfor="create-booking-modal" class="btn-primary shrink-0">
+                    + New Plot Booking
+                </button>
+            @endif
+        </div>
 
         <section class="space-y-4">
             <x-ui.table id="bookings-table" :caption="'Plot Bookings & Eligibility Status (' . $bookings->total() . ' total)'">
@@ -187,7 +139,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="text-center text-slate-500 py-8">No bookings matched your filters.</td>
+                            <td colspan="6" class="text-center text-slate-500 py-8">No bookings matched your filters. Click <strong>+ New Plot Booking</strong> to create one.</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -201,6 +153,61 @@
         </section>
 
         @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::SalesAdmin))
+            <x-ui.modal id="create-booking-modal" title="Create Concurrency-Locked Booking">
+                <form method="POST" action="{{ route('admin.bookings.store') }}" class="space-y-4" data-validate>
+                    @csrf
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Customer Lead *</label>
+                            <select name="customer_lead_id" class="form-control" required>
+                                @foreach ($leads as $lead)
+                                    <option value="{{ $lead->id }}">#{{ $lead->id }} — {{ $lead->name }} ({{ $lead->normalized_mobile }})</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Available / Held Plot *</label>
+                            <select name="plot_id" class="form-control" required>
+                                @foreach ($availablePlots as $plot)
+                                    <option value="{{ $plot->id }}">{{ $plot->project?->project_code }} / {{ $plot->plot_number }} (₹{{ number_format((float) $plot->base_price) }})</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Primary Closing Associate *</label>
+                            <select name="seller_associate_id" class="form-control" required>
+                                @foreach ($associates as $assoc)
+                                    <option value="{{ $assoc->id }}">{{ $assoc->associate_code }} — {{ $assoc->user?->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Agreed Price (₹) *</label>
+                            <input name="agreed_price" type="number" step="0.01" required placeholder="2000000" class="form-control">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Token Amount (₹)</label>
+                            <input name="token_amount" type="number" step="0.01" value="100000" class="form-control">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Payment Mode</label>
+                            <select name="payment_mode" class="form-control">
+                                <option value="BANK_TRANSFER">BANK_TRANSFER</option>
+                                <option value="UPI">UPI</option>
+                                <option value="CHEQUE">CHEQUE</option>
+                            </select>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Bank Reference</label>
+                            <input name="bank_reference" type="text" placeholder="UTR / Ref" class="form-control">
+                        </div>
+                    </div>
+                    <div class="flex justify-end pt-2">
+                        <button type="submit" class="btn-primary">Confirm Plot Booking</button>
+                    </div>
+                </form>
+            </x-ui.modal>
+
             @foreach ($bookings as $booking)
                 @if (!$booking->cancelled_at)
                     <x-ui.modal id="edit-booking-{{ $booking->id }}" :title="'Edit Booking — ' . $booking->booking_number">
@@ -218,7 +225,7 @@
                                 </div>
                                 <div class="sm:col-span-2">
                                     <label class="block text-xs font-semibold text-slate-700 mb-1">Payment Terms / Notes</label>
-                                    <input type="text" name="payment_terms" value="{{ $booking->payment_terms }}" class="form-control">
+                                    <input type="text" name="payment_terms" value="{{ is_array($booking->payment_terms) ? ($booking->payment_terms['notes'] ?? '') : $booking->payment_terms }}" class="form-control">
                                 </div>
                                 <div class="sm:col-span-2">
                                     <label class="block text-xs font-semibold text-slate-700 mb-1">Reason for Adjustment *</label>

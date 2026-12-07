@@ -34,6 +34,11 @@ class Project extends Model
         ];
     }
 
+    public function landParcels(): HasMany
+    {
+        return $this->hasMany(LandParcel::class)->orderBy('parcel_code');
+    }
+
     public function plots(): HasMany
     {
         return $this->hasMany(Plot::class);

@@ -448,21 +448,48 @@ dialog.ui-modal::backdrop {
 }
 
 .toast-item[popover='manual'] {
-    position: static;
+    position: fixed;
     inset: auto;
+    inset-block-end: 1.5rem;
+    inset-inline-end: 1.5rem;
     margin: 0;
     pointer-events: auto;
-    inline-size: min(90dvw, 24rem);
+    inline-size: min(92dvw, 25.5rem);
     padding: 0.9rem 1rem;
-    border-radius: 0.5rem;
-    border: 1px solid var(--line);
+    border-radius: 1rem;
+    border: 1px solid #e2e8f0;
+    border-inline-start-width: 4px;
     background: #ffffff;
     color: var(--ink);
-    box-shadow: 0 12px 28px rgba(22, 22, 22, 0.14);
+    box-shadow: 0 18px 38px rgba(15, 23, 42, 0.14);
     opacity: 0;
-    translate: 0 0.5rem;
+    translate: 0 0.75rem;
     transition: opacity 220ms ease, translate 220ms ease, display 220ms ease, overlay 220ms ease;
     transition-behavior: allow-discrete;
+}
+
+.toast-item.toast-success {
+    background: linear-gradient(135deg, #ecfdf5 0%, #ffffff 68%);
+    border-color: #a7f3d0;
+    border-inline-start-color: #10b981;
+}
+
+.toast-item.toast-error {
+    background: linear-gradient(135deg, #fff1f2 0%, #ffffff 68%);
+    border-color: #fecdd3;
+    border-inline-start-color: #f43f5e;
+}
+
+.toast-item.toast-warning {
+    background: linear-gradient(135deg, #fffbeb 0%, #ffffff 68%);
+    border-color: #fde68a;
+    border-inline-start-color: #f59e0b;
+}
+
+.toast-item.toast-info {
+    background: linear-gradient(135deg, #f0f9ff 0%, #ffffff 68%);
+    border-color: #bae6fd;
+    border-inline-start-color: #0ea5e9;
 }
 
 .toast-item[popover='manual']:is(:popover-open, .\:popover-open) {
@@ -682,19 +709,56 @@ dialog.ui-modal::backdrop {
     .admin-shell[data-sidebar-collapsed='true'] .sidebar-brand-text,
     .admin-shell[data-sidebar-collapsed='true'] .sidebar-label,
     .admin-shell[data-sidebar-collapsed='true'] .sidebar-section-title,
-    .admin-shell[data-sidebar-collapsed='true'] .sidebar-footer-label {
+    .admin-shell[data-sidebar-collapsed='true'] .sidebar-footer-label,
+    .admin-shell[data-sidebar-collapsed='true'] .sidebar-dropdown-items,
+    .admin-shell[data-sidebar-collapsed='true'] .sidebar-chevron {
         display: none;
-    }
-
-    .admin-shell[data-sidebar-collapsed='true'] .sidebar-brand-wrap {
-        justify-content: center;
-        padding-inline: 0.75rem;
     }
 
     .admin-shell[data-sidebar-collapsed='true'] .sidebar-nav-link {
         justify-content: center;
         padding-inline: 0.5rem;
     }
+}
+
+.sidebar-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+}
+
+.sidebar-scroll:hover {
+    scrollbar-color: rgba(148, 163, 184, 0.4) transparent;
+}
+
+.sidebar-scroll::-webkit-scrollbar {
+    width: 4px;
+}
+
+.sidebar-scroll::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: 9999px;
+}
+
+.sidebar-scroll:hover::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.45);
+}
+
+.sidebar-group[open] {
+    background: rgba(248, 250, 252, 0.9);
+    border-radius: 0.85rem;
+    padding-bottom: 0.35rem;
+}
+
+.sidebar-group summary::-webkit-details-marker {
+    display: none;
+}
+
+.sidebar-group[open] > summary .sidebar-chevron {
+    transform: rotate(180deg);
 }
 
 .sidebar-floating-tooltip {
@@ -773,10 +837,101 @@ dialog.ui-modal::backdrop {
     align-items: center;
     justify-content: center;
     gap: 0.35rem;
-    padding: 0.38rem 0.75rem;
-    border-radius: 0.5rem;
-    font-size: 0.72rem;
+    min-block-size: 34px;
+    padding: 0.38rem 0.78rem;
+    border-radius: 0.55rem;
+    font-size: 0.73rem;
     font-weight: 600;
     cursor: pointer;
     transition: background-color 0.15s var(--ease), border-color 0.15s var(--ease);
+}
+
+.btn-sm:hover {
+    filter: brightness(0.96);
+}
+
+/* ==========================================================================
+   11. VISUAL TOWNSHIP PLOT MAP & SUBDIVISION BLUEPRINT
+   ========================================================================== */
+.blueprint-canvas {
+    background-image:
+        linear-gradient(to right, rgba(16, 185, 129, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(16, 185, 129, 0.06) 1px, transparent 1px);
+    background-size: 24px 24px;
+    background-color: #fafdfb;
+}
+
+.blueprint-road-strip {
+    background: repeating-linear-gradient(
+        90deg,
+        #f1f5f9 0px,
+        #f1f5f9 18px,
+        #e2e8f0 18px,
+        #e2e8f0 32px
+    );
+    border-block: 1px dashed #cbd5e1;
+}
+
+.plot-tile {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    text-align: left;
+    border-radius: 0.75rem;
+    padding: 0.75rem 0.85rem;
+    min-block-size: 112px;
+    transition: transform 0.16s var(--ease), box-shadow 0.16s var(--ease), border-color 0.16s var(--ease);
+    cursor: pointer;
+}
+
+.plot-tile:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 18px rgba(15, 23, 42, 0.08);
+}
+
+.road-hatch {
+    background: repeating-linear-gradient(
+        -45deg,
+        #cbd5e1,
+        #cbd5e1 4px,
+        #e2e8f0 4px,
+        #e2e8f0 8px
+    );
+}
+
+.cad-road-ribbon {
+    background: linear-gradient(90deg, #334155 0%, #475569 50%, #334155 100%);
+    color: #f8fafc;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.cad-dimension-line {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 10px;
+    font-weight: 700;
+    color: #065f46;
+}
+
+.cad-dimension-line::before,
+.cad-dimension-line::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: currentColor;
+    opacity: 0.35;
+}
+
+.compass-rose-btn {
+    transition: transform 0.15s var(--ease), background-color 0.15s var(--ease);
+}
+
+.compass-rose-btn[aria-pressed='true'] {
+    background-color: #059669;
+    color: #ffffff;
+    border-color: #047857;
 }

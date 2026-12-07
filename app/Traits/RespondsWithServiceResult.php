@@ -29,6 +29,10 @@ trait RespondsWithServiceResult
             ], $result->statusCode);
         }
 
+        if ($request->filled('redirect_tab') && ! array_key_exists('tab', $routeParams)) {
+            $routeParams['tab'] = $request->string('redirect_tab')->toString();
+        }
+
         $redirect = $redirectRoute !== null
             ? redirect()->route($redirectRoute, $routeParams)
             : redirect()->back();

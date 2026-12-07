@@ -1,8 +1,15 @@
 @php
     $access = $moduleAccess ?? [];
+    $activeTab = request()->string('tab')->toString();
+    $currentProject = request()->route('project');
+
     $linkClass = static fn (bool $active, string $activeClasses): string => $active
-        ? "sidebar-nav-link flex items-center gap-3 rounded-xl border px-2.5 py-2 text-[13px] font-semibold shadow-2xs {$activeClasses}"
-        : 'sidebar-nav-link flex items-center gap-3 rounded-xl border border-transparent px-2.5 py-2 text-[13px] font-medium text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 transition';
+        ? "sidebar-nav-link flex items-center gap-2.5 rounded-xl border px-2.5 py-2 text-[13px] font-semibold shadow-2xs {$activeClasses}"
+        : 'sidebar-nav-link flex items-center gap-2.5 rounded-xl border border-transparent px-2.5 py-2 text-[13px] font-medium text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 transition';
+
+    $subLinkClass = static fn (bool $active, string $activeColor = 'text-emerald-900 bg-emerald-50 font-semibold'): string => $active
+        ? "flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[12px] transition {$activeColor}"
+        : 'flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[12px] font-medium text-slate-500 hover:bg-white hover:text-slate-900 transition';
 @endphp
 
 <ul class="space-y-1">
@@ -11,10 +18,10 @@
             href="{{ route('admin.dashboard') }}"
             data-tooltip="Overview"
             @if (request()->routeIs('admin.dashboard')) aria-current="page" @endif
-            class="{{ $linkClass(request()->routeIs('admin.dashboard'), 'bg-emerald-50/80 border-emerald-200 text-emerald-950') }}"
+            class="{{ $linkClass(request()->routeIs('admin.dashboard'), 'bg-emerald-50/90 border-emerald-200 text-emerald-950') }}"
         >
-            <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-100/80 text-emerald-700">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-100/80 text-emerald-700">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
                     <rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="14" y="14" width="7" height="7" /><rect x="3" y="14" width="7" height="7" />
                 </svg>
             </span>
@@ -23,54 +30,100 @@
     </li>
 
     @if ($access['projects'] ?? false)
-        <li class="sidebar-section-title pt-4 pb-1 px-3 text-[10px] font-display font-bold uppercase tracking-[0.14em] text-sky-700">
+        <li class="sidebar-section-title pt-2.5 pb-0.5 px-2.5 text-[10px] font-display font-semibold uppercase tracking-[0.12em] text-slate-400">
             Projects
         </li>
         <li>
-            <a
-                href="{{ route('admin.projects.index') }}"
-                data-tooltip="Projects & Plot Inventory"
-                @if (request()->routeIs('admin.projects.*')) aria-current="page" @endif
-                class="{{ $linkClass(request()->routeIs('admin.projects.*'), 'bg-sky-50/80 border-sky-200 text-sky-950') }}"
-            >
-                <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sky-100/80 text-sky-700">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                        <path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4" />
+            <details class="sidebar-group" @if (request()->routeIs('admin.projects.*')) open @endif>
+                <summary
+                    data-tooltip="Projects & Plot Inventory"
+                    class="{{ $linkClass(request()->routeIs('admin.projects.*'), 'bg-sky-50/90 border-sky-200 text-sky-950') }} justify-between cursor-pointer list-none"
+                >
+                    <span class="flex items-center gap-2.5 min-w-0">
+                        <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-sky-100/80 text-sky-700">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                                <path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4" />
+                            </svg>
+                        </span>
+                        <span class="sidebar-label truncate">Projects &amp; Plots</span>
+                    </span>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="sidebar-chevron shrink-0 text-slate-400 transition-transform duration-150" aria-hidden="true">
+                        <polyline points="6 9 12 15 18 9" />
                     </svg>
-                </span>
-                <span class="sidebar-label truncate">Projects &amp; Plot Inventory</span>
-            </a>
+                </summary>
+                <div class="sidebar-dropdown-items mt-1 ml-4 pl-2.5 border-l border-slate-200 space-y-0.5 pr-1">
+                    <a href="{{ route('admin.projects.index') }}" class="{{ $subLinkClass(request()->routeIs('admin.projects.index'), 'text-sky-900 bg-sky-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.projects.index') ? 'bg-sky-600' : 'bg-slate-300' }}"></span>
+                        <span>All Projects Directory</span>
+                    </a>
+                    @if ($currentProject instanceof \App\Models\Project)
+                        @php $pTab = $activeTab !== '' ? $activeTab : 'map'; @endphp
+                        <a href="{{ route('admin.projects.show', ['project' => $currentProject, 'tab' => 'map']) }}" class="{{ $subLinkClass(request()->routeIs('admin.projects.show') && $pTab === 'map', 'text-sky-900 bg-sky-50 font-semibold') }}">
+                            <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.projects.show') && $pTab === 'map' ? 'bg-sky-600' : 'bg-slate-300' }}"></span>
+                            <span>Visual Plot Map</span>
+                        </a>
+                        <a href="{{ route('admin.projects.show', ['project' => $currentProject, 'tab' => 'parcels']) }}" class="{{ $subLinkClass(request()->routeIs('admin.projects.show') && $pTab === 'parcels', 'text-sky-900 bg-sky-50 font-semibold') }}">
+                            <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.projects.show') && $pTab === 'parcels' ? 'bg-sky-600' : 'bg-slate-300' }}"></span>
+                            <span>Mother Land Bank</span>
+                        </a>
+                        <a href="{{ route('admin.projects.show', ['project' => $currentProject, 'tab' => 'inventory']) }}" class="{{ $subLinkClass(request()->routeIs('admin.projects.show') && $pTab === 'inventory', 'text-sky-900 bg-sky-50 font-semibold') }}">
+                            <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.projects.show') && $pTab === 'inventory' ? 'bg-sky-600' : 'bg-slate-300' }}"></span>
+                            <span>Plot Table &amp; Pricing</span>
+                        </a>
+                    @endif
+                </div>
+            </details>
         </li>
     @endif
 
     @if ($access['sales'] ?? false)
-        <li class="sidebar-section-title pt-4 pb-1 px-3 text-[10px] font-display font-bold uppercase tracking-[0.14em] text-violet-700">
+        <li class="sidebar-section-title pt-2.5 pb-0.5 px-2.5 text-[10px] font-display font-semibold uppercase tracking-[0.12em] text-slate-400">
             Sales &amp; CRM
         </li>
         <li>
-            <a
-                href="{{ route('admin.leads.index') }}"
-                data-tooltip="Leads & Site Visits"
-                @if (request()->routeIs('admin.leads.*')) aria-current="page" @endif
-                class="{{ $linkClass(request()->routeIs('admin.leads.*'), 'bg-violet-50/80 border-violet-200 text-violet-950') }}"
-            >
-                <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-violet-100/80 text-violet-700">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />
+            <details class="sidebar-group" @if (request()->routeIs('admin.leads.*')) open @endif>
+                <summary
+                    data-tooltip="CRM & Site Visits"
+                    class="{{ $linkClass(request()->routeIs('admin.leads.*'), 'bg-violet-50/90 border-violet-200 text-violet-950') }} justify-between cursor-pointer list-none"
+                >
+                    <span class="flex items-center gap-2.5 min-w-0">
+                        <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-violet-100/80 text-violet-700">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                            </svg>
+                        </span>
+                        <span class="sidebar-label truncate">CRM &amp; Visits</span>
+                    </span>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="sidebar-chevron shrink-0 text-slate-400 transition-transform duration-150" aria-hidden="true">
+                        <polyline points="6 9 12 15 18 9" />
                     </svg>
-                </span>
-                <span class="sidebar-label truncate">Leads &amp; Site Visits</span>
-            </a>
+                </summary>
+                @php $leadTab = $activeTab !== '' ? $activeTab : 'leads'; @endphp
+                <div class="sidebar-dropdown-items mt-1 ml-4 pl-2.5 border-l border-slate-200 space-y-0.5 pr-1">
+                    <a href="{{ route('admin.leads.index', ['tab' => 'leads']) }}" class="{{ $subLinkClass(request()->routeIs('admin.leads.*') && $leadTab === 'leads', 'text-violet-900 bg-violet-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.leads.*') && $leadTab === 'leads' ? 'bg-violet-600' : 'bg-slate-300' }}"></span>
+                        <span>Leads Directory</span>
+                    </a>
+                    <a href="{{ route('admin.leads.index', ['tab' => 'visits']) }}" class="{{ $subLinkClass(request()->routeIs('admin.leads.*') && $leadTab === 'visits', 'text-violet-900 bg-violet-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.leads.*') && $leadTab === 'visits' ? 'bg-violet-600' : 'bg-slate-300' }}"></span>
+                        <span>Site Visits Schedule</span>
+                    </a>
+                    <a href="{{ route('admin.leads.index', ['tab' => 'duplicates']) }}" class="{{ $subLinkClass(request()->routeIs('admin.leads.*') && $leadTab === 'duplicates', 'text-violet-900 bg-violet-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.leads.*') && $leadTab === 'duplicates' ? 'bg-violet-600' : 'bg-slate-300' }}"></span>
+                        <span>Duplicate Conflicts</span>
+                    </a>
+                </div>
+            </details>
         </li>
         <li>
             <a
                 href="{{ route('admin.bookings.index') }}"
                 data-tooltip="Bookings & Registry"
                 @if (request()->routeIs('admin.bookings.*')) aria-current="page" @endif
-                class="{{ $linkClass(request()->routeIs('admin.bookings.*'), 'bg-indigo-50/80 border-indigo-200 text-indigo-950') }}"
+                class="{{ $linkClass(request()->routeIs('admin.bookings.*'), 'bg-indigo-50/90 border-indigo-200 text-indigo-950') }}"
             >
-                <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-100/80 text-indigo-700">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-indigo-100/80 text-indigo-700">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
                         <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" />
                     </svg>
                 </span>
@@ -80,95 +133,221 @@
     @endif
 
     @if ($access['associates'] ?? false)
-        <li class="sidebar-section-title pt-4 pb-1 px-3 text-[10px] font-display font-bold uppercase tracking-[0.14em] text-teal-700">
-            Associates
+        <li class="sidebar-section-title pt-2.5 pb-0.5 px-2.5 text-[10px] font-display font-semibold uppercase tracking-[0.12em] text-slate-400">
+            Network &amp; Finance
         </li>
         <li>
-            <a
-                href="{{ route('admin.associates.index') }}"
-                data-tooltip="Associates & KYC"
-                @if (request()->routeIs('admin.associates.*')) aria-current="page" @endif
-                class="{{ $linkClass(request()->routeIs('admin.associates.*'), 'bg-teal-50/80 border-teal-200 text-teal-950') }}"
-            >
-                <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal-100/80 text-teal-700">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" />
+            <details class="sidebar-group" @if (request()->routeIs('admin.associates.*', 'admin.genealogy.*')) open @endif>
+                <summary
+                    data-tooltip="Associates Network"
+                    class="{{ $linkClass(request()->routeIs('admin.associates.*', 'admin.genealogy.*'), 'bg-teal-50/90 border-teal-200 text-teal-950') }} justify-between cursor-pointer list-none"
+                >
+                    <span class="flex items-center gap-2.5 min-w-0">
+                        <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-teal-100/80 text-teal-700">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" />
+                            </svg>
+                        </span>
+                        <span class="sidebar-label truncate">Associates</span>
+                    </span>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="sidebar-chevron shrink-0 text-slate-400 transition-transform duration-150" aria-hidden="true">
+                        <polyline points="6 9 12 15 18 9" />
                     </svg>
-                </span>
-                <span class="sidebar-label truncate">Associates &amp; KYC</span>
-            </a>
-        </li>
-        <li>
-            <a
-                href="{{ route('admin.genealogy.index') }}"
-                data-tooltip="Genealogy Tree"
-                @if (request()->routeIs('admin.genealogy.*')) aria-current="page" @endif
-                class="{{ $linkClass(request()->routeIs('admin.genealogy.*'), 'bg-cyan-50/80 border-cyan-200 text-cyan-950') }}"
-            >
-                <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-cyan-100/80 text-cyan-700">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                        <circle cx="12" cy="5" r="2.5" /><circle cx="6" cy="19" r="2.5" /><circle cx="18" cy="19" r="2.5" /><path d="M12 7.5V12M12 12l-6 4.5M12 12l6 4.5" />
-                    </svg>
-                </span>
-                <span class="sidebar-label truncate">Genealogy Tree</span>
-            </a>
+                </summary>
+                <div class="sidebar-dropdown-items mt-1 ml-4 pl-2.5 border-l border-slate-200 space-y-0.5 pr-1">
+                    <a href="{{ route('admin.associates.index') }}" class="{{ $subLinkClass(request()->routeIs('admin.associates.*'), 'text-teal-900 bg-teal-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.associates.*') ? 'bg-teal-600' : 'bg-slate-300' }}"></span>
+                        <span>Associates &amp; KYC</span>
+                    </a>
+                    <a href="{{ route('admin.genealogy.index') }}" class="{{ $subLinkClass(request()->routeIs('admin.genealogy.*'), 'text-teal-900 bg-teal-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.genealogy.*') ? 'bg-teal-600' : 'bg-slate-300' }}"></span>
+                        <span>Genealogy Tree</span>
+                    </a>
+                </div>
+            </details>
         </li>
     @endif
 
     @if ($access['finance'] ?? false)
-        <li class="sidebar-section-title pt-4 pb-1 px-3 text-[10px] font-display font-bold uppercase tracking-[0.14em] text-amber-700">
-            Finance
-        </li>
         <li>
-            <a
-                href="{{ route('admin.brokerage.index') }}"
-                data-tooltip="Brokerage Receipts"
-                @if (request()->routeIs('admin.brokerage.*')) aria-current="page" @endif
-                class="{{ $linkClass(request()->routeIs('admin.brokerage.*'), 'bg-amber-50/80 border-amber-200 text-amber-950') }}"
-            >
-                <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-100/80 text-amber-700">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                        <rect x="2" y="5" width="20" height="14" rx="2" /><line x1="2" y1="10" x2="22" y2="10" />
+            <details class="sidebar-group" @if (request()->routeIs('admin.brokerage.*', 'admin.commissions.*', 'admin.payouts.*', 'admin.reports.*')) open @endif>
+                <summary
+                    data-tooltip="Finance, Payouts & Reports"
+                    class="{{ $linkClass(request()->routeIs('admin.brokerage.*', 'admin.commissions.*', 'admin.payouts.*', 'admin.reports.*'), 'bg-amber-50/90 border-amber-200 text-amber-950') }} justify-between cursor-pointer list-none"
+                >
+                    <span class="flex items-center gap-2.5 min-w-0">
+                        <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-100/80 text-amber-700">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                                <rect x="2" y="5" width="20" height="14" rx="2" /><line x1="2" y1="10" x2="22" y2="10" />
+                            </svg>
+                        </span>
+                        <span class="sidebar-label truncate">Finance &amp; Payouts</span>
+                    </span>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="sidebar-chevron shrink-0 text-slate-400 transition-transform duration-150" aria-hidden="true">
+                        <polyline points="6 9 12 15 18 9" />
                     </svg>
-                </span>
-                <span class="sidebar-label truncate">Brokerage Receipts</span>
-            </a>
+                </summary>
+                @php
+                    $finTab = $activeTab !== '' ? $activeTab : 'preview';
+                    $payTab = $activeTab !== '' ? $activeTab : 'batches';
+                @endphp
+                <div class="sidebar-dropdown-items mt-1 ml-4 pl-2.5 border-l border-slate-200 space-y-0.5 pr-1">
+                    <a href="{{ route('admin.brokerage.index') }}" class="{{ $subLinkClass(request()->routeIs('admin.brokerage.*'), 'text-amber-900 bg-amber-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.brokerage.*') ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
+                        <span>Brokerage Receipts</span>
+                    </a>
+                    <a href="{{ route('admin.commissions.index', ['tab' => 'preview']) }}" class="{{ $subLinkClass(request()->routeIs('admin.commissions.*') && $finTab === 'preview', 'text-amber-900 bg-amber-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.commissions.*') && $finTab === 'preview' ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
+                        <span>Commission Preview</span>
+                    </a>
+                    <a href="{{ route('admin.commissions.index', ['tab' => 'ledger']) }}" class="{{ $subLinkClass(request()->routeIs('admin.commissions.*') && $finTab === 'ledger', 'text-amber-900 bg-amber-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.commissions.*') && $finTab === 'ledger' ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
+                        <span>Commission Ledger</span>
+                    </a>
+                    <a href="{{ route('admin.commissions.index', ['tab' => 'volume']) }}" class="{{ $subLinkClass(request()->routeIs('admin.commissions.*') && $finTab === 'volume', 'text-amber-900 bg-amber-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.commissions.*') && $finTab === 'volume' ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
+                        <span>Business Volume</span>
+                    </a>
+                    <a href="{{ route('admin.payouts.index', ['tab' => 'batches']) }}" class="{{ $subLinkClass(request()->routeIs('admin.payouts.*') && $payTab === 'batches', 'text-amber-900 bg-amber-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.payouts.*') && $payTab === 'batches' ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
+                        <span>Payout Batches</span>
+                    </a>
+                    <a href="{{ route('admin.payouts.index', ['tab' => 'deductions']) }}" class="{{ $subLinkClass(request()->routeIs('admin.payouts.*') && $payTab === 'deductions', 'text-amber-900 bg-amber-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.payouts.*') && $payTab === 'deductions' ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
+                        <span>TDS Rules &amp; Loans</span>
+                    </a>
+                    <a href="{{ route('admin.payouts.index', ['tab' => 'reversals']) }}" class="{{ $subLinkClass(request()->routeIs('admin.payouts.*') && $payTab === 'reversals', 'text-rose-900 bg-rose-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.payouts.*') && $payTab === 'reversals' ? 'bg-rose-600' : 'bg-slate-300' }}"></span>
+                        <span>Cancellation Reversals</span>
+                    </a>
+                    <a href="{{ route('admin.reports.index') }}" class="{{ $subLinkClass(request()->routeIs('admin.reports.*'), 'text-amber-900 bg-amber-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.reports.*') ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
+                        <span>Reports &amp; CSV Export</span>
+                    </a>
+                </div>
+            </details>
         </li>
     @endif
 
     @if ($access['settings'] ?? false)
-        <li class="sidebar-section-title pt-4 pb-1 px-3 text-[10px] font-display font-bold uppercase tracking-[0.14em] text-rose-700">
-            Governance
+        <li class="sidebar-section-title pt-2.5 pb-0.5 px-2.5 text-[10px] font-display font-semibold uppercase tracking-[0.12em] text-slate-400">
+            Website &amp; Governance
         </li>
         <li>
-            <a
-                href="{{ route('admin.landing-cms.index') }}"
-                data-tooltip="Landing Page CMS"
-                @if (request()->routeIs('admin.landing-cms.*')) aria-current="page" @endif
-                class="{{ $linkClass(request()->routeIs('admin.landing-cms.*'), 'bg-rose-50/80 border-rose-200 text-rose-950') }}"
-            >
-                <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-rose-100/80 text-rose-700">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                        <rect x="3" y="4" width="18" height="16" rx="2" /><line x1="3" y1="9" x2="21" y2="9" />
+            <details class="sidebar-group" @if (request()->routeIs('admin.landing-cms.*')) open @endif>
+                <summary
+                    data-tooltip="Website CMS"
+                    class="{{ $linkClass(request()->routeIs('admin.landing-cms.*'), 'bg-rose-50/90 border-rose-200 text-rose-950') }} justify-between cursor-pointer list-none"
+                >
+                    <span class="flex items-center gap-2.5 min-w-0">
+                        <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-rose-100/80 text-rose-700">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                                <rect x="3" y="4" width="18" height="16" rx="2" /><line x1="3" y1="9" x2="21" y2="9" />
+                            </svg>
+                        </span>
+                        <span class="sidebar-label truncate">Website CMS</span>
+                    </span>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="sidebar-chevron shrink-0 text-slate-400 transition-transform duration-150" aria-hidden="true">
+                        <polyline points="6 9 12 15 18 9" />
                     </svg>
-                </span>
-                <span class="sidebar-label truncate">Landing Page CMS</span>
-            </a>
+                </summary>
+                @php $cmsTab = $activeTab !== '' ? $activeTab : 'corridors'; @endphp
+                <div class="sidebar-dropdown-items mt-1 ml-4 pl-2.5 border-l border-slate-200 space-y-0.5 pr-1">
+                    <a href="{{ route('admin.landing-cms.index', ['tab' => 'corridors']) }}" class="{{ $subLinkClass(request()->routeIs('admin.landing-cms.*') && $cmsTab === 'corridors', 'text-rose-900 bg-rose-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.landing-cms.*') && $cmsTab === 'corridors' ? 'bg-rose-600' : 'bg-slate-300' }}"></span>
+                        <span>Plot Corridors</span>
+                    </a>
+                    <a href="{{ route('admin.landing-cms.index', ['tab' => 'options']) }}" class="{{ $subLinkClass(request()->routeIs('admin.landing-cms.*') && $cmsTab === 'options', 'text-rose-900 bg-rose-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.landing-cms.*') && $cmsTab === 'options' ? 'bg-rose-600' : 'bg-slate-300' }}"></span>
+                        <span>Form Dropdowns</span>
+                    </a>
+                    <a href="{{ route('admin.landing-cms.index', ['tab' => 'content']) }}" class="{{ $subLinkClass(request()->routeIs('admin.landing-cms.*') && $cmsTab === 'content', 'text-rose-900 bg-rose-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.landing-cms.*') && $cmsTab === 'content' ? 'bg-rose-600' : 'bg-slate-300' }}"></span>
+                        <span>Hero &amp; Section Copy</span>
+                    </a>
+                    <a href="{{ route('admin.landing-cms.index', ['tab' => 'media']) }}" class="{{ $subLinkClass(request()->routeIs('admin.landing-cms.*') && $cmsTab === 'media', 'text-rose-900 bg-rose-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.landing-cms.*') && $cmsTab === 'media' ? 'bg-rose-600' : 'bg-slate-300' }}"></span>
+                        <span>Gallery, Projects &amp; FAQs</span>
+                    </a>
+                    <a href="{{ route('admin.landing-cms.index', ['tab' => 'inquiries']) }}" class="{{ $subLinkClass(request()->routeIs('admin.landing-cms.*') && $cmsTab === 'inquiries', 'text-rose-900 bg-rose-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.landing-cms.*') && $cmsTab === 'inquiries' ? 'bg-rose-600' : 'bg-slate-300' }}"></span>
+                        <span>Callback Inquiries</span>
+                    </a>
+                </div>
+            </details>
         </li>
         <li>
-            <a
-                href="{{ route('admin.settings.index') }}"
-                data-tooltip="Policy & Rank Slabs"
-                @if (request()->routeIs('admin.settings.*')) aria-current="page" @endif
-                class="{{ $linkClass(request()->routeIs('admin.settings.*'), 'bg-orange-50/80 border-orange-200 text-orange-950') }}"
-            >
-                <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-orange-100/80 text-orange-700">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                        <circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            <details class="sidebar-group" @if (request()->routeIs('admin.settings.*')) open @endif>
+                <summary
+                    data-tooltip="Policy & Slabs"
+                    class="{{ $linkClass(request()->routeIs('admin.settings.*'), 'bg-orange-50/90 border-orange-200 text-orange-950') }} justify-between cursor-pointer list-none"
+                >
+                    <span class="flex items-center gap-2.5 min-w-0">
+                        <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-orange-100/80 text-orange-700">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                                <circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                            </svg>
+                        </span>
+                        <span class="sidebar-label truncate">Policy &amp; Slabs</span>
+                    </span>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="sidebar-chevron shrink-0 text-slate-400 transition-transform duration-150" aria-hidden="true">
+                        <polyline points="6 9 12 15 18 9" />
                     </svg>
-                </span>
-                <span class="sidebar-label truncate">Policy &amp; Rank Slabs</span>
-            </a>
+                </summary>
+                @php $setTab = $activeTab !== '' ? $activeTab : 'policy'; @endphp
+                <div class="sidebar-dropdown-items mt-1 ml-4 pl-2.5 border-l border-slate-200 space-y-0.5 pr-1">
+                    <a href="{{ route('admin.settings.index', ['tab' => 'policy']) }}" class="{{ $subLinkClass(request()->routeIs('admin.settings.*') && $setTab === 'policy', 'text-orange-900 bg-orange-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.settings.*') && $setTab === 'policy' ? 'bg-orange-600' : 'bg-slate-300' }}"></span>
+                        <span>Company Policy</span>
+                    </a>
+                    <a href="{{ route('admin.settings.index', ['tab' => 'slabs']) }}" class="{{ $subLinkClass(request()->routeIs('admin.settings.*') && $setTab === 'slabs', 'text-orange-900 bg-orange-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.settings.*') && $setTab === 'slabs' ? 'bg-orange-600' : 'bg-slate-300' }}"></span>
+                        <span>Rank Slabs (5%–18%)</span>
+                    </a>
+                    <a href="{{ route('admin.settings.index', ['tab' => 'logs']) }}" class="{{ $subLinkClass(request()->routeIs('admin.settings.*') && $setTab === 'logs', 'text-orange-900 bg-orange-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.settings.*') && $setTab === 'logs' ? 'bg-orange-600' : 'bg-slate-300' }}"></span>
+                        <span>Activity Logs</span>
+                    </a>
+                </div>
+            </details>
+        </li>
+    @endif
+
+    @if (($access['finance'] ?? false) || ($access['sales'] ?? false))
+        <li>
+            <details class="sidebar-group" @if (request()->routeIs('admin.engagement.*')) open @endif>
+                <summary
+                    data-tooltip="Rewards & Support"
+                    class="{{ $linkClass(request()->routeIs('admin.engagement.*'), 'bg-emerald-50/90 border-emerald-200 text-emerald-950') }} justify-between cursor-pointer list-none"
+                >
+                    <span class="flex items-center gap-2.5 min-w-0">
+                        <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-100/80 text-emerald-700">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                                <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" /><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" /><path d="M4 22h16" /><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" /><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" /><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+                            </svg>
+                        </span>
+                        <span class="sidebar-label truncate">Rewards &amp; Support</span>
+                    </span>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="sidebar-chevron shrink-0 text-slate-400 transition-transform duration-150" aria-hidden="true">
+                        <polyline points="6 9 12 15 18 9" />
+                    </svg>
+                </summary>
+                @php $engTab = $activeTab !== '' ? $activeTab : 'rewards'; @endphp
+                <div class="sidebar-dropdown-items mt-1 ml-4 pl-2.5 border-l border-slate-200 space-y-0.5 pr-1">
+                    <a href="{{ route('admin.engagement.index', ['tab' => 'rewards']) }}" class="{{ $subLinkClass(request()->routeIs('admin.engagement.*') && $engTab === 'rewards', 'text-emerald-900 bg-emerald-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.engagement.*') && $engTab === 'rewards' ? 'bg-emerald-600' : 'bg-slate-300' }}"></span>
+                        <span>Reward Claims</span>
+                    </a>
+                    <a href="{{ route('admin.engagement.index', ['tab' => 'tickets']) }}" class="{{ $subLinkClass(request()->routeIs('admin.engagement.*') && $engTab === 'tickets', 'text-emerald-900 bg-emerald-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.engagement.*') && $engTab === 'tickets' ? 'bg-emerald-600' : 'bg-slate-300' }}"></span>
+                        <span>Support Tickets</span>
+                    </a>
+                    <a href="{{ route('admin.engagement.index', ['tab' => 'announcements']) }}" class="{{ $subLinkClass(request()->routeIs('admin.engagement.*') && $engTab === 'announcements', 'text-emerald-900 bg-emerald-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.engagement.*') && $engTab === 'announcements' ? 'bg-emerald-600' : 'bg-slate-300' }}"></span>
+                        <span>Announcements</span>
+                    </a>
+                </div>
+            </details>
         </li>
     @endif
 </ul>

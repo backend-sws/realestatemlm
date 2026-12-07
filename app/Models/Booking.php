@@ -77,6 +77,16 @@ class Booking extends Model
         return $this->hasMany(BrokerageReceipt::class)->latest();
     }
 
+    public function businessLedgers(): HasMany
+    {
+        return $this->hasMany(AssociateBusinessLedger::class)->latest();
+    }
+
+    public function commissionLedgers(): HasMany
+    {
+        return $this->hasMany(CommissionLedger::class)->orderBy('upline_depth');
+    }
+
     public function netPayablePrice(): float
     {
         return max(0.0, (float) $this->agreed_price - (float) $this->discount_amount);

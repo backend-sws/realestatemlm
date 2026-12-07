@@ -2,14 +2,14 @@
 
 @section('title', 'Associates & KYC — ' . config('app.name'))
 @section('page-title', 'Associate Network & KYC Directory')
-@section('page-subtitle', 'Onboard associates under active sponsors and manage KYC/bank verification')
+@section('page-subtitle', 'Onboard associates under active sponsors, update account details, and manage KYC verification')
 
 @section('content')
-    <div class="space-y-8">
-        {{-- Search & Filter --}}
-        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
-            <search>
-                <form method="GET" action="{{ route('admin.associates.index') }}" class="grid gap-4 sm:grid-cols-3 items-end">
+    <div class="space-y-5 w-full">
+        {{-- Search & Filters + Onboard CTA --}}
+        <div class="flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+            <search class="flex-1 min-w-[280px]">
+                <form method="GET" action="{{ route('admin.associates.index') }}" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 items-end">
                     <div>
                         <label for="a-search" class="block text-xs font-semibold text-slate-700 mb-1">Search ID, Name, Mobile or Email</label>
                         <input id="a-search" name="search" type="search" value="{{ $search }}" placeholder="e.g. RE-1001 or SPON-ROOT" class="form-control">
@@ -17,93 +17,166 @@
                     <div>
                         <label for="a-kyc" class="block text-xs font-semibold text-slate-700 mb-1">KYC Status</label>
                         <select id="a-kyc" name="kyc_status" class="form-control">
-                            <option value="">All Statuses</option>
+                            <option value="">All KYC Statuses</option>
                             @foreach ($kycStatuses as $kyc)
                                 <option value="{{ $kyc->value }}" @selected($kycFilter === $kyc->value)>{{ $kyc->label() }}</option>
                             @endforeach
                         </select>
                     </div>
-                    <div class="flex gap-2">
-                        <button type="submit" class="rounded-xl bg-slate-900 px-5 py-3 text-xs font-bold text-white hover:bg-slate-800 cursor-pointer min-h-[48px]">Filter</button>
-                        <a href="{{ route('admin.associates.index') }}" class="rounded-xl border border-slate-300 px-4 py-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center">Reset</a>
+                    <div>
+                        <label for="a-status" class="block text-xs font-semibold text-slate-700 mb-1">Account Status</label>
+                        <select id="a-status" name="status" class="form-control">
+                            <option value="">All Account States</option>
+                            @foreach (['ACTIVE', 'INACTIVE', 'SUSPENDED'] as $st)
+                                <option value="{{ $st }}" @selected($statusFilter === $st)>{{ $st }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="submit" class="btn-primary">Filter</button>
+                        <a href="{{ route('admin.associates.index') }}" class="btn-secondary">Reset</a>
                     </div>
                 </form>
             </search>
-        </section>
 
-        {{-- Admin Onboard Associate Form --}}
-        @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::SalesAdmin))
-            <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
-                <h2 class="text-base font-bold text-slate-900">Onboard New Associate (Zero Joining Bonus)</h2>
-                <form method="POST" action="{{ route('admin.associates.store') }}" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-6 items-end">
-                    @csrf
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Full Name *</label>
-                        <input name="name" type="text" required class="form-control">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Mobile *</label>
-                        <input name="mobile" type="text" inputmode="numeric" required class="form-control">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Email *</label>
-                        <input name="email" type="email" required class="form-control">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Sponsor Code *</label>
-                        <input name="sponsor_code" type="text" required placeholder="SPON-ROOT" class="form-control">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Temp Password *</label>
-                        <input name="password" type="password" required minlength="8" class="form-control">
-                    </div>
-                    <button type="submit" class="rounded-xl bg-emerald-900 px-4 py-3 text-xs font-bold text-white hover:bg-emerald-950 cursor-pointer min-h-[48px]">
-                        + Create Associate
-                    </button>
-                </form>
-            </section>
-        @endif
+            @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::SalesAdmin))
+                <button type="button" command="show-modal" commandfor="create-associate-modal" class="btn-primary shrink-0">
+                    + Onboard Associate
+                </button>
+            @endif
+        </div>
 
         {{-- Directory Table --}}
-        <section>
-            <x-ui.table id="associates-directory-table" caption="Associates Directory ({{ $associates->total() }} total)">
+        <section class="space-y-4">
+            <x-ui.table id="associates-directory-table" :caption="'Associates Directory (' . $associates->total() . ' total)'">
                 <thead>
                     <tr>
                         <th scope="col">Associate ID</th>
-                        <th scope="col">Name</th>
+                        <th scope="col">Name & Contact</th>
                         <th scope="col">Referral Code</th>
                         <th scope="col">Sponsor</th>
                         <th scope="col">KYC</th>
                         <th scope="col">Status</th>
-                        <th scope="col">Profile</th>
+                        <th scope="col">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse ($associates as $associate)
                         <tr>
                             <th scope="row">{{ $associate->associate_code }}</th>
-                            <td data-label="Name">{{ $associate->user?->name }}</td>
+                            <td data-label="Name">
+                                <div class="font-semibold text-slate-900">{{ $associate->user?->name }}</div>
+                                <div class="text-xs text-slate-500 font-mono">{{ $associate->user?->mobile }}</div>
+                            </td>
                             <td data-label="Referral Code"><span class="font-mono text-xs">{{ $associate->referral_code }}</span></td>
                             <td data-label="Sponsor">{{ $associate->sponsor ? $associate->sponsor->associate_code . ' (' . $associate->sponsor->user?->name . ')' : 'Company Root' }}</td>
-                            <td data-label="KYC">{{ $associate->kyc_status->label() }}</td>
-                            <td data-label="Status">{{ $associate->status }}</td>
-                            <td data-label="Profile">
-                                <a href="{{ route('admin.associates.show', $associate) }}" class="text-xs font-bold text-emerald-900 hover:underline">
-                                    View / KYC →
-                                </a>
+                            <td data-label="KYC">
+                                <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $associate->kyc_status === \App\Enums\KycStatus::Verified ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800' }}">
+                                    {{ $associate->kyc_status->label() }}
+                                </span>
+                            </td>
+                            <td data-label="Status">
+                                <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $associate->status === 'ACTIVE' ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800' }}">
+                                    {{ $associate->status }}
+                                </span>
+                            </td>
+                            <td data-label="Actions">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::SalesAdmin))
+                                        <button type="button" command="show-modal" commandfor="edit-associate-{{ $associate->id }}" class="btn-secondary btn-sm">
+                                            Edit
+                                        </button>
+                                    @endif
+                                    <a href="{{ route('admin.associates.show', $associate) }}" class="btn-primary btn-sm">
+                                        View / KYC →
+                                    </a>
+                                </div>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="text-center text-slate-500 py-6">No matching associates found.</td>
+                            <td colspan="7" class="text-center text-slate-500 py-8">No matching associates found.</td>
                         </tr>
                     @endforelse
                 </tbody>
             </x-ui.table>
 
-            <div class="mt-4">
-                {{ $associates->links() }}
-            </div>
+            @if ($associates->hasPages())
+                <div class="rounded-2xl border border-slate-200 bg-white px-5 py-3 shadow-sm">
+                    {{ $associates->links() }}
+                </div>
+            @endif
         </section>
+
+        @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::SalesAdmin))
+            <x-ui.modal id="create-associate-modal" title="Onboard New Associate (Zero Joining Bonus)">
+                <form method="POST" action="{{ route('admin.associates.store') }}" class="space-y-4" data-validate>
+                    @csrf
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Full Name *</label>
+                            <input name="name" type="text" required class="form-control">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Mobile *</label>
+                            <input name="mobile" type="text" inputmode="numeric" required class="form-control">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Email *</label>
+                            <input name="email" type="email" required class="form-control">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Sponsor Code *</label>
+                            <input name="sponsor_code" type="text" required placeholder="SPON-ROOT" class="form-control">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Temporary Password *</label>
+                            <input name="password" type="password" required minlength="8" class="form-control">
+                        </div>
+                    </div>
+                    <div class="flex justify-end pt-2">
+                        <button type="submit" class="btn-primary">+ Create Associate</button>
+                    </div>
+                </form>
+            </x-ui.modal>
+
+            @foreach ($associates as $associate)
+                <x-ui.modal id="edit-associate-{{ $associate->id }}" :title="'Edit Associate — ' . $associate->associate_code">
+                    <form method="POST" action="{{ route('admin.associates.update', $associate) }}" class="space-y-4">
+                        @csrf
+                        @method('PUT')
+                        <div class="grid gap-4 sm:grid-cols-2">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Full Name *</label>
+                                <input type="text" name="name" value="{{ $associate->user?->name }}" required class="form-control">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Mobile *</label>
+                                <input type="text" name="mobile" value="{{ $associate->user?->mobile }}" required class="form-control">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Email *</label>
+                                <input type="email" name="email" value="{{ $associate->user?->email }}" required class="form-control">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Account Status *</label>
+                                <select name="status" class="form-control" required>
+                                    @foreach (['ACTIVE', 'INACTIVE', 'SUSPENDED'] as $st)
+                                        <option value="{{ $st }}" @selected($associate->status === $st)>{{ $st }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Reason for Change *</label>
+                                <input type="text" name="reason" required placeholder="e.g. Verified contact update per request" class="form-control">
+                            </div>
+                        </div>
+                        <div class="flex justify-end pt-2">
+                            <button type="submit" class="btn-primary">Save Changes</button>
+                        </div>
+                    </form>
+                </x-ui.modal>
+            @endforeach
+        @endif
     </div>
 @endsection

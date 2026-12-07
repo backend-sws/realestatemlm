@@ -64,6 +64,36 @@ class Associate extends Model
         return $this->hasMany(AssociateSponsorHistory::class);
     }
 
+    public function businessLedgers(): HasMany
+    {
+        return $this->hasMany(AssociateBusinessLedger::class)->latest();
+    }
+
+    public function commissionLedgers(): HasMany
+    {
+        return $this->hasMany(CommissionLedger::class)->latest();
+    }
+
+    public function loans(): HasMany
+    {
+        return $this->hasMany(AssociateLoan::class)->latest();
+    }
+
+    public function payoutLines(): HasMany
+    {
+        return $this->hasMany(PayoutLine::class)->latest();
+    }
+
+    public function rewardClaims(): HasMany
+    {
+        return $this->hasMany(RewardClaim::class)->latest();
+    }
+
+    public function supportTickets(): HasMany
+    {
+        return $this->hasMany(SupportTicket::class)->latest();
+    }
+
     public function isActive(): bool
     {
         return strtoupper((string) $this->status) === 'ACTIVE';

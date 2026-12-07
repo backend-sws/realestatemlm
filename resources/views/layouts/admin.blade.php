@@ -69,18 +69,21 @@
                 </a>
             </div>
 
-            <nav class="flex-1 overflow-y-auto px-2.5 py-4" aria-label="Staff Navigation">
+            <nav class="sidebar-scroll flex-1 overflow-y-auto px-3 py-3" aria-label="Staff Navigation">
                 @include('admin.partials.sidebar-links', ['moduleAccess' => $computedAccess])
             </nav>
 
-            <div class="p-2.5 border-t border-slate-200/80 text-xs">
-                <a href="{{ route('landing') }}" data-tooltip="View Public Site" class="sidebar-nav-link flex items-center gap-2.5 rounded-lg px-2.5 py-2 hover:bg-slate-100 transition text-slate-700 font-medium">
-                    <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                            <circle cx="12" cy="12" r="10" /><line x1="2" y1="12" x2="22" y2="12" /><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-                        </svg>
+            <div class="p-3 border-t border-slate-200/80 bg-slate-50/60 text-xs shrink-0">
+                <a href="{{ route('landing') }}" data-tooltip="View Public Website" class="sidebar-nav-link flex items-center justify-between gap-2.5 rounded-xl border border-slate-200/80 bg-white px-2.5 py-2 hover:bg-emerald-50/70 hover:border-emerald-200 transition text-slate-700 font-medium shadow-2xs">
+                    <span class="flex items-center gap-2.5 min-w-0">
+                        <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                                <circle cx="12" cy="12" r="10" /><line x1="2" y1="12" x2="22" y2="12" /><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+                            </svg>
+                        </span>
+                        <span class="sidebar-footer-label truncate text-xs font-semibold text-slate-800">Public Website</span>
                     </span>
-                    <span class="sidebar-footer-label truncate">Public Website</span>
+                    <span class="sidebar-footer-label text-[11px] text-slate-400">↗</span>
                 </a>
             </div>
         </aside>

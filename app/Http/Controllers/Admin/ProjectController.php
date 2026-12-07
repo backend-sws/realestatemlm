@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StorePlotRequest;
 use App\Http\Requests\Admin\StoreProjectRequest;
 use App\Models\Associate;
+use App\Models\LandParcel;
 use App\Models\Plot;
 use App\Models\Project;
 use App\Services\PlotInventoryService;
@@ -96,23 +97,121 @@ class ProjectController extends Controller
         $statusFilter = $request->string('status')->toString();
 
         $plots = $project->plots()
-            ->with(['holder.user', 'priceHistories'])
+            ->with(['holder.user', 'priceHistories', 'landParcel', 'parentPlot'])
             ->when($search !== '', fn ($q) => $q->where('plot_number', 'like', '%'.trim($search).'%'))
             ->when($statusFilter !== '', fn ($q) => $q->where('status', $statusFilter))
             ->orderBy('plot_number')
             ->paginate(15)
             ->withQueryString();
 
+        $parcels = $project->landParcels()->with(['plots.holder.user', 'plots.parentPlot'])->get();
+        $layoutPlots = $project->plots()
+            ->with(['landParcel', 'parentPlot', 'holder.user', 'priceHistories'])
+            ->orderBy('block_sector')
+            ->orderBy('plot_number')
+            ->get();
+
         $associates = Associate::query()->with('user')->where('status', 'ACTIVE')->get();
 
         return view('admin.projects.show', [
             'project' => $project,
             'plots' => $plots,
+            'parcels' => $parcels,
+            'layoutPlots' => $layoutPlots,
             'associates' => $associates,
             'plotStatuses' => PlotStatus::cases(),
             'search' => $search,
             'statusFilter' => $statusFilter,
         ]);
+    }
+
+    public function storeParcel(Request $request, Project $project): RedirectResponse
+    {
+        $validated = $request->validate([
+            'parcel_code' => ['required', 'string', 'max:32'],
+            'name' => ['required', 'string', 'min:2', 'max:150'],
+            'survey_number' => ['nullable', 'string', 'max:100'],
+            'total_area' => ['required', 'numeric', 'min:10'],
+            'road_common_area' => ['nullable', 'numeric', 'min:0'],
+            'width_ft' => ['nullable', 'numeric', 'min:1'],
+            'length_ft' => ['nullable', 'numeric', 'min:1'],
+            'unit' => ['required', 'string', 'max:24'],
+            'default_rate_per_unit' => ['nullable', 'numeric', 'min:1'],
+            'facing_default' => ['nullable', 'string', 'max:32'],
+            'front_road_name' => ['nullable', 'string', 'max:100'],
+            'front_road_width_ft' => ['nullable', 'numeric', 'min:1'],
+            'north_boundary' => ['nullable', 'string', 'max:100'],
+            'east_boundary' => ['nullable', 'string', 'max:100'],
+            'south_boundary' => ['nullable', 'string', 'max:100'],
+            'west_boundary' => ['nullable', 'string', 'max:100'],
+            'notes' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $result = $this->plotService->createLandParcel($request->user(), $project, $validated);
+
+        return $this->respondWithResult($request, $result, 'admin.projects.show', ['project' => $project->id]);
+    }
+
+    public function subdivideParcel(Request $request, LandParcel $parcel): RedirectResponse
+    {
+        $validated = $request->validate([
+            'mode' => ['required', 'string', 'in:UNIFORM,CUSTOM'],
+            'prefix' => ['nullable', 'string', 'max:20'],
+            'start_number' => ['nullable', 'integer', 'min:1'],
+            'count' => ['nullable', 'integer', 'min:1', 'max:100'],
+            'block_sector' => ['nullable', 'string', 'max:32'],
+            'area' => ['nullable', 'numeric', 'min:1'],
+            'width_ft' => ['nullable', 'numeric', 'min:1'],
+            'length_ft' => ['nullable', 'numeric', 'min:1'],
+            'rate_per_unit' => ['nullable', 'numeric', 'min:1'],
+            'base_price' => ['nullable', 'numeric', 'min:1'],
+            'facing' => ['nullable', 'string', 'max:32'],
+            'mark_edges_corner' => ['nullable', 'boolean'],
+            'front_road_width_ft' => ['nullable', 'numeric', 'min:1'],
+            'side_road_width_ft' => ['nullable', 'numeric', 'min:1'],
+            'pieces' => ['nullable', 'array', 'min:1', 'max:100'],
+            'pieces.*.plot_number' => ['required_with:pieces', 'string', 'max:32'],
+            'pieces.*.area' => ['required_with:pieces', 'numeric', 'min:1'],
+            'pieces.*.width_ft' => ['nullable', 'numeric', 'min:1'],
+            'pieces.*.length_ft' => ['nullable', 'numeric', 'min:1'],
+            'pieces.*.facing' => ['nullable', 'string', 'max:32'],
+            'pieces.*.is_corner' => ['nullable', 'boolean'],
+            'pieces.*.front_road_width_ft' => ['nullable', 'numeric', 'min:1'],
+            'pieces.*.side_road_width_ft' => ['nullable', 'numeric', 'min:1'],
+            'pieces.*.base_price' => ['required_with:pieces', 'numeric', 'min:1'],
+        ]);
+
+        $result = $this->plotService->subdivideLandParcel($request->user(), $parcel, $validated);
+
+        return $this->respondWithResult($request, $result, 'admin.projects.show', ['project' => $parcel->project_id]);
+    }
+
+    public function splitPlot(Request $request, Plot $plot): RedirectResponse
+    {
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'min:3', 'max:255'],
+            'internal_road_area' => ['nullable', 'numeric', 'min:0'],
+            'pieces' => ['required', 'array', 'min:2', 'max:12'],
+            'pieces.*.plot_number' => ['required', 'string', 'max:32'],
+            'pieces.*.area' => ['required', 'numeric', 'min:1'],
+            'pieces.*.width_ft' => ['nullable', 'numeric', 'min:1'],
+            'pieces.*.length_ft' => ['nullable', 'numeric', 'min:1'],
+            'pieces.*.facing' => ['nullable', 'string', 'max:32'],
+            'pieces.*.is_corner' => ['nullable', 'boolean'],
+            'pieces.*.front_road_width_ft' => ['nullable', 'numeric', 'min:1'],
+            'pieces.*.side_road_width_ft' => ['nullable', 'numeric', 'min:1'],
+            'pieces.*.base_price' => ['required', 'numeric', 'min:1'],
+        ]);
+
+        $result = $this->plotService->splitPlot(
+            $request->user(),
+            $plot,
+            $validated['pieces'],
+            $validated['reason'],
+            (float) ($validated['internal_road_area'] ?? 0),
+        );
+
+        return $this->respondWithResult($request, $result, 'admin.projects.show', ['project' => $plot->project_id]);
     }
 
     public function storePlot(StorePlotRequest $request, Project $project): RedirectResponse
@@ -125,9 +224,22 @@ class ProjectController extends Controller
     public function updatePlot(Request $request, Plot $plot): RedirectResponse
     {
         $validated = $request->validate([
+            'plot_number' => [
+                'sometimes',
+                'required',
+                'string',
+                'max:32',
+                Rule::unique('plots', 'plot_number')->where('project_id', $plot->project_id)->ignore($plot->id),
+            ],
+            'block_sector' => ['nullable', 'string', 'max:32'],
             'area' => ['required', 'numeric', 'min:1'],
             'unit' => ['required', 'string', 'max:24'],
+            'width_ft' => ['nullable', 'numeric', 'min:1'],
+            'length_ft' => ['nullable', 'numeric', 'min:1'],
             'facing' => ['nullable', 'string', 'max:32'],
+            'is_corner' => ['nullable', 'boolean'],
+            'front_road_width_ft' => ['nullable', 'numeric', 'min:1'],
+            'side_road_width_ft' => ['nullable', 'numeric', 'min:1'],
             'base_price' => ['required', 'numeric', 'min:1'],
             'premium_discount' => ['nullable', 'numeric'],
             'reason' => ['required', 'string', 'min:3', 'max:255'],

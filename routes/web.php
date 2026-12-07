@@ -5,11 +5,15 @@ declare(strict_types=1);
 use App\Http\Controllers\Admin\AssociateController;
 use App\Http\Controllers\Admin\BookingController;
 use App\Http\Controllers\Admin\BrokerageController;
+use App\Http\Controllers\Admin\CommissionController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\EngagementController;
 use App\Http\Controllers\Admin\GenealogyController;
 use App\Http\Controllers\Admin\LandingCmsController;
 use App\Http\Controllers\Admin\LeadController;
+use App\Http\Controllers\Admin\PayoutController;
 use App\Http\Controllers\Admin\ProjectController;
+use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Associate\DashboardController as AssociateDashboardController;
 use App\Http\Controllers\Auth\AuthController;
@@ -83,8 +87,11 @@ Route::prefix('admin')
             Route::post('/projects', [ProjectController::class, 'store'])->name('projects.store');
             Route::put('/projects/{project}', [ProjectController::class, 'update'])->name('projects.update');
             Route::patch('/projects/{project}/toggle-featured', [ProjectController::class, 'toggleFeatured'])->name('projects.toggle-featured');
+            Route::post('/projects/{project}/parcels', [ProjectController::class, 'storeParcel'])->name('projects.parcels.store');
+            Route::post('/parcels/{parcel}/subdivide', [ProjectController::class, 'subdivideParcel'])->name('parcels.subdivide');
             Route::post('/projects/{project}/plots', [ProjectController::class, 'storePlot'])->name('projects.plots.store');
             Route::put('/plots/{plot}', [ProjectController::class, 'updatePlot'])->name('plots.update');
+            Route::post('/plots/{plot}/split', [ProjectController::class, 'splitPlot'])->name('plots.split');
             Route::put('/plots/{plot}/price', [ProjectController::class, 'updatePlotPrice'])->name('plots.price.update');
             Route::patch('/plots/{plot}/status', [ProjectController::class, 'changePlotStatus'])->name('plots.status.update');
         });
@@ -131,6 +138,81 @@ Route::prefix('admin')
         Route::put('/brokerage/{receipt}', [BrokerageController::class, 'update'])
             ->middleware('role:super_admin,finance_admin')
             ->name('brokerage.update');
+
+        // Phase 3: Differential Commission Engine & Business Volume Ledger
+        Route::get('/commissions', [CommissionController::class, 'index'])
+            ->middleware('role:super_admin,finance_admin,auditor')
+            ->name('commissions.index');
+
+        Route::post('/commissions/{booking}/generate', [CommissionController::class, 'generate'])
+            ->middleware('role:super_admin,finance_admin')
+            ->name('commissions.generate');
+
+        Route::patch('/commissions/entries/{entry}/decide', [CommissionController::class, 'decide'])
+            ->middleware('role:super_admin,finance_admin')
+            ->name('commissions.decide');
+
+        Route::post('/commissions/{booking}/credit-volume', [CommissionController::class, 'creditVolume'])
+            ->middleware('role:super_admin,finance_admin')
+            ->name('commissions.credit-volume');
+
+        // Phase 4: Payout Batches, Deductions, Reversals & Reports
+        Route::get('/payouts', [PayoutController::class, 'index'])
+            ->middleware('role:super_admin,finance_admin,auditor')
+            ->name('payouts.index');
+
+        Route::post('/payouts/batches', [PayoutController::class, 'storeBatch'])
+            ->middleware('role:super_admin,finance_admin')
+            ->name('payouts.batches.store');
+
+        Route::post('/payouts/batches/{batch}/authorize', [PayoutController::class, 'authorizeBatch'])
+            ->middleware('role:super_admin')
+            ->name('payouts.batches.authorize');
+
+        Route::patch('/payouts/lines/{line}/disburse', [PayoutController::class, 'disburseLine'])
+            ->middleware('role:super_admin,finance_admin')
+            ->name('payouts.lines.disburse');
+
+        Route::post('/payouts/rules', [PayoutController::class, 'saveRule'])
+            ->middleware('role:super_admin,finance_admin')
+            ->name('payouts.rules.save');
+
+        Route::post('/payouts/loans', [PayoutController::class, 'storeLoan'])
+            ->middleware('role:super_admin,finance_admin')
+            ->name('payouts.loans.store');
+
+        Route::post('/payouts/reversals', [PayoutController::class, 'reverseBooking'])
+            ->middleware('role:super_admin,finance_admin')
+            ->name('payouts.reversals.store');
+
+        Route::get('/reports', [ReportController::class, 'index'])
+            ->middleware('role:super_admin,finance_admin,auditor')
+            ->name('reports.index');
+
+        Route::get('/reports/export', [ReportController::class, 'exportCsv'])
+            ->middleware('role:super_admin,finance_admin,auditor')
+            ->name('reports.export');
+
+        // Phase 5: Admin Rewards, Announcements & Associate Support Hub
+        Route::get('/engagement', [EngagementController::class, 'index'])
+            ->middleware('role:super_admin,finance_admin,sales_admin,auditor')
+            ->name('engagement.index');
+
+        Route::patch('/engagement/rewards/{claim}/decide', [EngagementController::class, 'decideReward'])
+            ->middleware('role:super_admin,finance_admin')
+            ->name('engagement.rewards.decide');
+
+        Route::patch('/engagement/tickets/{ticket}/reply', [EngagementController::class, 'replyTicket'])
+            ->middleware('role:super_admin,sales_admin,finance_admin')
+            ->name('engagement.tickets.reply');
+
+        Route::post('/engagement/announcements', [EngagementController::class, 'storeAnnouncement'])
+            ->middleware('role:super_admin,sales_admin,finance_admin')
+            ->name('engagement.announcements.store');
+
+        Route::patch('/engagement/announcements/{announcement}/toggle', [EngagementController::class, 'toggleAnnouncement'])
+            ->middleware('role:super_admin,sales_admin,finance_admin')
+            ->name('engagement.announcements.toggle');
     });
 
 Route::prefix('associate')
@@ -138,4 +220,7 @@ Route::prefix('associate')
     ->middleware(['auth', 'role:associate'])
     ->group(function (): void {
         Route::get('/dashboard', [AssociateDashboardController::class, 'index'])->name('dashboard');
+        Route::post('/leads', [AssociateDashboardController::class, 'storeLead'])->name('leads.store');
+        Route::post('/rewards/{slab}/claim', [AssociateDashboardController::class, 'claimReward'])->name('rewards.claim');
+        Route::post('/tickets', [AssociateDashboardController::class, 'storeTicket'])->name('tickets.store');
     });

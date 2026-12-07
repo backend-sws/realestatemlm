@@ -93,7 +93,7 @@
             @endif
 
             @if ($moduleAccess['finance'])
-                <a href="{{ route('admin.brokerage.index') }}" class="group rounded-2xl border border-amber-200/80 bg-white p-5 shadow-xs hover:shadow-md hover:border-amber-300 transition flex items-center justify-between gap-4">
+                <a href="{{ route('admin.commissions.index') }}" class="group rounded-2xl border border-amber-200/80 bg-white p-5 shadow-xs hover:shadow-md hover:border-amber-300 transition flex items-center justify-between gap-4">
                     <div class="flex items-center gap-3.5">
                         <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>

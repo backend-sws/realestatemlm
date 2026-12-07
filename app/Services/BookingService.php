@@ -25,6 +25,7 @@ class BookingService extends BaseService
 
     public function __construct(
         private readonly SaleEligibilityService $eligibilityService,
+        private readonly CommissionReversalService $reversalService,
     ) {}
 
     /**
@@ -250,7 +251,7 @@ class BookingService extends BaseService
             throw new UnauthorizedActionException('You do not have permission to cancel bookings.');
         }
 
-        return $this->runInTransaction(function () use ($booking, $refundAmount, $reason): ServiceResult {
+        return $this->runInTransaction(function () use ($actor, $booking, $refundAmount, $reason): ServiceResult {
             $locked = Booking::query()->with('plot')->lockForUpdate()->findOrFail($booking->id);
 
             if ($locked->cancelled_at !== null) {
@@ -271,6 +272,10 @@ class BookingService extends BaseService
             $locked->plot->update([
                 'status' => $targetStatus,
             ]);
+
+            if ($locked->businessLedgers()->where('entry_type', 'CREDIT')->exists() || $locked->commissionLedgers()->exists()) {
+                $this->reversalService->reverseForBooking($actor, $locked, "Booking cancelled: {$reason}");
+            }
 
             $this->recordAudit(
                 action: 'BOOKING_CANCELLED',

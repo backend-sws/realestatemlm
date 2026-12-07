@@ -2,99 +2,48 @@
 
 @section('title', 'Projects & RERA — ' . config('app.name'))
 @section('page-title', 'Projects & Plot Inventory')
-@section('page-subtitle', 'Manage real estate projects, configurable RERA fields, and plot availability')
+@section('page-subtitle', 'Manage real estate projects, configurable RERA fields, and visual plot layouts')
 
 @section('content')
-    <div class="space-y-6 w-full">
-        <search class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <form method="GET" action="{{ route('admin.projects.index') }}" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 items-end">
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Search Code / Name / RERA</label>
-                    <input type="search" name="search" value="{{ $search }}" placeholder="PRJ-101, Green Valley, BRERAP..." class="form-control">
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Project Status</label>
-                    <select name="status" class="form-control">
-                        <option value="">All Statuses</option>
-                        @foreach (['ACTIVE', 'UPCOMING', 'COMPLETED', 'INACTIVE'] as $st)
-                            <option value="{{ $st }}" @selected($statusFilter === $st)>{{ $st }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">RERA Status</label>
-                    <select name="rera_status" class="form-control">
-                        <option value="">All RERA States</option>
-                        @foreach (['PENDING_REVIEW', 'REGISTERED', 'EXEMPT_VERIFIED'] as $rst)
-                            <option value="{{ $rst }}" @selected($reraFilter === $rst)>{{ $rst }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="flex items-center gap-2">
-                    <button type="submit" class="btn-primary">Filter</button>
-                    <a href="{{ route('admin.projects.index') }}" class="btn-secondary">Reset</a>
-                </div>
-            </form>
-        </search>
-
-        @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::ProjectManager))
-            <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
-                <div>
-                    <h2 class="text-base font-bold text-slate-900">Create New Project</h2>
-                    <p class="text-xs text-slate-600">RERA fields are configurable for compliance tracking and require legal verification prior to live sales.</p>
-                </div>
-
-                <form method="POST" action="{{ route('admin.projects.store') }}" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 items-end" data-validate>
-                    @csrf
+    <div class="space-y-5 w-full">
+        <div class="flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+            <search class="flex-1 min-w-[260px]">
+                <form method="GET" action="{{ route('admin.projects.index') }}" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 items-end">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Project Code *</label>
-                        <input name="project_code" type="text" required placeholder="PRJ-101" class="form-control">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Search Code / Name / RERA</label>
+                        <input type="search" name="search" value="{{ $search }}" placeholder="PRJ-101, Green Valley..." class="form-control">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Project Name *</label>
-                        <input name="name" type="text" required placeholder="Green Valley Enclave" class="form-control">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Location *</label>
-                        <input name="location" type="text" required placeholder="East Bypass Corridor" class="form-control">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Promoter / Owner</label>
-                        <input name="promoter_name" type="text" class="form-control">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">RERA Number</label>
-                        <input name="rera_number" type="text" placeholder="BRERAP..." class="form-control">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">RERA Status *</label>
-                        <select name="rera_status" class="form-control" required>
-                            <option value="PENDING_REVIEW">PENDING_REVIEW</option>
-                            <option value="REGISTERED">REGISTERED</option>
-                            <option value="EXEMPT_VERIFIED">EXEMPT_VERIFIED</option>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Project Status</label>
+                        <select name="status" class="form-control">
+                            <option value="">All Statuses</option>
+                            @foreach (['ACTIVE', 'UPCOMING', 'COMPLETED', 'INACTIVE'] as $st)
+                                <option value="{{ $st }}" @selected($statusFilter === $st)>{{ $st }}</option>
+                            @endforeach
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Status *</label>
-                        <select name="status" class="form-control" required>
-                            <option value="ACTIVE">ACTIVE</option>
-                            <option value="UPCOMING">UPCOMING</option>
-                            <option value="COMPLETED">COMPLETED</option>
-                            <option value="INACTIVE">INACTIVE</option>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">RERA Status</label>
+                        <select name="rera_status" class="form-control">
+                            <option value="">All RERA States</option>
+                            @foreach (['PENDING_REVIEW', 'REGISTERED', 'EXEMPT_VERIFIED'] as $rst)
+                                <option value="{{ $rst }}" @selected($reraFilter === $rst)>{{ $rst }}</option>
+                            @endforeach
                         </select>
                     </div>
-                    <div class="flex items-center justify-between gap-3">
-                        <label class="flex items-center gap-2 text-xs font-semibold text-slate-700">
-                            <input type="checkbox" name="is_featured_on_landing" value="1" class="h-4 w-4 accent-emerald-800">
-                            <span>Feature on Landing</span>
-                        </label>
-                        <button type="submit" class="btn-primary">
-                            + Create
-                        </button>
+                    <div class="flex items-center gap-2">
+                        <button type="submit" class="btn-primary">Filter</button>
+                        <a href="{{ route('admin.projects.index') }}" class="btn-secondary">Reset</a>
                     </div>
                 </form>
-            </section>
-        @endif
+            </search>
+
+            @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::ProjectManager))
+                <button type="button" command="show-modal" commandfor="create-project-modal" class="btn-primary shrink-0">
+                    + New Project
+                </button>
+            @endif
+        </div>
 
         <section class="space-y-4">
             <x-ui.table id="projects-table" :caption="'Projects & Plot Counts (' . $projects->total() . ' total)'">
@@ -150,14 +99,14 @@
                                         </button>
                                     @endif
                                     <a href="{{ route('admin.projects.show', $project) }}" class="btn-primary btn-sm">
-                                        Manage Plots →
+                                        Visual Layout & Plots →
                                     </a>
                                 </div>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="text-center text-slate-500 py-8">No projects matched your filters.</td>
+                            <td colspan="7" class="text-center text-slate-500 py-8">No projects matched your filters. Click <strong>+ New Project</strong> to create one.</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -171,6 +120,58 @@
         </section>
 
         @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::ProjectManager))
+            <x-ui.modal id="create-project-modal" title="Create New Project">
+                <form method="POST" action="{{ route('admin.projects.store') }}" class="space-y-4" data-validate>
+                    @csrf
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Project Code *</label>
+                            <input name="project_code" type="text" required placeholder="PRJ-101" class="form-control">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Project Name *</label>
+                            <input name="name" type="text" required placeholder="Green Valley Enclave" class="form-control">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Location *</label>
+                            <input name="location" type="text" required placeholder="East Bypass Corridor" class="form-control">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Promoter / Owner</label>
+                            <input name="promoter_name" type="text" class="form-control">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">RERA Number</label>
+                            <input name="rera_number" type="text" placeholder="BRERAP..." class="form-control">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">RERA Status *</label>
+                            <select name="rera_status" class="form-control" required>
+                                <option value="PENDING_REVIEW">PENDING_REVIEW</option>
+                                <option value="REGISTERED">REGISTERED</option>
+                                <option value="EXEMPT_VERIFIED">EXEMPT_VERIFIED</option>
+                            </select>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Status *</label>
+                            <select name="status" class="form-control" required>
+                                <option value="ACTIVE">ACTIVE</option>
+                                <option value="UPCOMING">UPCOMING</option>
+                                <option value="COMPLETED">COMPLETED</option>
+                                <option value="INACTIVE">INACTIVE</option>
+                            </select>
+                        </div>
+                    </div>
+                    <label class="flex items-center gap-2 text-xs font-semibold text-slate-700">
+                        <input type="checkbox" name="is_featured_on_landing" value="1" class="h-4 w-4 accent-emerald-800">
+                        <span>Feature on Landing Page</span>
+                    </label>
+                    <div class="flex justify-end pt-2">
+                        <button type="submit" class="btn-primary">+ Create Project</button>
+                    </div>
+                </form>
+            </x-ui.modal>
+
             @foreach ($projects as $project)
                 <x-ui.modal id="edit-project-{{ $project->id }}" :title="'Edit Project — ' . $project->project_code">
                     <form method="POST" action="{{ route('admin.projects.update', $project) }}" class="space-y-4">
@@ -214,7 +215,7 @@
                             <input type="checkbox" name="is_featured_on_landing" value="1" @checked($project->is_featured_on_landing) class="h-4 w-4 accent-emerald-800">
                             <span>Feature this project on public landing page</span>
                         </label>
-                        <div class="flex justify-end gap-2 pt-2">
+                        <div class="flex justify-end pt-2">
                             <button type="submit" class="btn-primary">Save Changes</button>
                         </div>
                     </form>

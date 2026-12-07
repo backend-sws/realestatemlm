@@ -1,0 +1,202 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Enums\KycStatus;
+use App\Enums\PlotStatus;
+use App\Enums\RewardClaimStatus;
+use App\Enums\UserRole;
+use App\Models\Announcement;
+use App\Models\Associate;
+use App\Models\AssociateBusinessLedger;
+use App\Models\Booking;
+use App\Models\Lead;
+use App\Models\Plot;
+use App\Models\Project;
+use App\Models\RankSlab;
+use App\Models\RewardClaim;
+use App\Models\SupportTicket;
+use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class PhaseFiveAssociatePortalTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_a16_associate_portal_enforces_downline_privacy_and_supports_tabs(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $assocUser = User::query()->where('email', 'associate@realestatemlm.test')->firstOrFail();
+        $rootAssoc = Associate::query()->where('user_id', $assocUser->id)->firstOrFail();
+
+        $downUser = User::query()->create([
+            'name' => 'Private Downline Member',
+            'email' => 'secretdownline@test.com',
+            'mobile' => '9899900099',
+            'role' => UserRole::Associate,
+            'status' => 'ACTIVE',
+            'password' => bcrypt('Password@123'),
+        ]);
+
+        Associate::query()->create([
+            'user_id' => $downUser->id,
+            'associate_code' => 'DOWN-99',
+            'referral_code' => 'REF-DOWN99',
+            'sponsor_id' => $rootAssoc->id,
+            'kyc_status' => KycStatus::Verified,
+            'pan_encrypted' => 'SECRETPAN9',
+            'bank_account_encrypted' => '999988887777',
+            'ifsc_code' => 'SBIN0009999',
+            'status' => 'ACTIVE',
+            'activated_at' => now(),
+        ]);
+
+        foreach (['overview', 'network', 'leads', 'income', 'rewards', 'support'] as $tab) {
+            $this->actingAs($assocUser)->get("/associate/dashboard?tab={$tab}")->assertOk();
+        }
+
+        // A16 Strict Cross-Member Privacy: Upline sees code & name, NEVER downline PAN, bank, IFSC, email, or mobile
+        $this->actingAs($assocUser)->get('/associate/dashboard?tab=network')
+            ->assertOk()
+            ->assertSee('DOWN-99')
+            ->assertSee('Private Downline Member')
+            ->assertDontSee('SECRETPAN9')
+            ->assertDontSee('999988887777')
+            ->assertDontSee('SBIN0009999')
+            ->assertDontSee('secretdownline@test.com')
+            ->assertDontSee('9899900099');
+
+        // Associate can register their own client lead
+        $this->actingAs($assocUser)->post('/associate/leads', [
+            'name' => 'Portal Client One',
+            'mobile' => '+91 9811122233',
+            'city' => 'Patna',
+        ])->assertRedirect(route('associate.dashboard', ['tab' => 'leads']));
+
+        $lead = Lead::query()->where('normalized_mobile', '9811122233')->firstOrFail();
+        $this->assertSame($rootAssoc->id, $lead->owner_associate_id);
+
+        // Staff user is blocked from associate-only portal routes with 403
+        $superAdmin = User::query()->where('email', 'superadmin@realestatemlm.test')->firstOrFail();
+        $this->actingAs($superAdmin)->get('/associate/dashboard')->assertForbidden();
+    }
+
+    public function test_associate_reward_claim_announcements_and_support_ticket_lifecycle(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $superAdmin = User::query()->where('email', 'superadmin@realestatemlm.test')->firstOrFail();
+        $assocUser = User::query()->where('email', 'associate@realestatemlm.test')->firstOrFail();
+        $assoc = Associate::query()->where('user_id', $assocUser->id)->firstOrFail();
+        $assoc->update(['kyc_status' => KycStatus::Verified, 'status' => 'ACTIVE']);
+
+        // Verified plot sale + qualifying Rank 1 volume (self >= 6,00,000, group >= 0)
+        $project = Project::query()->create([
+            'project_code' => 'PRJ-P5',
+            'name' => 'Portal Heights',
+            'location' => 'Central Zone',
+            'rera_status' => 'REGISTERED',
+            'status' => 'ACTIVE',
+        ]);
+        $plot = Plot::query()->create([
+            'project_id' => $project->id,
+            'plot_number' => 'P5-1',
+            'area' => 1200,
+            'unit' => 'sq.ft',
+            'base_price' => 800000,
+            'status' => PlotStatus::SoldRegistered,
+        ]);
+        $lead = Lead::query()->create([
+            'name' => 'Reward Client',
+            'mobile' => '9877700112',
+            'normalized_mobile' => '9877700112',
+            'source' => 'DIRECT',
+            'status' => 'CONVERTED',
+            'consent_given' => true,
+            'consent_at' => now(),
+            'created_by' => $superAdmin->id,
+        ]);
+        $booking = Booking::query()->create([
+            'booking_number' => 'BK-P5-1',
+            'customer_lead_id' => $lead->id,
+            'plot_id' => $plot->id,
+            'active_plot_id' => $plot->id,
+            'seller_associate_id' => $assoc->id,
+            'agreed_price' => 800000,
+            'discount_amount' => 0,
+            'token_amount' => 800000,
+            'sale_verified_at' => now(),
+            'status' => PlotStatus::SoldRegistered,
+        ]);
+        AssociateBusinessLedger::query()->create([
+            'associate_id' => $assoc->id,
+            'booking_id' => $booking->id,
+            'self_business_delta' => 800000,
+            'group_business_delta' => 0,
+            'period_key' => 'LIFETIME',
+            'entry_type' => 'CREDIT',
+        ]);
+
+        $rank1 = RankSlab::query()->where('rank_level', 1)->firstOrFail();
+
+        // Associate claims Rank 1 reward
+        $this->actingAs($assocUser)->post("/associate/rewards/{$rank1->id}/claim")
+            ->assertRedirect(route('associate.dashboard', ['tab' => 'rewards']));
+
+        $claim = RewardClaim::query()->where('associate_id', $assoc->id)->where('rank_slab_id', $rank1->id)->firstOrFail();
+        $this->assertSame(RewardClaimStatus::Eligible, $claim->status);
+
+        // Duplicate claim blocked
+        $this->actingAs($assocUser)->post("/associate/rewards/{$rank1->id}/claim")
+            ->assertSessionHasErrors('business_rule');
+
+        // Admin approves and marks delivered with delivery proof
+        $this->actingAs($superAdmin)->patch("/admin/engagement/rewards/{$claim->id}/decide", [
+            'status' => RewardClaimStatus::Approved->value,
+            'reason' => 'Volume and KYC verified',
+        ])->assertRedirect(route('admin.engagement.index', ['tab' => 'rewards']));
+
+        $this->actingAs($superAdmin)->patch("/admin/engagement/rewards/{$claim->id}/decide", [
+            'status' => RewardClaimStatus::Delivered->value,
+            'delivery_proof' => 'POD-COURIER-7788',
+            'reason' => 'Handed over at branch',
+        ])->assertRedirect(route('admin.engagement.index', ['tab' => 'rewards']));
+
+        $this->assertSame(RewardClaimStatus::Delivered, $claim->fresh()->status);
+        $this->assertSame('POD-COURIER-7788', $claim->fresh()->delivery_proof);
+
+        // Super Admin publishes announcement -> visible on Associate Portal
+        $this->actingAs($superAdmin)->post('/admin/engagement/announcements', [
+            'title' => 'New Highway Corridor Open',
+            'category' => 'LAUNCH',
+            'body' => 'Site visits start Monday 10 AM.',
+            'is_pinned' => '1',
+        ])->assertRedirect(route('admin.engagement.index', ['tab' => 'announcements']));
+
+        $this->assertTrue(Announcement::query()->where('title', 'New Highway Corridor Open')->exists());
+        $this->actingAs($assocUser)->get('/associate/dashboard?tab=support')
+            ->assertOk()
+            ->assertSee('New Highway Corridor Open');
+
+        // Associate raises support ticket -> Staff resolves it
+        $this->actingAs($assocUser)->post('/associate/tickets', [
+            'category' => 'COMMISSION',
+            'subject' => 'Verify TDS PAN status',
+            'message' => 'Please confirm my PAN link before monthly payout.',
+        ])->assertRedirect(route('associate.dashboard', ['tab' => 'support']));
+
+        $ticket = SupportTicket::query()->where('associate_id', $assoc->id)->firstOrFail();
+        $this->actingAs($superAdmin)->patch("/admin/engagement/tickets/{$ticket->id}/reply", [
+            'status' => 'RESOLVED',
+            'admin_reply' => 'Your PAN is verified under 5% TDS slab.',
+        ])->assertRedirect(route('admin.engagement.index', ['tab' => 'tickets']));
+
+        $this->assertSame('RESOLVED', $ticket->fresh()->status);
+        $this->actingAs($assocUser)->get('/associate/dashboard?tab=support')
+            ->assertOk()
+            ->assertSee('Your PAN is verified under 5% TDS slab.');
+    }
+}
