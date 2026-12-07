@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Enums\PlotStatus;
+use App\Enums\UserRole;
 use App\Models\Booking;
 use App\Models\CompanySettings;
+use App\Models\User;
+use Illuminate\Support\Facades\Auth;
 
 class SaleEligibilityService extends BaseService
 {
@@ -55,6 +58,16 @@ class SaleEligibilityService extends BaseService
                         'registry_status' => $booking->registry_status,
                     ],
                 );
+
+                $freshBooking = $booking->fresh();
+                $authUser = Auth::user();
+                $commissionActor = ($authUser instanceof User && $authUser->hasRole(UserRole::SuperAdmin, UserRole::FinanceAdmin))
+                    ? $authUser
+                    : User::query()->where('role', UserRole::SuperAdmin->value)->first();
+
+                if ($freshBooking !== null && $commissionActor !== null) {
+                    app(CommissionEngineService::class)->generateForBooking($commissionActor, $freshBooking);
+                }
             }
         } elseif ($booking->eligible_at !== null) {
             $booking->update(['eligible_at' => null]);
