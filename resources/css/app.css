@@ -537,8 +537,9 @@ dialog.ui-modal::backdrop {
     display: grid;
     grid-template-rows: auto 1fr;
     height: 100svh;
-    background: #0f2e28;
-    color: #ffffff;
+    background: #f7f5f1;
+    color: #161616;
+    border-inline-end: 1px solid rgba(22, 22, 22, 0.1);
     overflow-y: auto;
     scroll-snap-align: start;
     scrollbar-width: none;
@@ -633,4 +634,149 @@ dialog.ui-modal::backdrop {
         transition: block-size 0.28s ease, content-visibility 0.28s ease;
         transition-behavior: allow-discrete;
     }
+}
+
+/* ==========================================================================
+   9. Admin Profile Popover & Collapsible Desktop Sidebar
+   ========================================================================== */
+
+.admin-profile-panel[popover='auto'] {
+    position: fixed;
+    inline-size: min(90dvw, 17.5rem);
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 0.5rem;
+    background: #ffffff;
+    color: var(--ink);
+    box-shadow: 0 20px 44px rgba(22, 22, 22, 0.12);
+}
+
+@supports (position-area: block-end) {
+    .admin-profile-panel[popover='auto'] {
+        inset: auto;
+        margin: 0;
+        margin-block-start: 0.5rem;
+        position-area: block-end span-inline-start;
+        position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+    }
+}
+
+@supports not (position-area: block-end) {
+    .admin-profile-panel[popover='auto'] {
+        inset: auto;
+        inset-block-start: 4.25rem;
+        inset-inline-end: 1.5rem;
+        margin: 0;
+    }
+}
+
+@media (min-width: 1024px) {
+    .admin-shell[data-sidebar-collapsed='true'] .admin-desktop-sidebar {
+        inline-size: 4.5rem;
+    }
+
+    .admin-shell[data-sidebar-collapsed='true'] .admin-main-wrap {
+        padding-inline-start: 4.5rem;
+    }
+
+    .admin-shell[data-sidebar-collapsed='true'] .sidebar-brand-text,
+    .admin-shell[data-sidebar-collapsed='true'] .sidebar-label,
+    .admin-shell[data-sidebar-collapsed='true'] .sidebar-section-title,
+    .admin-shell[data-sidebar-collapsed='true'] .sidebar-footer-label {
+        display: none;
+    }
+
+    .admin-shell[data-sidebar-collapsed='true'] .sidebar-brand-wrap {
+        justify-content: center;
+        padding-inline: 0.75rem;
+    }
+
+    .admin-shell[data-sidebar-collapsed='true'] .sidebar-nav-link {
+        justify-content: center;
+        padding-inline: 0.5rem;
+    }
+}
+
+.sidebar-floating-tooltip {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    z-index: 60;
+    padding: 0.45rem 0.75rem;
+    border-radius: 0.5rem;
+    background: #0f172a;
+    color: #ffffff;
+    font-family: 'Montserrat', ui-sans-serif, system-ui, sans-serif;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.2);
+    pointer-events: none;
+}
+
+.sidebar-floating-tooltip[hidden] {
+    display: none;
+}
+
+/* ==========================================================================
+   10. Consistent Admin Button & Badge Primitives
+   ========================================================================== */
+
+.btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    min-block-size: 44px;
+    padding: 0.6rem 1.15rem;
+    border-radius: 0.75rem;
+    background: linear-gradient(135deg, #059669, #0f766e);
+    color: #ffffff;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    box-shadow: 0 2px 6px rgba(5, 150, 105, 0.18);
+    transition: transform 0.15s var(--ease), box-shadow 0.15s var(--ease), filter 0.15s var(--ease);
+    cursor: pointer;
+}
+
+.btn-primary:hover {
+    filter: brightness(0.95);
+    box-shadow: 0 4px 12px rgba(5, 150, 105, 0.24);
+}
+
+.btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    min-block-size: 44px;
+    padding: 0.6rem 1.05rem;
+    border-radius: 0.75rem;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #1e293b;
+    font-size: 0.78rem;
+    font-weight: 600;
+    transition: background-color 0.15s var(--ease), border-color 0.15s var(--ease);
+    cursor: pointer;
+}
+
+.btn-secondary:hover {
+    background: #f8fafc;
+    border-color: #94a3b8;
+}
+
+.btn-sm {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    padding: 0.38rem 0.75rem;
+    border-radius: 0.5rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s var(--ease), border-color 0.15s var(--ease);
 }

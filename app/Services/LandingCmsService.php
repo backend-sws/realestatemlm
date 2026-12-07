@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Enums\PlotStatus;
 use App\Exceptions\BusinessRuleException;
 use App\Models\CompanySettings;
 use App\Models\LandingContent;
@@ -11,6 +12,7 @@ use App\Models\LandingFormOption;
 use App\Models\LandingInquiry;
 use App\Models\LandingMediaItem;
 use App\Models\PlotCorridor;
+use App\Models\Project;
 use App\Models\RankSlab;
 use App\Models\User;
 use App\Support\ServiceResult;
@@ -58,6 +60,16 @@ class LandingCmsService extends BaseService
             ->get()
             ->groupBy('type');
 
+        $liveFeaturedProjects = Project::query()
+            ->withCount([
+                'plots as available_plots_count' => fn ($q) => $q->where('status', PlotStatus::Available->value),
+            ])
+            ->where('is_featured_on_landing', true)
+            ->where('status', 'ACTIVE')
+            ->latest()
+            ->limit(6)
+            ->get();
+
         return [
             'settings' => $settings,
             'rankSlabs' => $rankSlabs,
@@ -66,6 +78,7 @@ class LandingCmsService extends BaseService
             'advisoryIntentOptions' => $formOptions->get('advisory_intent', collect()),
             'inquiryTypeOptions' => $formOptions->get('inquiry_type', collect()),
             'contents' => $contents,
+            'liveFeaturedProjects' => $liveFeaturedProjects,
             'featuredProjects' => $mediaItems->get('featured_project', collect()),
             'galleryItems' => $mediaItems->get('gallery', collect()),
             'testimonials' => $mediaItems->get('testimonial', collect()),
@@ -119,18 +132,41 @@ class LandingCmsService extends BaseService
     }
 
     /**
-     * Load CMS management collections for Super Admin.
+     * Load CMS management collections for Super Admin with optional filters and pagination.
      *
+     * @param  array{media_type?: string, inquiry_status?: string, inquiry_search?: string}  $filters
      * @return array<string, mixed>
      */
-    public function getAdminCmsPayload(): array
+    public function getAdminCmsPayload(array $filters = []): array
     {
+        $mediaType = $filters['media_type'] ?? '';
+        $inquiryStatus = $filters['inquiry_status'] ?? '';
+        $inquirySearch = $filters['inquiry_search'] ?? '';
+
         return [
             'corridors' => PlotCorridor::query()->orderBy('sort_order')->orderBy('id')->get(),
             'formOptions' => LandingFormOption::query()->orderBy('group_key')->orderBy('sort_order')->get(),
             'contents' => LandingContent::query()->orderBy('section_key')->get(),
-            'mediaItems' => LandingMediaItem::query()->orderBy('type')->orderBy('sort_order')->get(),
-            'inquiries' => LandingInquiry::query()->latest()->limit(50)->get(),
+            'mediaItems' => LandingMediaItem::query()
+                ->when($mediaType !== '', fn ($q) => $q->where('type', $mediaType))
+                ->orderBy('type')
+                ->orderBy('sort_order')
+                ->paginate(10, ['*'], 'media_page')
+                ->withQueryString(),
+            'inquiries' => LandingInquiry::query()
+                ->when($inquiryStatus !== '', fn ($q) => $q->where('status', $inquiryStatus))
+                ->when($inquirySearch !== '', function ($query) use ($inquirySearch): void {
+                    $term = '%'.trim($inquirySearch).'%';
+                    $query->where('full_name', 'like', $term)
+                        ->orWhere('normalized_mobile', 'like', $term)
+                        ->orWhere('preferred_area', 'like', $term);
+                })
+                ->latest()
+                ->paginate(10, ['*'], 'inquiry_page')
+                ->withQueryString(),
+            'mediaTypeFilter' => $mediaType,
+            'inquiryStatusFilter' => $inquiryStatus,
+            'inquirySearch' => $inquirySearch,
         ];
     }
 
@@ -174,6 +210,34 @@ class LandingCmsService extends BaseService
     }
 
     /**
+     * @param  array{name: string, tag: string, size_range_label: string, description: string, sort_order?: int}  $data
+     */
+    public function updateCorridor(PlotCorridor $corridor, array $data): ServiceResult
+    {
+        return $this->runInTransaction(function () use ($corridor, $data): ServiceResult {
+            $before = $corridor->toArray();
+            $slug = Str::slug($data['name']);
+
+            if (PlotCorridor::query()->where('slug', $slug)->where('id', '!=', $corridor->id)->exists()) {
+                throw new BusinessRuleException('Another corridor already uses this name.', 'DUPLICATE_CORRIDOR');
+            }
+
+            $corridor->update([
+                'name' => $data['name'],
+                'slug' => $slug,
+                'tag' => $data['tag'],
+                'size_range_label' => $data['size_range_label'],
+                'description' => $data['description'],
+                'sort_order' => (int) ($data['sort_order'] ?? $corridor->sort_order),
+            ]);
+
+            $this->recordAudit('LANDING_CORRIDOR_UPDATED', PlotCorridor::class, $corridor->id, before: $before, after: $corridor->fresh()->toArray());
+
+            return $this->ok("Corridor '{$corridor->name}' updated.", $corridor);
+        });
+    }
+
+    /**
      * @param  array{group_key: string, label: string, value?: ?string, sort_order?: int}  $data
      */
     public function createFormOption(array $data): ServiceResult
@@ -209,6 +273,24 @@ class LandingCmsService extends BaseService
             $this->recordAudit('LANDING_FORM_OPTION_TOGGLED', LandingFormOption::class, $option->id, after: ['is_active' => $option->is_active]);
 
             return $this->ok("Form option '{$option->label}' updated.");
+        });
+    }
+
+    /**
+     * @param  array{label: string, sort_order?: int}  $data
+     */
+    public function updateFormOption(LandingFormOption $option, array $data): ServiceResult
+    {
+        return $this->runInTransaction(function () use ($option, $data): ServiceResult {
+            $before = $option->toArray();
+            $option->update([
+                'label' => $data['label'],
+                'sort_order' => (int) ($data['sort_order'] ?? $option->sort_order),
+            ]);
+
+            $this->recordAudit('LANDING_FORM_OPTION_UPDATED', LandingFormOption::class, $option->id, before: $before, after: $option->fresh()->toArray());
+
+            return $this->ok("Dropdown option '{$option->label}' updated.");
         });
     }
 
@@ -270,6 +352,27 @@ class LandingCmsService extends BaseService
         return $this->runInTransaction(function () use ($item): ServiceResult {
             $item->update(['is_active' => ! $item->is_active]);
             $this->recordAudit('LANDING_MEDIA_TOGGLED', LandingMediaItem::class, $item->id, after: ['is_active' => $item->is_active]);
+
+            return $this->ok("Landing item '{$item->title}' updated.");
+        });
+    }
+
+    /**
+     * @param  array{title: string, subtitle?: ?string, body?: ?string, image_path?: ?string, rating?: ?int}  $data
+     */
+    public function updateMediaItem(LandingMediaItem $item, array $data): ServiceResult
+    {
+        return $this->runInTransaction(function () use ($item, $data): ServiceResult {
+            $before = $item->toArray();
+            $item->update([
+                'title' => $data['title'],
+                'subtitle' => $data['subtitle'] ?? null,
+                'body' => $data['body'] ?? null,
+                'image_path' => $data['image_path'] ?? $item->image_path,
+                'rating' => $data['rating'] ?? $item->rating,
+            ]);
+
+            $this->recordAudit('LANDING_MEDIA_UPDATED', LandingMediaItem::class, $item->id, before: $before, after: $item->fresh()->toArray());
 
             return $this->ok("Landing item '{$item->title}' updated.");
         });

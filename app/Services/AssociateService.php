@@ -22,26 +22,93 @@ class AssociateService extends BaseService
     use NormalizesContact;
     use PreventsCircularHierarchy;
 
-    public function listAssociates(?string $search = null, ?string $kycFilter = null): LengthAwarePaginator
+    public function listAssociates(?string $search = null, ?string $kycFilter = null, ?string $statusFilter = null): LengthAwarePaginator
     {
         return Associate::query()
             ->with(['user', 'sponsor.user'])
             ->when($search !== null && trim($search) !== '', function ($query) use ($search): void {
                 $term = '%'.trim($search).'%';
-                $query->where('associate_code', 'like', $term)
-                    ->orWhere('referral_code', 'like', $term)
-                    ->orWhereHas('user', function ($userQuery) use ($term): void {
-                        $userQuery->where('name', 'like', $term)
-                            ->orWhere('mobile', 'like', $term)
-                            ->orWhere('email', 'like', $term);
-                    });
+                $query->where(function ($q) use ($term): void {
+                    $q->where('associate_code', 'like', $term)
+                        ->orWhere('referral_code', 'like', $term)
+                        ->orWhereHas('user', function ($userQuery) use ($term): void {
+                            $userQuery->where('name', 'like', $term)
+                                ->orWhere('mobile', 'like', $term)
+                                ->orWhere('email', 'like', $term);
+                        });
+                });
             })
             ->when($kycFilter !== null && $kycFilter !== '', function ($query) use ($kycFilter): void {
                 $query->where('kyc_status', $kycFilter);
             })
+            ->when($statusFilter !== null && $statusFilter !== '', function ($query) use ($statusFilter): void {
+                $query->where('status', $statusFilter);
+            })
             ->latest()
             ->paginate(15)
             ->withQueryString();
+    }
+
+    /**
+     * Update an Associate's basic contact details and account status (Super Admin / Sales Admin).
+     *
+     * @param  array{name: string, email: string, mobile: string, status: string, reason: string}  $data
+     */
+    public function updateBasicInfo(User $actor, Associate $associate, array $data): ServiceResult
+    {
+        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::SalesAdmin)) {
+            throw new UnauthorizedActionException('Only Super Admin or Sales Admin can edit Associate details.');
+        }
+
+        return $this->runInTransaction(function () use ($associate, $data): ServiceResult {
+            $locked = Associate::query()->with('user')->lockForUpdate()->findOrFail($associate->id);
+            $user = $locked->user;
+
+            if ($user === null) {
+                throw new BusinessRuleException('Associate user record missing.', 'MISSING_USER');
+            }
+
+            $normalizedMobile = $this->normalizeMobile($data['mobile']);
+            $normalizedEmail = $this->normalizeEmail($data['email']);
+
+            if ($normalizedMobile === null || strlen($normalizedMobile) !== 10) {
+                throw new BusinessRuleException('Enter a valid 10-digit Indian mobile number.', 'INVALID_MOBILE');
+            }
+
+            $before = [
+                'name' => $user->name,
+                'email' => $user->email,
+                'mobile' => $user->mobile,
+                'status' => $locked->status,
+            ];
+
+            $user->update([
+                'name' => trim($data['name']),
+                'email' => $normalizedEmail,
+                'mobile' => $normalizedMobile,
+                'status' => $data['status'],
+            ]);
+
+            $locked->update([
+                'status' => $data['status'],
+            ]);
+
+            $this->recordAudit(
+                action: 'ASSOCIATE_PROFILE_UPDATED',
+                entityType: Associate::class,
+                entityId: $locked->id,
+                before: $before,
+                after: [
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'mobile' => $user->mobile,
+                    'status' => $locked->status,
+                ],
+                reason: $data['reason'],
+            );
+
+            return $this->ok("Associate {$locked->associate_code} updated.", $locked->fresh());
+        });
     }
 
     /**

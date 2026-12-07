@@ -169,39 +169,71 @@
             </div>
 
             <div class="grid gap-8 md:grid-cols-3">
-                @foreach ($featuredProjects as $index => $project)
-                    <article class="group bg-white border border-black/10 flex flex-col">
-                        <div class="overflow-hidden">
-                            <img
-                                src="{{ asset($project->image_path ?? 'images/plot-green-valley.jpg') }}"
-                                alt="{{ $project->title }}"
-                                loading="lazy"
-                                width="800"
-                                height="500"
-                                class="w-full aspect-[16/10] object-cover group-hover:scale-[1.03] transition duration-700"
-                            >
-                        </div>
-                        <div class="p-7 flex-1 flex flex-col justify-between gap-6">
-                            <div class="space-y-2.5">
-                                <div class="flex items-center justify-between text-[11px] uppercase tracking-[0.14em]">
-                                    <span class="font-semibold text-[#5F5A52]">PRJ-0{{ $index + 1 }}</span>
-                                    <span class="font-semibold text-[#8C6A43]">Featured</span>
+                @if ($liveFeaturedProjects->isNotEmpty())
+                    @foreach ($liveFeaturedProjects as $project)
+                        <article class="group bg-white border border-black/10 flex flex-col">
+                            <div class="overflow-hidden">
+                                <img
+                                    src="{{ asset($project->cover_image_path ?? 'images/plot-green-valley.jpg') }}"
+                                    alt="{{ $project->name }}"
+                                    loading="lazy"
+                                    width="800"
+                                    height="500"
+                                    class="w-full aspect-[16/10] object-cover group-hover:scale-[1.03] transition duration-700"
+                                >
+                            </div>
+                            <div class="p-7 flex-1 flex flex-col justify-between gap-6">
+                                <div class="space-y-2.5">
+                                    <div class="flex items-center justify-between text-[11px] uppercase tracking-[0.14em]">
+                                        <span class="font-semibold text-[#5F5A52]">{{ $project->project_code }}</span>
+                                        <span class="font-semibold text-[#8C6A43]">{{ $project->available_plots_count }} Plots Available</span>
+                                    </div>
+                                    <h3 class="font-display font-medium text-xl text-[#161616]">{{ $project->name }}</h3>
+                                    <p class="text-xs font-medium uppercase tracking-wider text-[#5F5A52]">{{ $project->location }}</p>
+                                    <p class="text-sm text-[#5F5A52]">RERA: {{ $project->rera_number ?: $project->rera_status }}</p>
                                 </div>
-                                <h3 class="font-display font-medium text-xl text-[#161616]">{{ $project->title }}</h3>
-                                @if ($project->subtitle)
-                                    <p class="text-xs font-medium uppercase tracking-wider text-[#5F5A52]">{{ $project->subtitle }}</p>
-                                @endif
-                                @if ($project->body)
-                                    <p class="text-sm text-[#5F5A52]">{{ $project->body }}</p>
-                                @endif
+                                <div class="pt-5 border-t border-black/10 flex items-center justify-between">
+                                    <a href="#callback-inquiry" class="more-link">Book site visit</a>
+                                    <a href="{{ route('login') }}" class="text-xs font-medium text-[#5F5A52] hover:text-[#161616]">Plot Portal →</a>
+                                </div>
                             </div>
-                            <div class="pt-5 border-t border-black/10 flex items-center justify-between">
-                                <a href="#callback-inquiry" class="more-link">Book site visit</a>
-                                <a href="{{ route('login') }}" class="text-xs font-medium text-[#5F5A52] hover:text-[#161616]">Plot Portal →</a>
+                        </article>
+                    @endforeach
+                @else
+                    @foreach ($featuredProjects as $index => $project)
+                        <article class="group bg-white border border-black/10 flex flex-col">
+                            <div class="overflow-hidden">
+                                <img
+                                    src="{{ asset($project->image_path ?? 'images/plot-green-valley.jpg') }}"
+                                    alt="{{ $project->title }}"
+                                    loading="lazy"
+                                    width="800"
+                                    height="500"
+                                    class="w-full aspect-[16/10] object-cover group-hover:scale-[1.03] transition duration-700"
+                                >
                             </div>
-                        </div>
-                    </article>
-                @endforeach
+                            <div class="p-7 flex-1 flex flex-col justify-between gap-6">
+                                <div class="space-y-2.5">
+                                    <div class="flex items-center justify-between text-[11px] uppercase tracking-[0.14em]">
+                                        <span class="font-semibold text-[#5F5A52]">PRJ-0{{ $index + 1 }}</span>
+                                        <span class="font-semibold text-[#8C6A43]">Featured</span>
+                                    </div>
+                                    <h3 class="font-display font-medium text-xl text-[#161616]">{{ $project->title }}</h3>
+                                    @if ($project->subtitle)
+                                        <p class="text-xs font-medium uppercase tracking-wider text-[#5F5A52]">{{ $project->subtitle }}</p>
+                                    @endif
+                                    @if ($project->body)
+                                        <p class="text-sm text-[#5F5A52]">{{ $project->body }}</p>
+                                    @endif
+                                </div>
+                                <div class="pt-5 border-t border-black/10 flex items-center justify-between">
+                                    <a href="#callback-inquiry" class="more-link">Book site visit</a>
+                                    <a href="{{ route('login') }}" class="text-xs font-medium text-[#5F5A52] hover:text-[#161616]">Plot Portal →</a>
+                                </div>
+                            </div>
+                        </article>
+                    @endforeach
+                @endif
             </div>
         </div>
     </section>

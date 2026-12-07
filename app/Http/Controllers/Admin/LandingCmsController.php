@@ -25,14 +25,27 @@ class LandingCmsController extends Controller
         private readonly LandingCmsService $landingCmsService,
     ) {}
 
-    public function index(): View
+    public function index(Request $request): View
     {
-        return view('admin.landing-cms.index', $this->landingCmsService->getAdminCmsPayload());
+        $payload = $this->landingCmsService->getAdminCmsPayload([
+            'media_type' => $request->string('media_type')->toString(),
+            'inquiry_status' => $request->string('inquiry_status')->toString(),
+            'inquiry_search' => $request->string('inquiry_search')->toString(),
+        ]);
+
+        return view('admin.landing-cms.index', $payload);
     }
 
     public function storeCorridor(StorePlotCorridorRequest $request): RedirectResponse
     {
         $result = $this->landingCmsService->createCorridor($request->user(), $request->validated());
+
+        return $this->respondWithResult($request, $result, 'admin.landing-cms.index');
+    }
+
+    public function updateCorridor(StorePlotCorridorRequest $request, PlotCorridor $corridor): RedirectResponse
+    {
+        $result = $this->landingCmsService->updateCorridor($corridor, $request->validated());
 
         return $this->respondWithResult($request, $result, 'admin.landing-cms.index');
     }
@@ -47,6 +60,18 @@ class LandingCmsController extends Controller
     public function storeFormOption(StoreFormOptionRequest $request): RedirectResponse
     {
         $result = $this->landingCmsService->createFormOption($request->validated());
+
+        return $this->respondWithResult($request, $result, 'admin.landing-cms.index');
+    }
+
+    public function updateFormOption(Request $request, LandingFormOption $option): RedirectResponse
+    {
+        $validated = $request->validate([
+            'label' => ['required', 'string', 'min:2', 'max:120'],
+            'sort_order' => ['nullable', 'integer', 'min:0'],
+        ]);
+
+        $result = $this->landingCmsService->updateFormOption($option, $validated);
 
         return $this->respondWithResult($request, $result, 'admin.landing-cms.index');
     }
@@ -75,6 +100,26 @@ class LandingCmsController extends Controller
         }
 
         $result = $this->landingCmsService->createMediaItem($data);
+
+        return $this->respondWithResult($request, $result, 'admin.landing-cms.index');
+    }
+
+    public function updateMediaItem(Request $request, LandingMediaItem $item): RedirectResponse
+    {
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'min:3', 'max:200'],
+            'subtitle' => ['nullable', 'string', 'max:200'],
+            'body' => ['nullable', 'string', 'max:1500'],
+            'image_file' => ['nullable', 'image', 'max:4096'],
+            'rating' => ['nullable', 'integer', 'min:1', 'max:5'],
+        ]);
+
+        if ($request->hasFile('image_file')) {
+            $storedPath = $request->file('image_file')->store('landing', 'public');
+            $validated['image_path'] = 'storage/'.$storedPath;
+        }
+
+        $result = $this->landingCmsService->updateMediaItem($item, $validated);
 
         return $this->respondWithResult($request, $result, 'admin.landing-cms.index');
     }

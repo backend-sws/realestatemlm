@@ -1,0 +1,46 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+#[Fillable([
+    'project_code',
+    'name',
+    'promoter_name',
+    'location',
+    'map_pin',
+    'rera_number',
+    'rera_status',
+    'documents',
+    'status',
+    'is_featured_on_landing',
+    'cover_image_path',
+])]
+class Project extends Model
+{
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'documents' => 'array',
+            'is_featured_on_landing' => 'boolean',
+        ];
+    }
+
+    public function plots(): HasMany
+    {
+        return $this->hasMany(Plot::class);
+    }
+
+    public function siteVisits(): HasMany
+    {
+        return $this->hasMany(SiteVisit::class);
+    }
+}

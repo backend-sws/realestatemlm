@@ -244,9 +244,90 @@ document.addEventListener('DOMContentLoaded', () => {
     initToasts();
     initPasswordToggles();
     initNavigationDrawer();
+    initDesktopSidebarToggle();
     initGalleryLightbox();
     initPlotFinder();
 });
+
+/**
+ * Collapsible desktop admin sidebar with localStorage persistence + collapsed icon-rail hover/focus tooltips.
+ */
+function initDesktopSidebarToggle() {
+    const shell = document.getElementById('admin-shell');
+    const toggleBtn = document.getElementById('desktop-sidebar-toggle');
+    const tooltip = document.getElementById('sidebar-floating-tooltip');
+    if (!shell || !toggleBtn) {
+        return;
+    }
+
+    const storageKey = 're_admin_sidebar_collapsed';
+    const hideTooltip = () => {
+        if (!tooltip) {
+            return;
+        }
+        if (tooltip.hasAttribute('popover') && typeof tooltip.hidePopover === 'function' && tooltip.matches(':popover-open')) {
+            tooltip.hidePopover();
+        }
+        tooltip.hidden = true;
+    };
+
+    const applyState = (collapsed) => {
+        shell.dataset.sidebarCollapsed = collapsed ? 'true' : 'false';
+        toggleBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        if (!collapsed) {
+            hideTooltip();
+        }
+    };
+
+    try {
+        applyState(localStorage.getItem(storageKey) === 'true');
+    } catch {
+        applyState(false);
+    }
+
+    toggleBtn.addEventListener('click', () => {
+        const nextCollapsed = shell.dataset.sidebarCollapsed !== 'true';
+        applyState(nextCollapsed);
+        try {
+            localStorage.setItem(storageKey, String(nextCollapsed));
+        } catch {
+            // Ignore storage restrictions
+        }
+    });
+
+    if (tooltip) {
+        const showForLink = (link) => {
+            if (shell.dataset.sidebarCollapsed !== 'true' || window.innerWidth < 1024) {
+                return;
+            }
+            const label = link.dataset.tooltip;
+            if (!label) {
+                return;
+            }
+            const rect = link.getBoundingClientRect();
+            tooltip.textContent = label;
+            tooltip.hidden = false;
+            tooltip.style.top = `${Math.round(rect.top + rect.height / 2 - 16)}px`;
+            tooltip.style.left = `${Math.round(rect.right + 12)}px`;
+            if (tooltip.hasAttribute('popover') && typeof tooltip.showPopover === 'function' && !tooltip.matches(':popover-open')) {
+                tooltip.showPopover();
+            }
+        };
+
+        shell.querySelectorAll('.admin-desktop-sidebar [data-tooltip]').forEach((link) => {
+            link.addEventListener('pointerenter', () => showForLink(link));
+            link.addEventListener('focusin', () => showForLink(link));
+            link.addEventListener('pointerleave', hideTooltip);
+            link.addEventListener('focusout', hideTooltip);
+        });
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') {
+                hideTooltip();
+            }
+        });
+    }
+}
 
 /**
  * Lightbox preview for landing page architectural gallery using native <dialog>.

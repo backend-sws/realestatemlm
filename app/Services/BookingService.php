@@ -1,0 +1,291 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Enums\PlotStatus;
+use App\Enums\UserRole;
+use App\Exceptions\BusinessRuleException;
+use App\Exceptions\UnauthorizedActionException;
+use App\Models\Associate;
+use App\Models\Booking;
+use App\Models\Lead;
+use App\Models\Plot;
+use App\Models\SalePayment;
+use App\Models\User;
+use App\Support\ServiceResult;
+use App\Traits\HasStatusTransitions;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Str;
+
+class BookingService extends BaseService
+{
+    use HasStatusTransitions;
+
+    public function __construct(
+        private readonly SaleEligibilityService $eligibilityService,
+    ) {}
+
+    /**
+     * Create a plot booking using row-level locking and DB unique active_plot_id to prevent double booking (A05).
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function createBooking(User $actor, array $data): ServiceResult
+    {
+        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::SalesAdmin, UserRole::Associate)) {
+            throw new UnauthorizedActionException('You do not have permission to create bookings.');
+        }
+
+        try {
+            return $this->runInTransaction(function () use ($actor, $data): ServiceResult {
+                $plot = Plot::query()->lockForUpdate()->findOrFail($data['plot_id']);
+                $lead = Lead::query()->findOrFail($data['customer_lead_id']);
+                $seller = Associate::query()->with('user')->findOrFail($data['seller_associate_id']);
+
+                if (! $seller->isActive() || $seller->user === null || ! $seller->user->isActive()) {
+                    throw new BusinessRuleException('Primary closing Associate must be active.', 'INACTIVE_SELLER');
+                }
+
+                if ($plot->isHoldExpired()) {
+                    $plot->status = PlotStatus::Available;
+                }
+
+                if ($plot->status === PlotStatus::Held && $plot->held_by_associate_id !== null && $plot->held_by_associate_id !== $seller->id) {
+                    throw new BusinessRuleException(
+                        "Plot {$plot->plot_number} is currently held by another Associate until {$plot->hold_expires_at?->format('d M Y H:i')}.",
+                        'PLOT_HELD_BY_ANOTHER_ASSOCIATE',
+                        409,
+                    );
+                }
+
+                if (! in_array($plot->status, [PlotStatus::Available, PlotStatus::Held], true)) {
+                    throw new BusinessRuleException(
+                        "Plot {$plot->plot_number} is already {$plot->status->label()} and cannot be booked.",
+                        'PLOT_ALREADY_BOOKED',
+                        409,
+                    );
+                }
+
+                $agreedPrice = (float) $data['agreed_price'];
+                $discount = (float) ($data['discount_amount'] ?? 0);
+                if ($discount > 0 && ! $actor->hasRole(UserRole::SuperAdmin, UserRole::SalesAdmin)) {
+                    throw new BusinessRuleException('Discount requires Sales Admin or Super Admin approval.', 'DISCOUNT_APPROVAL_REQUIRED');
+                }
+
+                $tokenAmount = (float) ($data['token_amount'] ?? 0);
+                $bookingNumber = 'BK-'.strtoupper(Str::random(8));
+
+                $booking = Booking::query()->create([
+                    'booking_number' => $bookingNumber,
+                    'customer_lead_id' => $lead->id,
+                    'plot_id' => $plot->id,
+                    'active_plot_id' => $plot->id,
+                    'seller_associate_id' => $seller->id,
+                    'agreed_price' => $agreedPrice,
+                    'discount_amount' => $discount,
+                    'discount_approved_by' => $discount > 0 ? $actor->id : null,
+                    'token_amount' => $tokenAmount,
+                    'payment_terms' => ['notes' => $data['payment_terms'] ?? 'Standard installment plan'],
+                    'registry_status' => 'PENDING',
+                    'status' => PlotStatus::Booked,
+                ]);
+
+                $plot->update([
+                    'status' => PlotStatus::Booked,
+                    'held_by_associate_id' => null,
+                    'hold_expires_at' => null,
+                ]);
+
+                $lead->update(['status' => 'CONVERTED']);
+
+                if ($tokenAmount > 0) {
+                    SalePayment::query()->create([
+                        'booking_id' => $booking->id,
+                        'installment_no' => 1,
+                        'due_date' => now()->toDateString(),
+                        'due_amount' => $tokenAmount,
+                        'paid_amount' => $tokenAmount,
+                        'payment_mode' => $data['payment_mode'] ?? 'BANK_TRANSFER',
+                        'bank_reference' => $data['bank_reference'] ?? null,
+                        'receipt_number' => 'RCPT-'.strtoupper(Str::random(8)),
+                        'paid_at' => now(),
+                        'verified_by' => $actor->hasRole(UserRole::SuperAdmin, UserRole::SalesAdmin, UserRole::FinanceAdmin) ? $actor->id : null,
+                    ]);
+
+                    if ($tokenAmount >= $booking->netPayablePrice() && $booking->netPayablePrice() > 0) {
+                        $booking->update(['status' => PlotStatus::FullyPaid]);
+                        $plot->update(['status' => PlotStatus::FullyPaid]);
+                    } else {
+                        $booking->update(['status' => PlotStatus::PartiallyPaid]);
+                        $plot->update(['status' => PlotStatus::PartiallyPaid]);
+                    }
+                }
+
+                $this->recordAudit(
+                    action: 'BOOKING_CREATED',
+                    entityType: Booking::class,
+                    entityId: $booking->id,
+                    after: [
+                        'booking_number' => $bookingNumber,
+                        'plot_id' => $plot->id,
+                        'seller_associate_id' => $seller->id,
+                        'agreed_price' => $agreedPrice,
+                        'token_amount' => $tokenAmount,
+                    ],
+                );
+
+                $this->eligibilityService->evaluate($booking);
+
+                return $this->ok("Booking {$bookingNumber} created for Plot {$plot->plot_number}.", $booking, 201);
+            });
+        } catch (QueryException $exception) {
+            if (str_contains(strtolower($exception->getMessage()), 'active_plot_id') || str_contains($exception->getMessage(), '1062')) {
+                throw new BusinessRuleException('This plot already has an active booking.', 'PLOT_DOUBLE_BOOKING_BLOCKED', 409, previous: $exception);
+            }
+
+            throw $exception;
+        }
+    }
+
+    /**
+     * Mark sale & registry verification (Sales Admin / Super Admin).
+     */
+    public function verifySaleAndRegistry(User $actor, Booking $booking, string $registryStatus, bool $verifySale, string $notes): ServiceResult
+    {
+        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::SalesAdmin)) {
+            throw new UnauthorizedActionException('Only Super Admin or Sales Admin can verify sales and registry.');
+        }
+
+        return $this->runInTransaction(function () use ($actor, $booking, $registryStatus, $verifySale, $notes): ServiceResult {
+            $locked = Booking::query()->with('plot')->lockForUpdate()->findOrFail($booking->id);
+            $before = $locked->only(['registry_status', 'sale_verified_at', 'status']);
+
+            $updates = [
+                'registry_status' => $registryStatus,
+                'registry_verified_at' => $registryStatus === 'VERIFIED' ? ($locked->registry_verified_at ?? now()) : null,
+                'registry_verified_by' => $registryStatus === 'VERIFIED' ? $actor->id : null,
+            ];
+
+            if ($verifySale) {
+                $updates['sale_verified_at'] = $locked->sale_verified_at ?? now();
+                $updates['sale_verified_by'] = $actor->id;
+
+                if ($registryStatus === 'VERIFIED' && $locked->totalPaidAmount() >= $locked->netPayablePrice()) {
+                    $updates['status'] = PlotStatus::SoldRegistered;
+                    $locked->plot->update(['status' => PlotStatus::SoldRegistered]);
+                } elseif ($registryStatus !== 'VERIFIED' && $locked->status === PlotStatus::FullyPaid) {
+                    $updates['status'] = PlotStatus::RegistryPending;
+                    $locked->plot->update(['status' => PlotStatus::RegistryPending]);
+                }
+            }
+
+            $locked->update($updates);
+
+            $this->recordAudit(
+                action: 'BOOKING_VERIFICATION_UPDATED',
+                entityType: Booking::class,
+                entityId: $locked->id,
+                before: $before,
+                after: $locked->only(['registry_status', 'sale_verified_at', 'status']),
+                reason: $notes,
+            );
+
+            $this->eligibilityService->evaluate($locked);
+
+            return $this->ok("Verification updated for {$locked->booking_number}.", $locked->fresh());
+        });
+    }
+
+    /**
+     * Update booking pricing, discount, or payment terms (Sales Admin / Super Admin).
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function updateBooking(User $actor, Booking $booking, array $data): ServiceResult
+    {
+        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::SalesAdmin)) {
+            throw new UnauthorizedActionException('Only Super Admin or Sales Admin can edit bookings.');
+        }
+
+        return $this->runInTransaction(function () use ($actor, $booking, $data): ServiceResult {
+            $locked = Booking::query()->lockForUpdate()->findOrFail($booking->id);
+
+            if ($locked->cancelled_at !== null) {
+                throw new BusinessRuleException('Cancelled bookings cannot be edited.', 'BOOKING_CANCELLED');
+            }
+
+            $before = $locked->only(['agreed_price', 'discount_amount', 'payment_terms']);
+            $discount = (float) ($data['discount_amount'] ?? 0);
+
+            $locked->update([
+                'agreed_price' => (float) $data['agreed_price'],
+                'discount_amount' => $discount,
+                'discount_approved_by' => $discount > 0 ? $actor->id : $locked->discount_approved_by,
+                'payment_terms' => ['notes' => $data['payment_terms'] ?? ($locked->payment_terms['notes'] ?? '')],
+            ]);
+
+            $this->recordAudit(
+                action: 'BOOKING_UPDATED',
+                entityType: Booking::class,
+                entityId: $locked->id,
+                before: $before,
+                after: $locked->only(['agreed_price', 'discount_amount', 'payment_terms']),
+                reason: $data['reason'],
+            );
+
+            $this->eligibilityService->evaluate($locked);
+
+            return $this->ok("Booking {$locked->booking_number} updated.", $locked->fresh());
+        });
+    }
+
+    /**
+     * Cancel or refund a booking, release active_plot_id lock, and clear eligibility while preserving financial history.
+     */
+    public function cancelBooking(User $actor, Booking $booking, float $refundAmount, string $reason): ServiceResult
+    {
+        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::SalesAdmin, UserRole::FinanceAdmin)) {
+            throw new UnauthorizedActionException('You do not have permission to cancel bookings.');
+        }
+
+        return $this->runInTransaction(function () use ($booking, $refundAmount, $reason): ServiceResult {
+            $locked = Booking::query()->with('plot')->lockForUpdate()->findOrFail($booking->id);
+
+            if ($locked->cancelled_at !== null) {
+                throw new BusinessRuleException('This booking is already cancelled.', 'BOOKING_ALREADY_CANCELLED');
+            }
+
+            $before = $locked->only(['status', 'active_plot_id', 'eligible_at', 'refund_amount']);
+            $targetStatus = $refundAmount > 0 ? PlotStatus::Refunded : PlotStatus::Cancelled;
+
+            $locked->update([
+                'status' => $targetStatus,
+                'active_plot_id' => null,
+                'eligible_at' => null,
+                'cancelled_at' => now(),
+                'refund_amount' => $refundAmount,
+            ]);
+
+            $locked->plot->update([
+                'status' => $targetStatus,
+            ]);
+
+            $this->recordAudit(
+                action: 'BOOKING_CANCELLED',
+                entityType: Booking::class,
+                entityId: $locked->id,
+                before: $before,
+                after: [
+                    'status' => $targetStatus->value,
+                    'active_plot_id' => null,
+                    'refund_amount' => $refundAmount,
+                ],
+                reason: $reason,
+            );
+
+            return $this->ok("Booking {$locked->booking_number} marked {$targetStatus->label()} and plot lock released.", $locked->fresh());
+        });
+    }
+}

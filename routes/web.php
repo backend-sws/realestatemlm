@@ -3,9 +3,13 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Admin\AssociateController;
+use App\Http\Controllers\Admin\BookingController;
+use App\Http\Controllers\Admin\BrokerageController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\GenealogyController;
 use App\Http\Controllers\Admin\LandingCmsController;
+use App\Http\Controllers\Admin\LeadController;
+use App\Http\Controllers\Admin\ProjectController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Associate\DashboardController as AssociateDashboardController;
 use App\Http\Controllers\Auth\AuthController;
@@ -40,11 +44,14 @@ Route::prefix('admin')
         Route::middleware('role:super_admin')->group(function (): void {
             Route::get('/landing-cms', [LandingCmsController::class, 'index'])->name('landing-cms.index');
             Route::post('/landing-cms/corridors', [LandingCmsController::class, 'storeCorridor'])->name('landing-cms.corridors.store');
+            Route::put('/landing-cms/corridors/{corridor}', [LandingCmsController::class, 'updateCorridor'])->name('landing-cms.corridors.update');
             Route::patch('/landing-cms/corridors/{corridor}/toggle', [LandingCmsController::class, 'toggleCorridor'])->name('landing-cms.corridors.toggle');
             Route::post('/landing-cms/options', [LandingCmsController::class, 'storeFormOption'])->name('landing-cms.options.store');
+            Route::put('/landing-cms/options/{option}', [LandingCmsController::class, 'updateFormOption'])->name('landing-cms.options.update');
             Route::patch('/landing-cms/options/{option}/toggle', [LandingCmsController::class, 'toggleFormOption'])->name('landing-cms.options.toggle');
             Route::put('/landing-cms/contents/{content}', [LandingCmsController::class, 'updateContent'])->name('landing-cms.contents.update');
             Route::post('/landing-cms/media', [LandingCmsController::class, 'storeMediaItem'])->name('landing-cms.media.store');
+            Route::put('/landing-cms/media/{item}', [LandingCmsController::class, 'updateMediaItem'])->name('landing-cms.media.update');
             Route::patch('/landing-cms/media/{item}/toggle', [LandingCmsController::class, 'toggleMediaItem'])->name('landing-cms.media.toggle');
             Route::patch('/landing-cms/inquiries/{inquiry}', [LandingCmsController::class, 'updateInquiry'])->name('landing-cms.inquiries.update');
 
@@ -59,11 +66,71 @@ Route::prefix('admin')
         Route::middleware('role:super_admin,sales_admin,finance_admin,auditor')->group(function (): void {
             Route::get('/associates', [AssociateController::class, 'index'])->name('associates.index');
             Route::post('/associates', [AssociateController::class, 'store'])->middleware('role:super_admin,sales_admin')->name('associates.store');
+            Route::put('/associates/{associate}', [AssociateController::class, 'update'])->middleware('role:super_admin,sales_admin')->name('associates.update');
             Route::get('/associates/{associate}', [AssociateController::class, 'show'])->name('associates.show');
             Route::put('/associates/{associate}/kyc', [AssociateController::class, 'updateKyc'])->middleware('role:super_admin,finance_admin')->name('associates.kyc.update');
 
             Route::get('/genealogy', [GenealogyController::class, 'index'])->name('genealogy.index');
         });
+
+        // Phase 2: Project Manager + Super Admin (Auditor read-only for index/show)
+        Route::middleware('role:super_admin,project_manager,auditor')->group(function (): void {
+            Route::get('/projects', [ProjectController::class, 'index'])->name('projects.index');
+            Route::get('/projects/{project}', [ProjectController::class, 'show'])->name('projects.show');
+        });
+
+        Route::middleware('role:super_admin,project_manager')->group(function (): void {
+            Route::post('/projects', [ProjectController::class, 'store'])->name('projects.store');
+            Route::put('/projects/{project}', [ProjectController::class, 'update'])->name('projects.update');
+            Route::patch('/projects/{project}/toggle-featured', [ProjectController::class, 'toggleFeatured'])->name('projects.toggle-featured');
+            Route::post('/projects/{project}/plots', [ProjectController::class, 'storePlot'])->name('projects.plots.store');
+            Route::put('/plots/{plot}', [ProjectController::class, 'updatePlot'])->name('plots.update');
+            Route::put('/plots/{plot}/price', [ProjectController::class, 'updatePlotPrice'])->name('plots.price.update');
+            Route::patch('/plots/{plot}/status', [ProjectController::class, 'changePlotStatus'])->name('plots.status.update');
+        });
+
+        Route::post('/plots/{plot}/hold', [ProjectController::class, 'holdPlot'])
+            ->middleware('role:super_admin,project_manager,sales_admin')
+            ->name('plots.hold');
+
+        // Phase 2: Sales Admin + Super Admin (+ Auditor read-only)
+        Route::middleware('role:super_admin,sales_admin,auditor')->group(function (): void {
+            Route::get('/leads', [LeadController::class, 'index'])->name('leads.index');
+            Route::get('/bookings', [BookingController::class, 'index'])->name('bookings.index');
+        });
+
+        Route::middleware('role:super_admin,sales_admin')->group(function (): void {
+            Route::post('/leads', [LeadController::class, 'store'])->name('leads.store');
+            Route::put('/leads/{lead}', [LeadController::class, 'update'])->name('leads.update');
+            Route::patch('/leads/{lead}/resolve-duplicate', [LeadController::class, 'resolveDuplicate'])->name('leads.resolve-duplicate');
+            Route::post('/inquiries/{inquiry}/convert', [LeadController::class, 'convertInquiry'])->name('inquiries.convert');
+            Route::post('/site-visits', [LeadController::class, 'scheduleVisit'])->name('site-visits.store');
+            Route::patch('/site-visits/{visit}', [LeadController::class, 'updateVisit'])->name('site-visits.update');
+            Route::post('/bookings', [BookingController::class, 'store'])->name('bookings.store');
+            Route::put('/bookings/{booking}', [BookingController::class, 'update'])->name('bookings.update');
+            Route::patch('/bookings/{booking}/verify', [BookingController::class, 'verifySale'])->name('bookings.verify');
+        });
+
+        Route::post('/bookings/{booking}/cancel', [BookingController::class, 'cancel'])
+            ->middleware('role:super_admin,sales_admin,finance_admin')
+            ->name('bookings.cancel');
+
+        Route::post('/bookings/{booking}/payments', [BookingController::class, 'recordPayment'])
+            ->middleware('role:super_admin,sales_admin,finance_admin')
+            ->name('bookings.payments.store');
+
+        // Phase 2: Finance Admin + Super Admin (+ Auditor read-only)
+        Route::get('/brokerage', [BrokerageController::class, 'index'])
+            ->middleware('role:super_admin,finance_admin,auditor')
+            ->name('brokerage.index');
+
+        Route::post('/brokerage', [BrokerageController::class, 'store'])
+            ->middleware('role:super_admin,finance_admin')
+            ->name('brokerage.store');
+
+        Route::put('/brokerage/{receipt}', [BrokerageController::class, 'update'])
+            ->middleware('role:super_admin,finance_admin')
+            ->name('brokerage.update');
     });
 
 Route::prefix('associate')

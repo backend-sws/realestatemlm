@@ -32,8 +32,10 @@ class AdminDashboardService extends BaseService
 
         $projectsCount = Schema::hasTable('projects') ? (int) DB::table('projects')->count() : 0;
         $plotsCount = Schema::hasTable('plots') ? (int) DB::table('plots')->count() : 0;
+        $availablePlotsCount = Schema::hasTable('plots') ? (int) DB::table('plots')->where('status', 'AVAILABLE')->count() : 0;
         $leadsCount = Schema::hasTable('leads') ? (int) DB::table('leads')->count() : 0;
         $bookingsCount = Schema::hasTable('bookings') ? (int) DB::table('bookings')->count() : 0;
+        $eligibleBookingsCount = Schema::hasTable('bookings') ? (int) DB::table('bookings')->whereNotNull('eligible_at')->whereNull('cancelled_at')->count() : 0;
 
         $rankSlabs = RankSlab::query()
             ->where('policy_version', $settings?->policy_version ?? 1)
@@ -96,12 +98,14 @@ class AdminDashboardService extends BaseService
             'stats' => [
                 'total_projects' => $projectsCount,
                 'total_plots' => $plotsCount,
+                'available_plots' => $availablePlotsCount,
                 'total_associates' => $totalAssociates,
                 'active_associates' => $activeAssociates,
                 'pending_kyc' => $pendingKyc,
                 'verified_kyc' => $verifiedKyc,
                 'total_leads' => $leadsCount,
                 'total_bookings' => $bookingsCount,
+                'eligible_bookings' => $eligibleBookingsCount,
                 'staff_users' => User::query()->where('role', '!=', UserRole::Associate->value)->count(),
             ],
             'rankSlabs' => $rankSlabs,
