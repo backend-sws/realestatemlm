@@ -40,8 +40,8 @@ class WebsiteCmsMediaAndPagesTest extends TestCase
             'title' => 'Bihar & National Plot Specialists',
             'subtitle' => 'Transparent residential and farmhouse plots.',
             'body' => 'Custom story saved from Super Admin CMS.',
-            'cta_label' => 'Clear registry for every Indian family.',
-            'cta_url' => 'Protected single allotment without confusion.',
+            'mission_text' => 'Clear registry for every Indian family.',
+            'promise_text' => 'Protected single allotment without confusion.',
             'image_file' => $aboutPhoto,
         ])->assertRedirect(route('admin.landing-cms.index', ['tab' => 'content']));
 

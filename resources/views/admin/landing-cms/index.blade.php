@@ -307,14 +307,25 @@
                                 </div>
                             @endif
 
-                            @if (! in_array($content->section_key, ['projects_page', 'gallery_page', 'faq_page', 'contact_page', 'footer'], true))
+                            @if ($isAbout)
                                 <div class="grid sm:grid-cols-2 gap-3">
                                     <div>
-                                        <label class="block text-xs font-semibold text-slate-700 mb-1">{{ $isAbout ? 'Our Mission Text' : 'Button Label' }}</label>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Our Mission Text</label>
+                                        <textarea name="mission_text" rows="2" class="form-control text-xs">{{ $content->meta['mission'] ?? '' }}</textarea>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Our Promise Text</label>
+                                        <textarea name="promise_text" rows="2" class="form-control text-xs">{{ $content->meta['promise'] ?? '' }}</textarea>
+                                    </div>
+                                </div>
+                            @elseif (! in_array($content->section_key, ['projects_page', 'gallery_page', 'faq_page', 'contact_page', 'footer'], true))
+                                <div class="grid sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Button Label</label>
                                         <input name="cta_label" type="text" value="{{ $content->cta_label }}" class="form-control">
                                     </div>
                                     <div>
-                                        <label class="block text-xs font-semibold text-slate-700 mb-1">{{ $isAbout ? 'Our Promise Text' : 'Button URL' }}</label>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Button URL</label>
                                         <input name="cta_url" type="text" value="{{ $content->cta_url }}" class="form-control">
                                     </div>
                                 </div>

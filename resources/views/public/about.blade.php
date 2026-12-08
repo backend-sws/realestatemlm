@@ -40,11 +40,11 @@
                 <div class="grid sm:grid-cols-2 gap-4 pt-2">
                     <div class="rounded-xl bg-white border border-[#001935]/10 p-4">
                         <div class="font-display font-bold text-sm text-[#034F2F]">Our Mission</div>
-                        <p class="text-xs text-[#52606D] mt-1">{{ $aboutSection?->cta_label ?: 'Deliver dispute-free residential and farmhouse plots with 100% digital receipt & registry transparency.' }}</p>
+                        <p class="text-xs text-[#52606D] mt-1">{{ $aboutSection?->meta['mission'] ?? 'Deliver dispute-free residential and farmhouse plots with 100% digital receipt & registry transparency.' }}</p>
                     </div>
                     <div class="rounded-xl bg-white border border-[#001935]/10 p-4">
                         <div class="font-display font-bold text-sm text-[#C25500]">Our Promise</div>
-                        <p class="text-xs text-[#52606D] mt-1">{{ $aboutSection?->cta_url ?: 'Lock-safe plot allotment so the exact plot you choose stays protected solely for your family.' }}</p>
+                        <p class="text-xs text-[#52606D] mt-1">{{ $aboutSection?->meta['promise'] ?? 'Lock-safe plot allotment so the exact plot you choose stays protected solely for your family.' }}</p>
                     </div>
                 </div>
             </div>

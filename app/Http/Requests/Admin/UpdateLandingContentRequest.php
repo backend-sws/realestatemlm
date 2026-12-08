@@ -23,9 +23,11 @@ class UpdateLandingContentRequest extends BaseFormRequest
             'title' => ['required', 'string', 'max:255'],
             'subtitle' => ['nullable', 'string', 'max:255'],
             'body' => ['nullable', 'string', 'max:3000'],
-            'cta_label' => ['nullable', 'string', 'max:255'],
-            'cta_url' => ['nullable', 'string', 'max:500'],
+            'cta_label' => ['nullable', 'string', 'max:100'],
+            'cta_url' => ['nullable', 'string', 'max:255'],
             'highlights_text' => ['nullable', 'string', 'max:1000'],
+            'mission_text' => ['nullable', 'string', 'max:500'],
+            'promise_text' => ['nullable', 'string', 'max:500'],
             'image_file' => ['nullable', 'image', 'max:4096'],
         ];
     }

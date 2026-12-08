@@ -407,9 +407,13 @@ class LandingCmsService extends BaseService
                 'title' => 'Planned Indian Townships Built on Legal Clarity',
                 'subtitle' => 'Building trusted plotted communities across growing Indian corridors with clear titles, wide roads, and family-first amenities.',
                 'body' => 'Every family buying land deserves complete transparency — verified registry papers, actual boundary demarcation, wide internal roads, and reliable infrastructure before stepping onto the plot.',
-                'cta_label' => 'Deliver dispute-free residential and farmhouse plots with 100% digital receipt & registry transparency.',
-                'cta_url' => 'Lock-safe plot allotment so the exact plot you choose stays protected solely for your family.',
-                'meta' => ['image' => 'images/hero-township.jpg'],
+                'cta_label' => 'Browse Plots',
+                'cta_url' => '/projects',
+                'meta' => [
+                    'image' => 'images/hero-township.jpg',
+                    'mission' => 'Deliver dispute-free residential and farmhouse plots with 100% digital receipt & registry transparency.',
+                    'promise' => 'Lock-safe plot allotment so the exact plot you choose stays protected solely for your family.',
+                ],
             ],
             'projects_page' => [
                 'eyebrow' => 'Plots & Projects',
@@ -499,6 +503,14 @@ class LandingCmsService extends BaseService
                 if ($lines !== []) {
                     $meta['highlights'] = $lines;
                 }
+            }
+
+            if (array_key_exists('mission_text', $data) && $data['mission_text'] !== null && trim($data['mission_text']) !== '') {
+                $meta['mission'] = trim($data['mission_text']);
+            }
+
+            if (array_key_exists('promise_text', $data) && $data['promise_text'] !== null && trim($data['promise_text']) !== '') {
+                $meta['promise'] = trim($data['promise_text']);
             }
 
             $content->update([
