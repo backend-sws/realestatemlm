@@ -117,7 +117,7 @@
                     <form method="POST" action="{{ route('admin.settings.publish-version') }}" class="flex flex-wrap items-end gap-3">
                         @csrf
                         <input type="hidden" name="redirect_tab" value="policy">
-                        <div class="flex-1 min-w-[240px]">
+                        <div class="w-full sm:flex-1 sm:min-w-[240px]">
                             <label for="pub-reason" class="block text-xs font-semibold text-slate-700 mb-1">Publish New Policy Version (Applies to Future Sales Only)</label>
                             <input id="pub-reason" name="reason" type="text" required placeholder="Reason for cloning current slabs into Policy v{{ $settings->policy_version + 1 }}" class="form-control">
                         </div>

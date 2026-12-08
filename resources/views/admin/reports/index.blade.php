@@ -7,7 +7,7 @@
 @section('content')
     <div class="space-y-5 w-full">
         <div class="flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
-            <form method="GET" action="{{ route('admin.reports.index') }}" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 items-end flex-1 min-w-[280px]">
+            <form method="GET" action="{{ route('admin.reports.index') }}" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 items-end w-full sm:flex-1 sm:min-w-[240px]">
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Report Type</label>
                     <select name="report" class="form-control">

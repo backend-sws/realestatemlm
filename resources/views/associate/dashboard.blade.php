@@ -6,8 +6,8 @@
 @section('content')
     <div class="space-y-6 w-full">
         {{-- Top Identity Strip --}}
-        <section class="rounded-2xl border border-emerald-200/80 bg-gradient-to-br from-white via-[#FAF9F6] to-emerald-50/40 p-5 sm:p-6 shadow-xs flex flex-wrap items-center justify-between gap-4 print:hidden">
-            <div>
+        <section class="rounded-2xl border border-emerald-200/80 bg-gradient-to-br from-white via-[#FAF9F6] to-emerald-50/40 p-4 sm:p-6 shadow-xs flex flex-wrap items-center justify-between gap-4 print:hidden">
+            <div class="min-w-0">
                 <div class="flex flex-wrap items-center gap-2">
                     <span class="inline-flex rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-900">
                         Associate Workspace
@@ -60,7 +60,7 @@
 
             <div class="grid gap-6 lg:grid-cols-12 items-start">
                 {{-- Referral Links, Tracking & Direct WhatsApp / Social Share --}}
-                <section class="lg:col-span-12 rounded-2xl border border-emerald-200 bg-white p-6 shadow-sm space-y-5">
+                <section class="lg:col-span-12 rounded-2xl border border-emerald-200 bg-white p-4 sm:p-6 shadow-sm space-y-5">
                     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
                         <div>
                             <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-800">Referral Links &amp; Live Tracking</div>
@@ -89,8 +89,8 @@
                                 <div class="text-xs font-bold text-slate-900">Customer Plot Discovery &amp; Signup Link</div>
                                 <p class="text-[11px] text-slate-600">Anyone opening this link who signs up or requests a site visit is tracked under your Customers tab.</p>
                             </div>
-                            <div class="flex items-center gap-2">
-                                <input type="text" readonly value="{{ $referralStats['customer_landing_url'] }}" aria-label="Customer Referral Link" class="form-control bg-white font-mono text-xs flex-1">
+                            <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+                                <input type="text" readonly value="{{ $referralStats['customer_landing_url'] }}" aria-label="Customer Referral Link" class="form-control bg-white font-mono text-xs min-w-0 flex-1">
                                 <button type="button" data-copy-text="{{ $referralStats['customer_landing_url'] }}" class="btn-primary btn-sm shrink-0">
                                     Copy Link
                                 </button>
@@ -120,8 +120,8 @@
                                 <div class="text-xs font-bold text-slate-900">Associate Team Invite Link (Code: <span class="font-mono text-emerald-800">{{ $associate->referral_code }}</span>)</div>
                                 <p class="text-[11px] text-slate-600">New Associates joining through this link automatically appear in your Team Tree under Level 1.</p>
                             </div>
-                            <div class="flex items-center gap-2">
-                                <input type="text" readonly value="{{ $referralStats['team_invite_url'] }}" aria-label="Associate Team Invite Link" class="form-control bg-white font-mono text-xs flex-1">
+                            <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+                                <input type="text" readonly value="{{ $referralStats['team_invite_url'] }}" aria-label="Associate Team Invite Link" class="form-control bg-white font-mono text-xs min-w-0 flex-1">
                                 <button type="button" data-copy-text="{{ $referralStats['team_invite_url'] }}" class="btn-primary btn-sm shrink-0">
                                     Copy Link
                                 </button>

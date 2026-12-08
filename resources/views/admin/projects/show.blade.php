@@ -111,10 +111,10 @@
             </div>
 
             @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::ProjectManager))
-                <form method="POST" action="{{ route('admin.projects.documents.store', $project) }}" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2">
+                <form method="POST" action="{{ route('admin.projects.documents.store', $project) }}" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                     @csrf
-                    <input name="title" type="text" required placeholder="e.g. Township Brochure PDF" class="form-control text-xs w-44">
-                    <input name="document" type="file" required accept=".pdf,.jpg,.jpeg,.png" class="form-control text-xs w-52">
+                    <input name="title" type="text" required placeholder="e.g. Township Brochure PDF" class="form-control text-xs w-full sm:w-44">
+                    <input name="document" type="file" required accept=".pdf,.jpg,.jpeg,.png" class="form-control text-xs w-full sm:w-52">
                     <button type="submit" class="btn-secondary btn-sm">Upload Doc</button>
                 </form>
             @endif

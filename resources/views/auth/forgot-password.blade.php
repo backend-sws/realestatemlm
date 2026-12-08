@@ -3,8 +3,8 @@
 @section('title', 'Forgot Password — ' . config('app.name'))
 
 @section('content')
-    <div class="max-w-lg mx-auto px-4 sm:px-6 py-14">
-        <div class="rounded-3xl border border-[#E5DEC9] bg-white p-8 shadow-xl space-y-6">
+    <div class="max-w-lg mx-auto px-3 sm:px-6 py-8 sm:py-14">
+        <div class="rounded-2xl sm:rounded-3xl border border-[#E5DEC9] bg-white p-5 sm:p-8 shadow-xl space-y-6">
             <div>
                 <span class="inline-flex rounded-full bg-emerald-900/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-emerald-900">
                     Account Recovery

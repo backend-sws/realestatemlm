@@ -45,17 +45,17 @@
     {{-- Mobile Navigation Drawer (modern-web-guidance: navigation-drawer) --}}
     <dialog class="Drawer lg:hidden print:hidden" id="admin-drawer" aria-label="Workspace Navigation Drawer">
         <div class="Drawer-scroller">
-            <nav class="Drawer-sheet p-5 bg-white" aria-label="Mobile Staff Navigation">
-                <div class="flex items-center justify-between border-b border-slate-200 pb-4 mb-4">
-                    <div class="flex items-center gap-2.5">
+            <nav class="Drawer-sheet p-4 sm:p-5 bg-white" aria-label="Mobile Staff Navigation">
+                <div class="flex items-center justify-between gap-2 border-b border-slate-200 pb-4 mb-4">
+                    <div class="flex items-center gap-2.5 min-w-0">
                         @if (! empty($siteBrand['logo_url']))
-                            <img src="{{ $siteBrand['logo_url'] }}" alt="{{ $siteBrand['name'] }} Logo" class="h-8 w-8 rounded-lg object-contain bg-white border border-slate-200 p-0.5">
+                            <img src="{{ $siteBrand['logo_url'] }}" alt="{{ $siteBrand['name'] }} Logo" class="h-8 w-8 shrink-0 rounded-lg object-contain bg-white border border-slate-200 p-0.5">
                         @else
-                            <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-600 to-teal-700 text-white font-display font-bold text-xs shadow-sm" aria-hidden="true">{{ $siteBrand['initials'] ?? 'RE' }}</span>
+                            <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-600 to-teal-700 text-white font-display font-bold text-xs shadow-sm" aria-hidden="true">{{ $siteBrand['initials'] ?? 'RE' }}</span>
                         @endif
-                        <div>
-                            <div class="font-display font-semibold text-sm text-slate-900">{{ $siteBrand['name'] ?? config('app.name') }}</div>
-                            <div class="text-[11px] font-medium text-emerald-700">{{ $role?->label() }}</div>
+                        <div class="min-w-0">
+                            <div class="font-display font-semibold text-sm text-slate-900 truncate">{{ $siteBrand['name'] ?? config('app.name') }}</div>
+                            <div class="text-[11px] font-medium text-emerald-700 truncate">{{ $role?->label() }}</div>
                         </div>
                     </div>
                     <button
@@ -112,7 +112,7 @@
         {{-- Main Workspace --}}
         <div class="admin-main-wrap flex-1 lg:pl-64 flex flex-col min-w-0 transition-all duration-200 print:pl-0">
             <x-ui.impersonation-banner />
-            <header class="sticky top-0 z-20 h-16 bg-white/90 backdrop-blur border-b border-slate-200/90 px-4 sm:px-6 flex items-center justify-between gap-4 print:hidden">
+            <header class="sticky top-0 z-20 h-16 bg-white/90 backdrop-blur border-b border-slate-200/90 px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4 print:hidden">
                 <div class="flex items-center gap-3 min-w-0">
                     {{-- Mobile Drawer Trigger --}}
                     <button
@@ -223,7 +223,7 @@
                 </div>
             </header>
 
-            <main class="flex-1 p-4 sm:p-6 lg:p-8 w-full">
+            <main class="flex-1 p-3 sm:p-6 lg:p-8 w-full min-w-0">
                 @yield('content')
             </main>
         </div>

@@ -35,7 +35,7 @@
             <div class="max-w-xl space-y-7">
                 <p class="eyebrow">{{ $hero?->eyebrow ?? 'Plotted Townships • Advisory • Associate Network' }}</p>
 
-                <h1 class="font-display font-light text-4xl sm:text-5xl lg:text-[3.45rem] leading-[1.08] text-[#161616]">
+                <h1 class="font-display font-light text-3xl sm:text-5xl lg:text-[3.45rem] leading-[1.08] text-[#161616]">
                     {{ $hero?->title ?? 'Your compass in verified plotted real estate' }}
                 </h1>
 
@@ -137,7 +137,7 @@
 
             <div class="grid sm:grid-cols-2 lg:grid-cols-3 border-t border-l border-black/10">
                 @foreach ($plotCorridors as $index => $corridor)
-                    <article class="p-8 border-r border-b border-black/10 hover:bg-[#F7F5F1] transition flex flex-col justify-between gap-6">
+                    <article class="p-5 sm:p-8 border-r border-b border-black/10 hover:bg-[#F7F5F1] transition flex flex-col justify-between gap-6">
                         <div class="space-y-3">
                             <div class="flex items-center justify-between text-[11px] uppercase tracking-[0.14em]">
                                 <span class="font-semibold text-[#8C6A43]">{{ str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT) }} / {{ $corridor->tag }}</span>
@@ -643,7 +643,7 @@
     {{-- SECTION 18: Mid-Page Editorial Dual-Action CTA Banner --}}
     <section class="bg-white py-16 border-b border-black/10">
         <div class="max-w-[84rem] mx-auto px-4 sm:px-8">
-            <div class="bg-[#161616] text-white p-8 sm:p-14 flex flex-wrap items-center justify-between gap-8">
+            <div class="bg-[#161616] text-white p-6 sm:p-10 lg:p-14 flex flex-wrap items-center justify-between gap-8">
                 <div class="max-w-2xl space-y-2">
                     <p class="text-[11px] font-display font-semibold uppercase tracking-[0.18em] text-[#B8936A]">Personal Guidance</p>
                     <h2 class="font-display font-light text-2xl sm:text-4xl text-white">
@@ -727,7 +727,7 @@
                 </div>
             </div>
 
-            <div class="lg:col-span-7 bg-white border border-black/10 p-8 sm:p-10 shadow-xs">
+            <div class="lg:col-span-7 bg-white border border-black/10 p-5 sm:p-8 lg:p-10 shadow-xs">
                 <form method="POST" action="{{ route('landing.inquiry') }}" data-validate novalidate>
                     @csrf
 

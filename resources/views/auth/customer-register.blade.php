@@ -3,10 +3,10 @@
 @section('title', 'Customer Registration — ' . config('app.name'))
 
 @section('content')
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
-        <div class="grid lg:grid-cols-12 rounded-3xl overflow-hidden border border-[#E5DEC9] bg-white shadow-xl">
+    <div class="max-w-5xl mx-auto px-3 sm:px-6 py-6 sm:py-12 lg:py-16">
+        <div class="grid lg:grid-cols-12 rounded-2xl sm:rounded-3xl overflow-hidden border border-[#E5DEC9] bg-white shadow-xl">
             {{-- Left Editorial Panel --}}
-            <div class="lg:col-span-5 bg-[#F3EFE7] border-b lg:border-b-0 lg:border-r border-[#E5DEC9] text-stone-900 p-8 sm:p-10 flex flex-col justify-between gap-6">
+            <div class="lg:col-span-5 bg-[#F3EFE7] border-b lg:border-b-0 lg:border-r border-[#E5DEC9] text-stone-900 p-5 sm:p-8 lg:p-10 flex flex-col justify-between gap-6 min-w-0">
                 <div class="space-y-4">
                     <span class="inline-flex rounded-full bg-emerald-900/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-emerald-900">
                         Customer Buyer Portal
@@ -43,7 +43,7 @@
             </div>
 
             {{-- Right Form --}}
-            <div class="lg:col-span-7 p-8 sm:p-10 bg-white">
+            <div class="lg:col-span-7 p-5 sm:p-8 lg:p-10 bg-white min-w-0">
                 <div class="mb-6">
                     <h2 class="text-xl font-bold text-stone-900">Create Customer Account</h2>
                     <p class="text-sm text-stone-600 mt-1">Use the mobile number &amp; email linked to your plot inquiry or booking.</p>

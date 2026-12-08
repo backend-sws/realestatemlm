@@ -3,10 +3,10 @@
 @section('title', 'Sign In — ' . config('app.name'))
 
 @section('content')
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
-        <div class="grid lg:grid-cols-12 rounded-3xl overflow-hidden border border-[#E5DEC9] bg-white shadow-xl">
+    <div class="max-w-5xl mx-auto px-3 sm:px-6 py-6 sm:py-12 lg:py-16">
+        <div class="grid lg:grid-cols-12 rounded-2xl sm:rounded-3xl overflow-hidden border border-[#E5DEC9] bg-white shadow-xl">
             {{-- Left Light Editorial Panel --}}
-            <div class="lg:col-span-5 bg-[#F3EFE7] border-b lg:border-b-0 lg:border-r border-[#E5DEC9] text-stone-900 p-8 sm:p-10 flex flex-col justify-between gap-8">
+            <div class="lg:col-span-5 bg-[#F3EFE7] border-b lg:border-b-0 lg:border-r border-[#E5DEC9] text-stone-900 p-5 sm:p-8 lg:p-10 flex flex-col justify-between gap-6 sm:gap-8 min-w-0">
                 <div class="space-y-4">
                     <span class="inline-flex rounded-full bg-emerald-900/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-emerald-900">
                         Role-Based Gateway
@@ -22,7 +22,7 @@
                 @if (app()->environment('local'))
                     <div class="rounded-2xl border border-[#DFD7C5] bg-white p-4 space-y-2 text-xs">
                         <div class="font-bold text-emerald-900 uppercase tracking-wider">Local Demo Accounts (Password@123)</div>
-                        <ul class="space-y-1 text-stone-700 font-mono text-[11px]">
+                        <ul class="space-y-1 text-stone-700 font-mono text-[11px] break-all">
                             <li>Super Admin: superadmin@realestatemlm.test</li>
                             <li>Project Mgr: projects@realestatemlm.test</li>
                             <li>Sales Admin: sales@realestatemlm.test</li>
@@ -35,7 +35,7 @@
             </div>
 
             {{-- Right Login Form --}}
-            <div class="lg:col-span-7 p-8 sm:p-10 bg-white">
+            <div class="lg:col-span-7 p-5 sm:p-8 lg:p-10 bg-white min-w-0">
                 <div class="mb-6">
                     <h2 class="text-xl font-bold text-stone-900">Account Sign In</h2>
                     <p class="text-sm text-stone-600 mt-1">Enter your registered email and password.</p>
@@ -96,7 +96,7 @@
                         @endif
                     </div>
 
-                    <div class="flex items-center justify-between mb-6">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
                         <div class="flex items-center gap-2">
                             <input
                                 id="remember"

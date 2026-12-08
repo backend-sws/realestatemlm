@@ -25,7 +25,7 @@
                 data-tree-search
                 placeholder="Highlight ID or Name..."
                 aria-label="Highlight member in tree canvas"
-                class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 w-44 focus:border-emerald-700 focus:outline-none"
+                class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 w-full sm:w-44 focus:border-emerald-700 focus:outline-none"
             >
             <button type="button" data-tree-expand-all class="btn-secondary btn-sm">Expand All</button>
             <button type="button" data-tree-collapse-all class="btn-secondary btn-sm">Collapse</button>
@@ -53,7 +53,7 @@
         {{-- Selected Member Floating Inspector --}}
         <div
             data-tree-inspector
-            class="hidden absolute right-3 top-3 w-72 rounded-xl border border-slate-200 bg-white/95 backdrop-blur p-4 shadow-lg text-xs space-y-2.5"
+            class="hidden absolute left-3 right-3 sm:left-auto top-3 sm:w-72 rounded-xl border border-slate-200 bg-white/95 backdrop-blur p-4 shadow-lg text-xs space-y-2.5"
         >
             <div class="flex items-start justify-between gap-2 border-b border-slate-100 pb-2">
                 <div>

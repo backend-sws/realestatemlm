@@ -7,7 +7,7 @@
 @section('content')
     <div class="space-y-5 w-full">
         <div class="flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
-            <search class="flex-1 min-w-[260px]">
+            <search class="w-full sm:flex-1 sm:min-w-[240px]">
                 <form method="GET" action="{{ route('admin.projects.index') }}" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 items-end">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Search Code / Name / RERA</label>

@@ -44,7 +44,7 @@
 
                     <form method="GET" action="{{ route('admin.commissions.index') }}" class="flex flex-wrap items-end gap-2">
                         <input type="hidden" name="tab" value="preview">
-                        <div class="min-w-[260px]">
+                        <div class="w-full sm:w-auto sm:min-w-[260px]">
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Eligible Booking</label>
                             <select name="booking_id" class="form-control">
                                 @forelse ($eligibleBookings as $eb)

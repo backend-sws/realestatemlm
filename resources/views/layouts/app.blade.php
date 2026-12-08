@@ -17,11 +17,11 @@
     <x-ui.impersonation-banner />
     {{-- Top Minimalist Editorial Strip --}}
     <div class="bg-[#F7F5F1] border-b border-black/10 text-[#5F5A52] text-[11px] tracking-wide">
-        <div class="max-w-[84rem] mx-auto px-4 sm:px-8 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div class="max-w-[84rem] mx-auto px-4 sm:px-8 py-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
             <p class="font-normal">
                 Verified Plotted Developments <span class="mx-2 text-[#B8936A]">|</span> RERA Documented Workflow <span class="mx-2 text-[#B8936A]">|</span> Zero Recruitment Fees
             </p>
-            <div class="flex items-center gap-5 font-medium">
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 font-medium">
                 @if (! empty($siteBrand['phone']))
                     <a href="tel:{{ preg_replace('/\s+/', '', $siteBrand['phone']) }}" class="hover:text-[#161616] transition">{{ $siteBrand['phone'] }}</a>
                 @endif
@@ -37,15 +37,15 @@
     {{-- Clean Editorial Light Sticky Header --}}
     <header class="site-header sticky top-0 z-30">
         <div class="header-inner">
-            <a class="text-stone-900 no-underline flex items-center gap-3" href="{{ route('landing') }}">
+            <a class="text-stone-900 no-underline flex items-center gap-2.5 sm:gap-3 min-w-0" href="{{ route('landing') }}">
                 @if (! empty($siteBrand['logo_url']))
-                    <img src="{{ $siteBrand['logo_url'] }}" alt="{{ $siteBrand['name'] }} Logo" class="h-10 w-auto max-w-[140px] object-contain rounded-sm">
+                    <img src="{{ $siteBrand['logo_url'] }}" alt="{{ $siteBrand['name'] }} Logo" class="h-9 sm:h-10 w-auto max-w-[120px] sm:max-w-[140px] shrink-0 object-contain rounded-sm">
                 @else
-                    <span class="inline-flex h-10 w-10 items-center justify-center rounded-sm bg-[#161616] text-[#F7F5F1] font-display font-medium tracking-wider text-sm" aria-hidden="true">{{ $siteBrand['initials'] ?? 'RE' }}</span>
+                    <span class="inline-flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-sm bg-[#161616] text-[#F7F5F1] font-display font-medium tracking-wider text-xs sm:text-sm" aria-hidden="true">{{ $siteBrand['initials'] ?? 'RE' }}</span>
                 @endif
-                <span class="flex flex-col leading-none">
-                    <span class="font-display font-semibold tracking-wider text-sm sm:text-base uppercase text-[#161616]">{{ $siteBrand['name'] ?? config('app.name', 'RealEstate Advisory') }}</span>
-                    <span class="text-[10px] font-medium uppercase tracking-[0.2em] text-[#8C6A43] mt-1">{{ $siteBrand['tagline'] ?? 'Plots & Associate Partners' }}</span>
+                <span class="flex flex-col leading-tight min-w-0">
+                    <span class="font-display font-semibold tracking-wider text-xs sm:text-base uppercase text-[#161616] break-words">{{ $siteBrand['name'] ?? config('app.name', 'RealEstate Advisory') }}</span>
+                    <span class="text-[9px] sm:text-[10px] font-medium uppercase tracking-[0.16em] sm:tracking-[0.2em] text-[#8C6A43] mt-0.5 break-words">{{ $siteBrand['tagline'] ?? 'Plots & Associate Partners' }}</span>
                 </span>
             </a>
 
@@ -121,7 +121,7 @@
         </div>
     </header>
 
-    <main class="flex-1 w-full">
+    <main class="flex-1 w-full min-w-0">
         @yield('content')
     </main>
 

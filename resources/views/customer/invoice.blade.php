@@ -29,7 +29,7 @@
             </div>
         </div>
 
-        <section class="rounded-2xl border border-slate-300 bg-white p-6 sm:p-10 shadow-sm space-y-6">
+        <section class="rounded-2xl border border-slate-300 bg-white p-4 sm:p-8 lg:p-10 shadow-sm space-y-6">
             {{-- Invoice Header --}}
             <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-6">
                 <div class="flex items-start gap-3">
@@ -90,63 +90,67 @@
             {{-- Valuation Breakdown --}}
             <div class="space-y-2 text-xs">
                 <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Price Breakdown</div>
-                <table class="w-full border-collapse text-xs">
-                    <tbody class="divide-y divide-slate-200">
-                        <tr>
-                            <td class="py-2 text-slate-700">Agreed Plot Sale Price ({{ number_format((float) ($plot?->area ?? 0), 2) }} {{ $plot?->unit ?? 'sq.ft' }})</td>
-                            <td class="py-2 text-right font-semibold text-slate-900">₹{{ number_format((float) $booking->agreed_price, 2) }}</td>
-                        </tr>
-                        <tr>
-                            <td class="py-2 text-slate-700">Approved Discount / Rebate</td>
-                            <td class="py-2 text-right font-semibold text-rose-700">- ₹{{ number_format((float) $booking->discount_amount, 2) }}</td>
-                        </tr>
-                        <tr class="bg-slate-50">
-                            <td class="py-2.5 px-2 font-bold text-slate-900">Net Purchase Consideration</td>
-                            <td class="py-2.5 px-2 text-right text-sm font-bold text-slate-900">₹{{ number_format($netPrice, 2) }}</td>
-                        </tr>
-                    </tbody>
-                </table>
+                <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Price Breakdown">
+                    <table class="w-full border-collapse text-xs">
+                        <tbody class="divide-y divide-slate-200">
+                            <tr>
+                                <td class="py-2 pr-3 text-slate-700">Agreed Plot Sale Price ({{ number_format((float) ($plot?->area ?? 0), 2) }} {{ $plot?->unit ?? 'sq.ft' }})</td>
+                                <td class="py-2 text-right font-semibold text-slate-900 whitespace-nowrap">₹{{ number_format((float) $booking->agreed_price, 2) }}</td>
+                            </tr>
+                            <tr>
+                                <td class="py-2 pr-3 text-slate-700">Approved Discount / Rebate</td>
+                                <td class="py-2 text-right font-semibold text-rose-700 whitespace-nowrap">- ₹{{ number_format((float) $booking->discount_amount, 2) }}</td>
+                            </tr>
+                            <tr class="bg-slate-50">
+                                <td class="py-2.5 px-2 font-bold text-slate-900">Net Purchase Consideration</td>
+                                <td class="py-2.5 px-2 text-right text-sm font-bold text-slate-900 whitespace-nowrap">₹{{ number_format($netPrice, 2) }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
 
             {{-- Installment Receipts --}}
             <div class="space-y-2 text-xs">
                 <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Payment Receipts Ledger</div>
-                <table class="min-w-full divide-y divide-slate-200 text-xs border border-slate-200">
-                    <thead class="bg-slate-50 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                        <tr>
-                            <th class="px-3 py-2">Inst. #</th>
-                            <th class="px-3 py-2">Receipt No.</th>
-                            <th class="px-3 py-2">Date</th>
-                            <th class="px-3 py-2">Mode &amp; Reference</th>
-                            <th class="px-3 py-2 text-right">Amount Received</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100">
-                        @forelse ($booking->payments as $payment)
+                <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Payment Receipts Ledger">
+                    <table class="min-w-full divide-y divide-slate-200 text-xs border border-slate-200">
+                        <thead class="bg-slate-50 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500">
                             <tr>
-                                <td class="px-3 py-2">{{ $payment->installment_no }}</td>
-                                <td class="px-3 py-2 font-mono">{{ $payment->receipt_number ?: 'RCPT-' . $payment->id }}</td>
-                                <td class="px-3 py-2">{{ $payment->paid_at?->format('d M Y') ?? '-' }}</td>
-                                <td class="px-3 py-2">{{ $payment->payment_mode }} {{ $payment->bank_reference ? '(' . $payment->bank_reference . ')' : '' }}</td>
-                                <td class="px-3 py-2 text-right font-semibold text-slate-900">₹{{ number_format((float) $payment->paid_amount, 2) }}</td>
+                                <th class="px-3 py-2">Inst. #</th>
+                                <th class="px-3 py-2">Receipt No.</th>
+                                <th class="px-3 py-2">Date</th>
+                                <th class="px-3 py-2">Mode &amp; Reference</th>
+                                <th class="px-3 py-2 text-right">Amount Received</th>
                             </tr>
-                        @empty
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            @forelse ($booking->payments as $payment)
+                                <tr>
+                                    <td class="px-3 py-2">{{ $payment->installment_no }}</td>
+                                    <td class="px-3 py-2 font-mono">{{ $payment->receipt_number ?: 'RCPT-' . $payment->id }}</td>
+                                    <td class="px-3 py-2 whitespace-nowrap">{{ $payment->paid_at?->format('d M Y') ?? '-' }}</td>
+                                    <td class="px-3 py-2">{{ $payment->payment_mode }} {{ $payment->bank_reference ? '(' . $payment->bank_reference . ')' : '' }}</td>
+                                    <td class="px-3 py-2 text-right font-semibold text-slate-900 whitespace-nowrap">₹{{ number_format((float) $payment->paid_amount, 2) }}</td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="5" class="px-3 py-3 text-center text-slate-500">No installment receipts recorded yet.</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                        <tfoot class="bg-emerald-50/70 font-bold text-slate-900">
                             <tr>
-                                <td colspan="5" class="px-3 py-3 text-center text-slate-500">No installment receipts recorded yet.</td>
+                                <td colspan="4" class="px-3 py-2 text-right">Total Paid Received:</td>
+                                <td class="px-3 py-2 text-right text-emerald-900 whitespace-nowrap">₹{{ number_format($paidTotal, 2) }}</td>
                             </tr>
-                        @endforelse
-                    </tbody>
-                    <tfoot class="bg-emerald-50/70 font-bold text-slate-900">
-                        <tr>
-                            <td colspan="4" class="px-3 py-2 text-right">Total Paid Received:</td>
-                            <td class="px-3 py-2 text-right text-emerald-900">₹{{ number_format($paidTotal, 2) }}</td>
-                        </tr>
-                        <tr class="bg-amber-50/70">
-                            <td colspan="4" class="px-3 py-2 text-right">Balance Remaining:</td>
-                            <td class="px-3 py-2 text-right text-amber-900">₹{{ number_format($balance, 2) }}</td>
-                        </tr>
-                    </tfoot>
-                </table>
+                            <tr class="bg-amber-50/70">
+                                <td colspan="4" class="px-3 py-2 text-right">Balance Remaining:</td>
+                                <td class="px-3 py-2 text-right text-amber-900 whitespace-nowrap">₹{{ number_format($balance, 2) }}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
             </div>
 
             <div class="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
