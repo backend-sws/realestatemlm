@@ -14,6 +14,7 @@ use App\Http\Controllers\Admin\FlexiBookingController;
 use App\Http\Controllers\Admin\GenealogyController;
 use App\Http\Controllers\Admin\LandingCmsController;
 use App\Http\Controllers\Admin\LeadController;
+use App\Http\Controllers\Admin\LeadManagementController;
 use App\Http\Controllers\Admin\PayoutController;
 use App\Http\Controllers\Admin\PlotManagementController;
 use App\Http\Controllers\Admin\ProjectController;
@@ -190,6 +191,11 @@ Route::prefix('admin')
         // Phase 2: Sales Admin + Super Admin (+ Auditor read-only)
         Route::middleware('role:super_admin,sales_admin,auditor')->group(function (): void {
             Route::get('/leads', [LeadController::class, 'index'])->name('leads.index');
+            Route::get('/leads/categories', [LeadManagementController::class, 'categories'])->name('leads.categories');
+            Route::get('/leads/sources', [LeadManagementController::class, 'sources'])->name('leads.sources');
+            Route::get('/leads/create', [LeadManagementController::class, 'create'])->name('leads.create');
+            Route::get('/leads/report', [LeadManagementController::class, 'report'])->name('leads.report');
+            Route::get('/leads/follow-ups', [LeadManagementController::class, 'followUps'])->name('leads.follow-ups');
             Route::get('/bookings', [BookingController::class, 'index'])->name('bookings.index');
             Route::get('/bookings/report', [FlexiBookingController::class, 'report'])->name('bookings.report');
             Route::get('/bookings/ledger', [FlexiBookingController::class, 'ledger'])->name('bookings.ledger');
@@ -209,6 +215,13 @@ Route::prefix('admin')
             Route::get('/bookings/reverse', [FlexiBookingController::class, 'reverseForm'])->name('bookings.reverse');
             Route::post('/bookings/reverse', [FlexiBookingController::class, 'reverseStore'])->name('bookings.reverse.store');
             Route::post('/leads', [LeadController::class, 'store'])->name('leads.store');
+            Route::post('/leads/categories', [LeadManagementController::class, 'storeCategory'])->name('leads.categories.store');
+            Route::put('/leads/categories/{category}', [LeadManagementController::class, 'updateCategory'])->name('leads.categories.update');
+            Route::post('/leads/sources', [LeadManagementController::class, 'storeSource'])->name('leads.sources.store');
+            Route::put('/leads/sources/{source}', [LeadManagementController::class, 'updateSource'])->name('leads.sources.update');
+            Route::post('/leads/create', [LeadManagementController::class, 'store'])->name('leads.create.store');
+            Route::put('/leads/{lead}/manage', [LeadManagementController::class, 'updateLeadRow'])->name('leads.manage.update');
+            Route::post('/leads/{lead}/follow-up', [LeadManagementController::class, 'storeFollowUp'])->name('leads.follow-up.store');
             Route::put('/leads/{lead}', [LeadController::class, 'update'])->name('leads.update');
             Route::patch('/leads/{lead}/resolve-duplicate', [LeadController::class, 'resolveDuplicate'])->name('leads.resolve-duplicate');
             Route::post('/inquiries/{inquiry}/convert', [LeadController::class, 'convertInquiry'])->name('inquiries.convert');

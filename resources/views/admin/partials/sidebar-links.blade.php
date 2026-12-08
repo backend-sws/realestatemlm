@@ -93,19 +93,30 @@
                         <polyline points="6 9 12 15 18 9" />
                     </svg>
                 </summary>
-                @php $leadTab = $activeTab !== '' ? $activeTab : 'leads'; @endphp
                 <div class="sidebar-dropdown-items mt-1 ml-4 pl-2.5 border-l border-slate-200 space-y-0.5 pr-1">
-                    <a href="{{ route('admin.leads.index', ['tab' => 'leads']) }}" class="{{ $subLinkClass(request()->routeIs('admin.leads.*') && $leadTab === 'leads', 'text-violet-900 bg-violet-50 font-semibold') }}">
-                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.leads.*') && $leadTab === 'leads' ? 'bg-violet-600' : 'bg-slate-300' }}"></span>
-                        <span>Leads Directory</span>
+                    <a href="{{ route('admin.leads.categories') }}" class="{{ $subLinkClass(request()->routeIs('admin.leads.categories'), 'text-violet-900 bg-violet-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.leads.categories') ? 'bg-violet-600' : 'bg-slate-300' }}"></span>
+                        <span>Add Category</span>
                     </a>
-                    <a href="{{ route('admin.leads.index', ['tab' => 'visits']) }}" class="{{ $subLinkClass(request()->routeIs('admin.leads.*') && $leadTab === 'visits', 'text-violet-900 bg-violet-50 font-semibold') }}">
-                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.leads.*') && $leadTab === 'visits' ? 'bg-violet-600' : 'bg-slate-300' }}"></span>
-                        <span>Site Visits Schedule</span>
+                    <a href="{{ route('admin.leads.sources') }}" class="{{ $subLinkClass(request()->routeIs('admin.leads.sources'), 'text-violet-900 bg-violet-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.leads.sources') ? 'bg-violet-600' : 'bg-slate-300' }}"></span>
+                        <span>Add Source</span>
                     </a>
-                    <a href="{{ route('admin.leads.index', ['tab' => 'duplicates']) }}" class="{{ $subLinkClass(request()->routeIs('admin.leads.*') && $leadTab === 'duplicates', 'text-violet-900 bg-violet-50 font-semibold') }}">
-                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.leads.*') && $leadTab === 'duplicates' ? 'bg-violet-600' : 'bg-slate-300' }}"></span>
-                        <span>Duplicate Conflicts</span>
+                    <a href="{{ route('admin.leads.create') }}" class="{{ $subLinkClass(request()->routeIs('admin.leads.create'), 'text-violet-900 bg-violet-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.leads.create') ? 'bg-violet-600' : 'bg-slate-300' }}"></span>
+                        <span>Add Lead</span>
+                    </a>
+                    <a href="{{ route('admin.leads.report') }}" class="{{ $subLinkClass(request()->routeIs('admin.leads.report'), 'text-violet-900 bg-violet-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.leads.report') ? 'bg-violet-600' : 'bg-slate-300' }}"></span>
+                        <span>Lead Report</span>
+                    </a>
+                    <a href="{{ route('admin.leads.follow-ups') }}" class="{{ $subLinkClass(request()->routeIs('admin.leads.follow-ups'), 'text-violet-900 bg-violet-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.leads.follow-ups') ? 'bg-violet-600' : 'bg-slate-300' }}"></span>
+                        <span>Follow-Up Report</span>
+                    </a>
+                    <a href="{{ route('admin.leads.index', ['tab' => 'visits']) }}" class="{{ $subLinkClass(request()->routeIs('admin.leads.index'), 'text-violet-900 bg-violet-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.leads.index') ? 'bg-violet-600' : 'bg-slate-300' }}"></span>
+                        <span>Site Visits &amp; Duplicates</span>
                     </a>
                 </div>
             </details>
