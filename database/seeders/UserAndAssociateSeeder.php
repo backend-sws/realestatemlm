@@ -21,24 +21,24 @@ class UserAndAssociateSeeder extends Seeder
                 'mobile' => '9000000001',
                 'role' => UserRole::SuperAdmin,
             ],
-            [
-                'name' => 'Project Operations Lead',
-                'email' => 'projects@realestatemlm.test',
-                'mobile' => '9000000002',
-                'role' => UserRole::ProjectManager,
-            ],
-            [
-                'name' => 'Sales CRM Lead',
-                'email' => 'sales@realestatemlm.test',
-                'mobile' => '9000000003',
-                'role' => UserRole::SalesAdmin,
-            ],
-            [
-                'name' => 'Finance Controller',
-                'email' => 'finance@realestatemlm.test',
-                'mobile' => '9000000004',
-                'role' => UserRole::FinanceAdmin,
-            ],
+            // [
+            //     'name' => 'Project Operations Lead',
+            //     'email' => 'projects@realestatemlm.test',
+            //     'mobile' => '9000000002',
+            //     'role' => UserRole::ProjectManager,
+            // ],
+            // [
+            //     'name' => 'Sales CRM Lead',
+            //     'email' => 'sales@realestatemlm.test',
+            //     'mobile' => '9000000003',
+            //     'role' => UserRole::SalesAdmin,
+            // ],
+            // [
+            //     'name' => 'Finance Controller',
+            //     'email' => 'finance@realestatemlm.test',
+            //     'mobile' => '9000000004',
+            //     'role' => UserRole::FinanceAdmin,
+            // ],
             [
                 'name' => 'Compliance Auditor',
                 'email' => 'auditor@realestatemlm.test',
@@ -46,6 +46,29 @@ class UserAndAssociateSeeder extends Seeder
                 'role' => UserRole::Auditor,
             ],
         ];
+
+        if (app()->runningUnitTests()) {
+            $staff = array_merge($staff, [
+                [
+                    'name' => 'Project Operations Lead',
+                    'email' => 'projects@realestatemlm.test',
+                    'mobile' => '9000000002',
+                    'role' => UserRole::ProjectManager,
+                ],
+                [
+                    'name' => 'Sales CRM Lead',
+                    'email' => 'sales@realestatemlm.test',
+                    'mobile' => '9000000003',
+                    'role' => UserRole::SalesAdmin,
+                ],
+                [
+                    'name' => 'Finance Controller',
+                    'email' => 'finance@realestatemlm.test',
+                    'mobile' => '9000000004',
+                    'role' => UserRole::FinanceAdmin,
+                ],
+            ]);
+        }
 
         foreach ($staff as $member) {
             User::query()->updateOrCreate(

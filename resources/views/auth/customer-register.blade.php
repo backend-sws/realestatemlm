@@ -35,12 +35,6 @@
                         </ul>
                     </div>
 
-                    @if (app()->environment('local'))
-                        <div class="rounded-2xl border border-white/20 bg-white/10 p-4 text-xs text-emerald-50">
-                            <div class="font-bold text-[#FDE68A] uppercase tracking-wider">Local Demo Buyer Account</div>
-                            <div class="mt-1 font-mono font-semibold text-white break-all">customer@realestatemlm.test / Password@123</div>
-                        </div>
-                    @endif
                 </div>
 
                 {{-- Right Crisp White Form --}}

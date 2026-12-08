@@ -19,20 +19,6 @@
                             Plot buyers, team partners, and operations staff can sign in safely from one portal to track bookings, receipts, and daily updates.
                         </p>
                     </div>
-
-                    @if (app()->environment('local'))
-                        <div class="rounded-2xl border border-white/20 bg-white/10 backdrop-blur-xs p-4 space-y-2 text-xs">
-                            <div class="font-bold text-[#FDE68A] uppercase tracking-wider">Local Demo Accounts (Password@123)</div>
-                            <ul class="space-y-1 text-emerald-50 font-mono text-[11px] break-all">
-                                <li>Super Admin: superadmin@realestatemlm.test</li>
-                                <li>Project Mgr: projects@realestatemlm.test</li>
-                                <li>Sales Admin: sales@realestatemlm.test</li>
-                                <li>Finance: finance@realestatemlm.test</li>
-                                <li>Associate: associate@realestatemlm.test</li>
-                                <li>Customer: customer@realestatemlm.test</li>
-                            </ul>
-                        </div>
-                    @endif
                 </div>
 
                 {{-- Right Crisp White Login Form --}}

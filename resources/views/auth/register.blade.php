@@ -35,12 +35,6 @@
                         </ul>
                     </div>
 
-                    @if (app()->environment('local'))
-                        <div class="rounded-2xl border border-white/20 bg-white/10 p-4 text-xs text-emerald-50">
-                            <div class="font-bold text-[#FDE68A] uppercase tracking-wider">Local Root Sponsor Code</div>
-                            <div class="mt-1 font-mono font-semibold text-white">SPON-ROOT (RE-1001)</div>
-                        </div>
-                    @endif
                 </div>
 
                 {{-- Right Registration Form --}}
@@ -102,7 +96,7 @@
                             autocorrect="off"
                             autocapitalize="characters"
                             spellcheck="false"
-                            hint="Enter an active Associate ID or Referral Code (e.g. SPON-ROOT)"
+                            hint="Enter an active Associate ID or Referral Code"
                             enterkeyhint="next"
                             required
                         />
