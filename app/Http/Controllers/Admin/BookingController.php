@@ -101,7 +101,12 @@ class BookingController extends Controller
 
     public function recordPayment(StorePaymentRequest $request, Booking $booking): RedirectResponse
     {
-        $result = $this->paymentService->recordPayment($request->user(), $booking, $request->validated());
+        $result = $this->paymentService->recordPayment(
+            $request->user(),
+            $booking,
+            $request->validated(),
+            $request->file('payment_slip'),
+        );
 
         return $this->respondWithResult($request, $result, 'admin.bookings.index');
     }
@@ -112,6 +117,7 @@ class BookingController extends Controller
             'registry_status' => ['required', 'string', 'in:PENDING,IN_PROGRESS,VERIFIED'],
             'verify_sale' => ['nullable', 'boolean'],
             'notes' => ['required', 'string', 'min:5', 'max:255'],
+            'registry_document' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
         ]);
 
         $result = $this->bookingService->verifySaleAndRegistry(
@@ -120,6 +126,7 @@ class BookingController extends Controller
             $validated['registry_status'],
             (bool) ($validated['verify_sale'] ?? false),
             $validated['notes'],
+            $request->file('registry_document'),
         );
 
         return $this->respondWithResult($request, $result, 'admin.bookings.index');

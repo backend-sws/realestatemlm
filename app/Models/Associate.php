@@ -19,7 +19,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'sponsor_id',
     'kyc_status',
     'pan_encrypted',
+    'pan_document_path',
     'bank_account_encrypted',
+    'bank_proof_path',
     'ifsc_code',
     'bank_name',
     'bank_verified_at',
@@ -27,7 +29,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'status',
     'activated_at',
 ])]
-#[Hidden(['pan_encrypted', 'bank_account_encrypted'])]
+#[Hidden(['pan_encrypted', 'bank_account_encrypted', 'pan_document_path', 'bank_proof_path'])]
 class Associate extends Model
 {
     /**

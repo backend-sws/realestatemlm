@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Associate;
 use App\Http\Controllers\Controller;
 use App\Models\RankSlab;
 use App\Services\AssociatePortalService;
+use App\Services\AssociateService;
 use App\Services\RewardService;
 use App\Services\SupportAndAnnouncementService;
 use Illuminate\Http\RedirectResponse;
@@ -17,6 +18,7 @@ class DashboardController extends Controller
 {
     public function __construct(
         private readonly AssociatePortalService $portalService,
+        private readonly AssociateService $associateService,
         private readonly RewardService $rewardService,
         private readonly SupportAndAnnouncementService $supportService,
     ) {}
@@ -28,7 +30,7 @@ class DashboardController extends Controller
 
         abort_if($associate === null, 403, 'Associate profile is required.');
 
-        $activeTab = in_array($request->string('tab')->toString(), ['overview', 'network', 'leads', 'income', 'rewards', 'support'], true)
+        $activeTab = in_array($request->string('tab')->toString(), ['overview', 'network', 'leads', 'income', 'rewards', 'kyc', 'support'], true)
             ? $request->string('tab')->toString()
             : 'overview';
 
@@ -82,5 +84,33 @@ class DashboardController extends Controller
         $result = $this->supportService->createTicket($request->user(), $associate, $validated);
 
         return $this->respondWithResult($request, $result, 'associate.dashboard', ['tab' => 'support']);
+    }
+
+    public function submitKyc(Request $request): RedirectResponse
+    {
+        $associate = $request->user()->associate;
+        abort_if($associate === null, 403);
+
+        $validated = $request->validate([
+            'pan_number' => ['nullable', 'string', 'regex:/^[A-Za-z]{5}[0-9]{4}[A-Za-z]{1}$/'],
+            'bank_account_number' => ['nullable', 'string', 'min:6', 'max:24'],
+            'ifsc_code' => ['required', 'string', 'regex:/^[A-Za-z]{4}0[A-Za-z0-9]{6}$/'],
+            'bank_name' => ['required', 'string', 'min:2', 'max:100'],
+            'pan_document' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'bank_proof' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+        ], [
+            'pan_number.regex' => 'Enter a valid 10-character PAN number (e.g. ABCDE1234F).',
+            'ifsc_code.regex' => 'Enter a valid 11-character IFSC code (e.g. SBIN0001234).',
+        ]);
+
+        $result = $this->associateService->submitSelfKycAndBank(
+            $request->user(),
+            $associate,
+            $validated,
+            $request->file('pan_document'),
+            $request->file('bank_proof'),
+        );
+
+        return $this->respondWithResult($request, $result, 'associate.dashboard', ['tab' => 'kyc']);
     }
 }

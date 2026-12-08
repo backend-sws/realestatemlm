@@ -97,17 +97,18 @@
                                 <div class="space-y-2">
                                     @if (!$booking->cancelled_at)
                                         @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::SalesAdmin, \App\Enums\UserRole::FinanceAdmin))
-                                            <form method="POST" action="{{ route('admin.bookings.payments.store', $booking) }}" class="flex flex-wrap gap-1.5 items-center">
+                                            <form method="POST" action="{{ route('admin.bookings.payments.store', $booking) }}" enctype="multipart/form-data" class="flex flex-wrap gap-1.5 items-center">
                                                 @csrf
                                                 <input name="paid_amount" type="number" step="0.01" required placeholder="Amount" class="rounded-lg border border-slate-300 px-2 py-1 text-xs w-24">
                                                 <input type="hidden" name="payment_mode" value="BANK_TRANSFER">
                                                 <input name="bank_reference" type="text" placeholder="Ref" class="rounded-lg border border-slate-300 px-2 py-1 text-xs w-20">
+                                                <input name="payment_slip" type="file" accept=".pdf,.jpg,.jpeg,.png" title="Upload Payment Slip (Optional)" class="rounded-lg border border-slate-200 px-1.5 py-0.5 text-[10px] w-36 bg-white">
                                                 <button type="submit" class="btn-primary btn-sm">+ Pay</button>
                                             </form>
                                         @endif
 
                                         @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::SalesAdmin))
-                                            <form method="POST" action="{{ route('admin.bookings.verify', $booking) }}" class="flex flex-wrap items-center gap-1.5">
+                                            <form method="POST" action="{{ route('admin.bookings.verify', $booking) }}" enctype="multipart/form-data" class="flex flex-wrap items-center gap-1.5">
                                                 @csrf
                                                 @method('PATCH')
                                                 <select name="registry_status" class="rounded-lg border border-slate-300 px-2 py-1 text-xs bg-white">
@@ -118,6 +119,7 @@
                                                 <label class="text-[11px] flex items-center gap-1">
                                                     <input type="checkbox" name="verify_sale" value="1" @checked($booking->sale_verified_at !== null) class="accent-emerald-800"> Sale OK
                                                 </label>
+                                                <input name="registry_document" type="file" accept=".pdf,.jpg,.jpeg,.png" title="Upload Registry Paper (Optional)" class="rounded-lg border border-slate-200 px-1.5 py-0.5 text-[10px] w-36 bg-white">
                                                 <input type="hidden" name="notes" value="Verified by Sales Admin">
                                                 <button type="submit" class="btn-secondary btn-sm">Verify</button>
                                             </form>
@@ -129,6 +131,21 @@
                                                 <button type="button" command="show-modal" commandfor="cancel-booking-{{ $booking->id }}" class="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-800 hover:bg-rose-100 cursor-pointer">
                                                     Cancel / Refund
                                                 </button>
+                                            </div>
+                                        @endif
+
+                                        @if ($booking->registry_document_path || $booking->payments->whereNotNull('payment_slip_path')->isNotEmpty())
+                                            <div class="flex flex-wrap gap-1.5 pt-1 text-[11px]">
+                                                @if ($booking->registry_document_path)
+                                                    <a href="{{ route('documents.registry', $booking) }}" class="font-semibold text-emerald-800 hover:underline">
+                                                        Registry PDF ↓
+                                                    </a>
+                                                @endif
+                                                @foreach ($booking->payments->whereNotNull('payment_slip_path') as $pWithSlip)
+                                                    <a href="{{ route('documents.payment-slip', $pWithSlip) }}" class="font-semibold text-sky-800 hover:underline">
+                                                        Slip #{{ $pWithSlip->installment_no }} ↓
+                                                    </a>
+                                                @endforeach
                                             </div>
                                         @endif
                                     @else

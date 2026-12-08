@@ -90,6 +90,36 @@
             </div>
         </section>
 
+        {{-- Project Brochures & RERA Documents --}}
+        @php
+            $projectDocs = is_array($project->documents) ? $project->documents : [];
+        @endphp
+        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs flex flex-wrap items-center justify-between gap-4">
+            <div class="space-y-1">
+                <div class="text-xs font-bold text-slate-900">Project Brochure &amp; RERA Documents ({{ count($projectDocs) }})</div>
+                @if (! empty($projectDocs))
+                    <div class="flex flex-wrap gap-2 pt-1">
+                        @foreach ($projectDocs as $idx => $doc)
+                            <a href="{{ route('documents.project', ['project' => $project, 'index' => $idx]) }}" class="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-900 hover:bg-sky-100 transition">
+                                {{ $doc['title'] ?? 'Document' }} ↓
+                            </a>
+                        @endforeach
+                    </div>
+                @else
+                    <p class="text-xs text-slate-500">No project brochure or RERA PDF uploaded yet.</p>
+                @endif
+            </div>
+
+            @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::ProjectManager))
+                <form method="POST" action="{{ route('admin.projects.documents.store', $project) }}" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2">
+                    @csrf
+                    <input name="title" type="text" required placeholder="e.g. Township Brochure PDF" class="form-control text-xs w-44">
+                    <input name="document" type="file" required accept=".pdf,.jpg,.jpeg,.png" class="form-control text-xs w-52">
+                    <button type="submit" class="btn-secondary btn-sm">Upload Doc</button>
+                </form>
+            @endif
+        </section>
+
         {{-- TAB 1: INTERACTIVE VISUAL SITE MAP --}}
         @if ($activeTab === 'map')
             <section id="visual-site-map" class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">

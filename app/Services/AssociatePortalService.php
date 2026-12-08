@@ -28,6 +28,7 @@ class AssociatePortalService extends BaseService
         private readonly RankQualificationService $rankService,
         private readonly RewardService $rewardService,
         private readonly LeadService $leadService,
+        private readonly AssociateService $associateService,
     ) {}
 
     /**
@@ -124,6 +125,8 @@ class AssociatePortalService extends BaseService
 
         return [
             'associate' => $associate,
+            'pan_masked' => $this->associateService->maskSensitive($associate->pan_encrypted, 4),
+            'bank_masked' => $this->associateService->maskSensitive($associate->bank_account_encrypted, 4),
             'settings' => $settings,
             'selfBusiness' => $totals['self_business'],
             'groupBusiness' => $totals['group_business'],

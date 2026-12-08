@@ -17,6 +17,8 @@ use App\Models\User;
 use App\Support\ServiceResult;
 use App\Traits\HasStatusTransitions;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class BookingService extends BaseService
@@ -153,18 +155,30 @@ class BookingService extends BaseService
     /**
      * Mark sale & registry verification (Sales Admin / Super Admin).
      */
-    public function verifySaleAndRegistry(User $actor, Booking $booking, string $registryStatus, bool $verifySale, string $notes): ServiceResult
-    {
+    public function verifySaleAndRegistry(
+        User $actor,
+        Booking $booking,
+        string $registryStatus,
+        bool $verifySale,
+        string $notes,
+        ?UploadedFile $registryDocument = null,
+    ): ServiceResult {
         if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::SalesAdmin)) {
             throw new UnauthorizedActionException('Only Super Admin or Sales Admin can verify sales and registry.');
         }
 
-        return $this->runInTransaction(function () use ($actor, $booking, $registryStatus, $verifySale, $notes): ServiceResult {
+        return $this->runInTransaction(function () use ($actor, $booking, $registryStatus, $verifySale, $notes, $registryDocument): ServiceResult {
             $locked = Booking::query()->with('plot')->lockForUpdate()->findOrFail($booking->id);
             $before = $locked->only(['registry_status', 'sale_verified_at', 'status']);
 
+            $registryDocPath = $locked->registry_document_path;
+            if ($registryDocument !== null) {
+                $registryDocPath = Storage::disk('local')->putFile("registry-docs/{$locked->id}", $registryDocument);
+            }
+
             $updates = [
                 'registry_status' => $registryStatus,
+                'registry_document_path' => $registryDocPath,
                 'registry_verified_at' => $registryStatus === 'VERIFIED' ? ($locked->registry_verified_at ?? now()) : null,
                 'registry_verified_by' => $registryStatus === 'VERIFIED' ? $actor->id : null,
             ];

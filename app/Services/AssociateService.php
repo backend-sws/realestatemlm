@@ -15,6 +15,8 @@ use App\Support\ServiceResult;
 use App\Traits\NormalizesContact;
 use App\Traits\PreventsCircularHierarchy;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class AssociateService extends BaseService
@@ -268,7 +270,83 @@ class AssociateService extends BaseService
         });
     }
 
-    private function maskSensitive(?string $value, int $visibleTail = 4): string
+    /**
+     * Allow an Associate to submit or update their own PAN, Bank & proof documents for Finance verification.
+     * Resets kyc_status to Pending so payouts require explicit Admin/Finance verification.
+     *
+     * @param  array{pan_number?: ?string, bank_account_number?: ?string, ifsc_code: string, bank_name: string}  $data
+     */
+    public function submitSelfKycAndBank(
+        User $actor,
+        Associate $associate,
+        array $data,
+        ?UploadedFile $panFile = null,
+        ?UploadedFile $bankFile = null,
+    ): ServiceResult {
+        if ($actor->id !== $associate->user_id) {
+            throw new UnauthorizedActionException('You can only submit KYC documents for your own Associate account.');
+        }
+
+        return $this->runInTransaction(function () use ($associate, $data, $panFile, $bankFile): ServiceResult {
+            $locked = Associate::query()->lockForUpdate()->findOrFail($associate->id);
+            $before = [
+                'kyc_status' => $locked->kyc_status->value,
+                'ifsc_code' => $locked->ifsc_code,
+                'has_pan_doc' => ! empty($locked->pan_document_path),
+                'has_bank_doc' => ! empty($locked->bank_proof_path),
+            ];
+
+            $panDocPath = $locked->pan_document_path;
+            if ($panFile !== null) {
+                $panDocPath = Storage::disk('local')->putFile("kyc-docs/{$locked->id}", $panFile);
+            }
+
+            $bankProofPath = $locked->bank_proof_path;
+            if ($bankFile !== null) {
+                $bankProofPath = Storage::disk('local')->putFile("kyc-docs/{$locked->id}", $bankFile);
+            }
+
+            $panInput = trim((string) ($data['pan_number'] ?? ''));
+            $bankInput = trim((string) ($data['bank_account_number'] ?? ''));
+
+            if ($panInput === '' && empty($locked->pan_encrypted)) {
+                throw new BusinessRuleException('PAN Number is required for initial KYC submission.', 'PAN_REQUIRED');
+            }
+
+            if ($bankInput === '' && empty($locked->bank_account_encrypted)) {
+                throw new BusinessRuleException('Bank Account Number is required for initial KYC submission.', 'BANK_ACCOUNT_REQUIRED');
+            }
+
+            $locked->update([
+                'pan_encrypted' => $panInput !== '' ? strtoupper($panInput) : $locked->pan_encrypted,
+                'bank_account_encrypted' => $bankInput !== '' ? $bankInput : $locked->bank_account_encrypted,
+                'ifsc_code' => strtoupper(trim($data['ifsc_code'])),
+                'bank_name' => trim($data['bank_name']),
+                'pan_document_path' => $panDocPath,
+                'bank_proof_path' => $bankProofPath,
+                'kyc_status' => KycStatus::Pending,
+                'bank_verified_at' => null,
+            ]);
+
+            $this->recordAudit(
+                action: 'ASSOCIATE_KYC_SELF_SUBMITTED',
+                entityType: Associate::class,
+                entityId: $locked->id,
+                before: $before,
+                after: [
+                    'kyc_status' => KycStatus::Pending->value,
+                    'ifsc_code' => $locked->ifsc_code,
+                    'has_pan_doc' => ! empty($panDocPath),
+                    'has_bank_doc' => ! empty($bankProofPath),
+                ],
+                reason: "Associate {$locked->associate_code} submitted self-KYC details and proofs for review",
+            );
+
+            return $this->ok('Your KYC details & documents have been submitted for Finance verification.', $locked->fresh());
+        });
+    }
+
+    public function maskSensitive(?string $value, int $visibleTail = 4): string
     {
         if ($value === null || $value === '') {
             return 'Not Provided';

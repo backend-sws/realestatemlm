@@ -22,6 +22,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'token_amount',
     'payment_terms',
     'registry_status',
+    'registry_document_path',
     'registry_verified_at',
     'registry_verified_by',
     'status',

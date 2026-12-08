@@ -25,6 +25,7 @@ class StorePaymentRequest extends BaseFormRequest
             'payment_mode' => ['required', 'string', 'in:BANK_TRANSFER,UPI,CHEQUE,CASH'],
             'bank_reference' => ['nullable', 'string', 'max:100'],
             'paid_at' => ['nullable', 'date'],
+            'payment_slip' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
         ];
     }
 }

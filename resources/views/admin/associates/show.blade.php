@@ -26,6 +26,24 @@
                     <div class="flex justify-between"><dt class="text-slate-500">IFSC / Bank</dt><dd class="font-medium">{{ $associate->ifsc_code ?? '—' }} {{ $associate->bank_name ? '(' . $associate->bank_name . ')' : '' }}</dd></div>
                 </dl>
 
+                @if ($can_edit_kyc && ($associate->pan_document_path || $associate->bank_proof_path))
+                    <div class="pt-3 border-t border-slate-100 space-y-2">
+                        <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Uploaded KYC Documents</div>
+                        <div class="flex flex-wrap gap-2">
+                            @if ($associate->pan_document_path)
+                                <a href="{{ route('documents.kyc', ['associate' => $associate, 'type' => 'pan']) }}" class="btn-secondary btn-sm">
+                                    View PAN Document
+                                </a>
+                            @endif
+                            @if ($associate->bank_proof_path)
+                                <a href="{{ route('documents.kyc', ['associate' => $associate, 'type' => 'bank']) }}" class="btn-secondary btn-sm">
+                                    View Bank / Cheque Proof
+                                </a>
+                            @endif
+                        </div>
+                    </div>
+                @endif
+
                 <div class="pt-3">
                     <a href="{{ route('admin.associates.index') }}" class="text-xs font-semibold text-emerald-900 hover:underline">← Back to Associates</a>
                 </div>

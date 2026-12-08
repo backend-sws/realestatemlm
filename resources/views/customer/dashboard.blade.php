@@ -101,9 +101,16 @@
                                 </p>
                             </div>
 
-                            <a href="{{ route('customer.bookings.invoice', $booking) }}" class="btn-primary btn-sm">
-                                View / Print Invoice
-                            </a>
+                            <div class="flex flex-wrap items-center gap-2">
+                                @if ($booking->registry_document_path)
+                                    <a href="{{ route('documents.registry', $booking) }}" class="btn-secondary btn-sm">
+                                        Registry Paper ↓
+                                    </a>
+                                @endif
+                                <a href="{{ route('customer.bookings.invoice', $booking) }}" class="btn-primary btn-sm">
+                                    View / Print Invoice
+                                </a>
+                            </div>
                         </div>
 
                         <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5 text-xs">
@@ -140,6 +147,7 @@
                                             <th class="px-3 py-2">Payment Date</th>
                                             <th class="px-3 py-2">Mode</th>
                                             <th class="px-3 py-2">Reference / UTR</th>
+                                            <th class="px-3 py-2">Slip</th>
                                             <th class="px-3 py-2 text-right">Amount Paid</th>
                                         </tr>
                                     </thead>
@@ -151,11 +159,18 @@
                                                 <td class="px-3 py-2 text-slate-600">{{ $payment->paid_at?->format('d M Y') ?? '-' }}</td>
                                                 <td class="px-3 py-2">{{ $payment->payment_mode }}</td>
                                                 <td class="px-3 py-2 font-mono text-slate-600">{{ $payment->bank_reference ?: '-' }}</td>
+                                                <td class="px-3 py-2">
+                                                    @if ($payment->payment_slip_path)
+                                                        <a href="{{ route('documents.payment-slip', $payment) }}" class="font-semibold text-emerald-800 hover:underline">Download ↓</a>
+                                                    @else
+                                                        <span class="text-slate-400">—</span>
+                                                    @endif
+                                                </td>
                                                 <td class="px-3 py-2 text-right font-bold text-slate-900">₹{{ number_format((float) $payment->paid_amount, 2) }}</td>
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="6" class="px-3 py-3 text-center text-slate-500">No payments recorded yet.</td>
+                                                <td colspan="7" class="px-3 py-3 text-center text-slate-500">No payments recorded yet.</td>
                                             </tr>
                                         @endforelse
                                     </tbody>
@@ -256,6 +271,16 @@
                                         </span>
                                     </div>
                                 </div>
+
+                                @if (is_array($plot->project?->documents) && count($plot->project->documents) > 0)
+                                    <div class="flex flex-wrap gap-1.5 pt-1">
+                                        @foreach ($plot->project->documents as $docIdx => $pDoc)
+                                            <a href="{{ route('documents.project', ['project' => $plot->project, 'index' => $docIdx]) }}" class="rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1 text-[11px] font-semibold text-sky-900 hover:bg-sky-100">
+                                                {{ $pDoc['title'] ?? 'Brochure' }} ↓
+                                            </a>
+                                        @endforeach
+                                    </div>
+                                @endif
                             </div>
 
                             <form method="POST" action="{{ route('customer.plots.inquire', $plot) }}" class="space-y-2 pt-2 border-t border-slate-100">

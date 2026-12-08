@@ -12,6 +12,8 @@ use App\Models\Booking;
 use App\Models\SalePayment;
 use App\Models\User;
 use App\Support\ServiceResult;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class PaymentService extends BaseService
@@ -25,13 +27,13 @@ class PaymentService extends BaseService
      *
      * @param  array<string, mixed>  $data
      */
-    public function recordPayment(User $actor, Booking $booking, array $data): ServiceResult
+    public function recordPayment(User $actor, Booking $booking, array $data, ?UploadedFile $paymentSlip = null): ServiceResult
     {
         if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::SalesAdmin, UserRole::FinanceAdmin)) {
             throw new UnauthorizedActionException('Only authorized staff can record customer payments.');
         }
 
-        return $this->runInTransaction(function () use ($actor, $booking, $data): ServiceResult {
+        return $this->runInTransaction(function () use ($actor, $booking, $data, $paymentSlip): ServiceResult {
             $locked = Booking::query()->with('plot')->lockForUpdate()->findOrFail($booking->id);
 
             if ($locked->cancelled_at !== null) {
@@ -40,6 +42,10 @@ class PaymentService extends BaseService
 
             $nextInstallment = ((int) $locked->payments()->max('installment_no')) + 1;
             $paidAmount = (float) $data['paid_amount'];
+
+            $slipPath = $paymentSlip !== null
+                ? Storage::disk('local')->putFile("payment-slips/{$locked->id}", $paymentSlip)
+                : null;
 
             $payment = SalePayment::query()->create([
                 'booking_id' => $locked->id,
@@ -50,6 +56,7 @@ class PaymentService extends BaseService
                 'payment_mode' => $data['payment_mode'],
                 'bank_reference' => $data['bank_reference'] ?? null,
                 'receipt_number' => 'RCPT-'.strtoupper(Str::random(8)),
+                'payment_slip_path' => $slipPath,
                 'paid_at' => $data['paid_at'] ?? now(),
                 'verified_by' => $actor->id,
             ]);

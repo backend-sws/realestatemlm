@@ -19,6 +19,7 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Associate\DashboardController as AssociateDashboardController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Customer\DashboardController as CustomerDashboardController;
+use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\LandingController;
 use Illuminate\Support\Facades\Route;
 
@@ -38,6 +39,11 @@ Route::middleware('guest')->group(function (): void {
 
     Route::get('/customer/register', [AuthController::class, 'showCustomerRegister'])->name('customer.register');
     Route::post('/customer/register', [AuthController::class, 'registerCustomer'])->name('customer.register.submit');
+
+    Route::get('/forgot-password', [AuthController::class, 'showForgotPassword'])->name('password.request');
+    Route::post('/forgot-password', [AuthController::class, 'sendResetLink'])->name('password.email');
+    Route::get('/reset-password/{token}', [AuthController::class, 'showResetPassword'])->name('password.reset');
+    Route::post('/reset-password', [AuthController::class, 'resetPassword'])->name('password.update');
 });
 
 Route::post('/logout', [AuthController::class, 'logout'])
@@ -101,6 +107,7 @@ Route::prefix('admin')
         Route::middleware('role:super_admin,project_manager')->group(function (): void {
             Route::post('/projects', [ProjectController::class, 'store'])->name('projects.store');
             Route::put('/projects/{project}', [ProjectController::class, 'update'])->name('projects.update');
+            Route::post('/projects/{project}/documents', [ProjectController::class, 'uploadDocument'])->name('projects.documents.store');
             Route::patch('/projects/{project}/toggle-featured', [ProjectController::class, 'toggleFeatured'])->name('projects.toggle-featured');
             Route::post('/projects/{project}/parcels', [ProjectController::class, 'storeParcel'])->name('projects.parcels.store');
             Route::post('/parcels/{parcel}/subdivide', [ProjectController::class, 'subdivideParcel'])->name('parcels.subdivide');
@@ -238,7 +245,16 @@ Route::prefix('associate')
         Route::post('/leads', [AssociateDashboardController::class, 'storeLead'])->name('leads.store');
         Route::post('/rewards/{slab}/claim', [AssociateDashboardController::class, 'claimReward'])->name('rewards.claim');
         Route::post('/tickets', [AssociateDashboardController::class, 'storeTicket'])->name('tickets.store');
+        Route::post('/kyc', [AssociateDashboardController::class, 'submitKyc'])->name('kyc.submit');
     });
+
+Route::middleware('auth')->group(function (): void {
+    Route::get('/associates/{associate}/kyc-documents/{type}', [DocumentController::class, 'kycDocument'])->name('documents.kyc');
+    Route::get('/payments/{payment}/slip', [DocumentController::class, 'paymentSlip'])->name('documents.payment-slip');
+    Route::get('/bookings/{booking}/registry-document', [DocumentController::class, 'registryDocument'])->name('documents.registry');
+});
+
+Route::get('/projects/{project}/documents/{index}', [DocumentController::class, 'projectDocument'])->name('documents.project');
 
 Route::prefix('customer')
     ->name('customer.')

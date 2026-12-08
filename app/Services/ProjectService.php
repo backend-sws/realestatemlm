@@ -10,6 +10,8 @@ use App\Exceptions\UnauthorizedActionException;
 use App\Models\Project;
 use App\Models\User;
 use App\Support\ServiceResult;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 
 class ProjectService extends BaseService
 {
@@ -117,6 +119,45 @@ class ProjectService extends BaseService
             );
 
             return $this->ok("Project {$locked->project_code} updated.", $locked);
+        });
+    }
+
+    /**
+     * Upload a brochure, layout PDF, or RERA document to a project's document list.
+     */
+    public function addDocument(User $actor, Project $project, string $title, UploadedFile $file): ServiceResult
+    {
+        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::ProjectManager)) {
+            throw new UnauthorizedActionException('Only Super Admin or Project Manager can upload project documents.');
+        }
+
+        return $this->runInTransaction(function () use ($actor, $project, $title, $file): ServiceResult {
+            $locked = Project::query()->lockForUpdate()->findOrFail($project->id);
+            $path = Storage::disk('local')->putFile("project-docs/{$locked->id}", $file);
+
+            $docs = is_array($locked->documents) ? $locked->documents : [];
+            $docs[] = [
+                'title' => trim($title),
+                'path' => $path,
+                'original_name' => $file->getClientOriginalName(),
+                'uploaded_by' => $actor->name,
+                'uploaded_at' => now()->toDateTimeString(),
+            ];
+
+            $locked->update(['documents' => $docs]);
+
+            $this->recordAudit(
+                action: 'PROJECT_DOCUMENT_UPLOADED',
+                entityType: Project::class,
+                entityId: $locked->id,
+                after: [
+                    'title' => trim($title),
+                    'original_name' => $file->getClientOriginalName(),
+                ],
+                reason: "Uploaded by {$actor->name}",
+            );
+
+            return $this->ok("Document '{$title}' uploaded to {$locked->project_code}.", $locked->fresh(), 201);
         });
     }
 }

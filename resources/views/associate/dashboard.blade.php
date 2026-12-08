@@ -41,6 +41,7 @@
                         'leads' => 'Customers & Leads (' . ($myLeads->count() + $referredCustomers->count()) . ')',
                         'income' => 'Commission & Payouts',
                         'rewards' => 'Rewards (' . $rewardCatalog->count() . ')',
+                        'kyc' => 'KYC & Bank Profile',
                         'support' => 'Announcements & Support',
                     ];
                 @endphp
@@ -501,7 +502,124 @@
             </section>
         @endif
 
-        {{-- TAB 6: ANNOUNCEMENTS & SUPPORT TICKETS --}}
+        {{-- TAB 6: ASSOCIATE SELF-KYC & DOCUMENT UPLOAD --}}
+        @if ($activeTab === 'kyc')
+            <div class="grid gap-6 lg:grid-cols-12 items-start">
+                <section class="lg:col-span-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <h2 class="text-base font-bold text-slate-900">Current KYC Summary</h2>
+                        <span class="rounded-full px-2.5 py-0.5 text-[11px] font-bold {{ $associate->kyc_status === \App\Enums\KycStatus::Verified ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900' }}">
+                            {{ $associate->kyc_status->label() }}
+                        </span>
+                    </div>
+
+                    <dl class="space-y-2.5 text-xs">
+                        <div class="flex justify-between gap-2">
+                            <dt class="text-slate-500">PAN Number</dt>
+                            <dd class="font-mono font-bold text-slate-900">{{ $pan_masked }}</dd>
+                        </div>
+                        <div class="flex justify-between gap-2">
+                            <dt class="text-slate-500">Bank Account</dt>
+                            <dd class="font-mono font-bold text-slate-900">{{ $bank_masked }}</dd>
+                        </div>
+                        <div class="flex justify-between gap-2">
+                            <dt class="text-slate-500">IFSC Code</dt>
+                            <dd class="font-mono font-semibold text-slate-800">{{ $associate->ifsc_code ?: 'Not Provided' }}</dd>
+                        </div>
+                        <div class="flex justify-between gap-2">
+                            <dt class="text-slate-500">Bank Name</dt>
+                            <dd class="font-semibold text-slate-800">{{ $associate->bank_name ?: 'Not Provided' }}</dd>
+                        </div>
+                    </dl>
+
+                    <div class="pt-3 border-t border-slate-100 space-y-2 text-xs">
+                        <div class="font-bold text-slate-700">Uploaded Documents</div>
+                        <div class="flex flex-wrap gap-2">
+                            @if ($associate->pan_document_path)
+                                <a href="{{ route('documents.kyc', ['associate' => $associate, 'type' => 'pan']) }}" class="btn-secondary btn-sm">
+                                    Download PAN Card
+                                </a>
+                            @else
+                                <span class="text-slate-500">PAN proof not uploaded</span>
+                            @endif
+
+                            @if ($associate->bank_proof_path)
+                                <a href="{{ route('documents.kyc', ['associate' => $associate, 'type' => 'bank']) }}" class="btn-secondary btn-sm">
+                                    Download Bank Proof
+                                </a>
+                            @endif
+                        </div>
+                    </div>
+                </section>
+
+                <section class="lg:col-span-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900">Submit / Update KYC &amp; Bank Details</h2>
+                        <p class="text-xs text-slate-600 mt-0.5">Submitting updated details sets KYC status to <strong>Pending Verification</strong> until Finance reviews your uploaded documents.</p>
+                    </div>
+
+                    <form method="POST" action="{{ route('associate.kyc.submit') }}" enctype="multipart/form-data" class="grid gap-4 sm:grid-cols-2">
+                        @csrf
+
+                        <div>
+                            <label for="self-pan" class="block text-xs font-semibold text-slate-700 mb-1">PAN Number (e.g. ABCDE1234F)</label>
+                            <input id="self-pan" name="pan_number" type="text" placeholder="Leave blank to keep existing PAN" class="form-control uppercase">
+                            @error('pan_number')
+                                <span class="text-xs text-rose-700">{{ $message }}</span>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="self-acc" class="block text-xs font-semibold text-slate-700 mb-1">Bank Account Number</label>
+                            <input id="self-acc" name="bank_account_number" type="text" inputmode="numeric" placeholder="Leave blank to keep existing A/C" class="form-control">
+                            @error('bank_account_number')
+                                <span class="text-xs text-rose-700">{{ $message }}</span>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="self-ifsc" class="block text-xs font-semibold text-slate-700 mb-1">IFSC Code *</label>
+                            <input id="self-ifsc" name="ifsc_code" type="text" required value="{{ old('ifsc_code', $associate->ifsc_code) }}" placeholder="SBIN0001234" class="form-control uppercase">
+                            @error('ifsc_code')
+                                <span class="text-xs text-rose-700">{{ $message }}</span>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="self-bank" class="block text-xs font-semibold text-slate-700 mb-1">Bank Name *</label>
+                            <input id="self-bank" name="bank_name" type="text" required value="{{ old('bank_name', $associate->bank_name) }}" placeholder="State Bank of India" class="form-control">
+                            @error('bank_name')
+                                <span class="text-xs text-rose-700">{{ $message }}</span>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="self-pan-doc" class="block text-xs font-semibold text-slate-700 mb-1">PAN Card Copy (PDF / JPG / PNG, max 5MB)</label>
+                            <input id="self-pan-doc" name="pan_document" type="file" accept=".pdf,.jpg,.jpeg,.png" class="form-control text-xs">
+                            @error('pan_document')
+                                <span class="text-xs text-rose-700">{{ $message }}</span>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="self-bank-doc" class="block text-xs font-semibold text-slate-700 mb-1">Cancelled Cheque / Passbook Proof (PDF / JPG / PNG, max 5MB)</label>
+                            <input id="self-bank-doc" name="bank_proof" type="file" accept=".pdf,.jpg,.jpeg,.png" class="form-control text-xs">
+                            @error('bank_proof')
+                                <span class="text-xs text-rose-700">{{ $message }}</span>
+                            @enderror
+                        </div>
+
+                        <div class="sm:col-span-2 pt-2">
+                            <button type="submit" class="btn-primary">
+                                Submit KYC &amp; Documents for Approval
+                            </button>
+                        </div>
+                    </form>
+                </section>
+            </div>
+        @endif
+
+        {{-- TAB 7: ANNOUNCEMENTS & SUPPORT TICKETS --}}
         @if ($activeTab === 'support')
             <div class="grid gap-6 lg:grid-cols-12 items-start">
                 <section class="lg:col-span-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-3">

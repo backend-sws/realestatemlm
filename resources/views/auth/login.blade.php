@@ -107,6 +107,10 @@
                             >
                             <label for="remember" class="text-sm text-stone-700">Keep me signed in</label>
                         </div>
+
+                        <a href="{{ route('password.request') }}" class="text-sm font-semibold text-emerald-900 hover:underline">
+                            Forgot Password?
+                        </a>
                     </div>
 
                     <button

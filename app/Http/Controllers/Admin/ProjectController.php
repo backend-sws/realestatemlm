@@ -285,4 +285,21 @@ class ProjectController extends Controller
 
         return $this->respondWithResult($request, $result, 'admin.projects.show', ['project' => $plot->project_id]);
     }
+
+    public function uploadDocument(Request $request, Project $project): RedirectResponse
+    {
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'min:2', 'max:120'],
+            'document' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
+        ]);
+
+        $result = $this->projectService->addDocument(
+            $request->user(),
+            $project,
+            $validated['title'],
+            $request->file('document'),
+        );
+
+        return $this->respondWithResult($request, $result, 'admin.projects.show', ['project' => $project->id, 'tab' => 'map']);
+    }
 }

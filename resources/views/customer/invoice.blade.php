@@ -16,9 +16,16 @@
             <a href="{{ route('customer.dashboard', ['tab' => 'bookings']) }}" class="btn-secondary btn-sm">
                 ← Back to My Bookings
             </a>
-            <button type="button" data-print-statement class="btn-primary btn-sm">
-                Print / Save PDF Invoice
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+                @if ($booking->registry_document_path)
+                    <a href="{{ route('documents.registry', $booking) }}" class="btn-secondary btn-sm">
+                        Download Registry Paper ↓
+                    </a>
+                @endif
+                <button type="button" data-print-statement class="btn-primary btn-sm">
+                    Print / Save PDF Invoice
+                </button>
+            </div>
         </div>
 
         <section class="rounded-2xl border border-slate-300 bg-white p-6 sm:p-10 shadow-sm space-y-6">

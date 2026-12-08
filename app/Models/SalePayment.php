@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'payment_mode',
     'bank_reference',
     'receipt_number',
+    'payment_slip_path',
     'paid_at',
     'verified_by',
 ])]
