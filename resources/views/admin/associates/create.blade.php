@@ -1,0 +1,208 @@
+@extends('layouts.admin')
+
+@section('title', 'Add Associate — Associate Management')
+@section('page-title', 'Associate Management — Add Associate')
+
+@section('content')
+    <div class="space-y-5 w-full">
+        @include('admin.associates._nav')
+
+        @php
+            $sponsorMap = $sponsors->mapWithKeys(fn ($sp) => [
+                strtoupper($sp->associate_code) => $sp->user?->name ?? $sp->associate_code,
+                strtoupper((string) $sp->referral_code) => $sp->user?->name ?? $sp->associate_code,
+            ]);
+        @endphp
+
+        <section class="rounded-2xl border border-emerald-200 bg-white shadow-xs overflow-hidden">
+            <div class="admin-card-header px-5 py-3.5 flex items-center justify-between gap-3">
+                <div>
+                    <h2 class="font-display text-sm font-bold tracking-wide uppercase">Add Associate</h2>
+                    <p class="text-[11px] mt-0.5">Onboard a new associate under a sponsor with complete personal, KYC &amp; nominee details</p>
+                </div>
+                <a href="{{ route('admin.associates.index') }}" class="rounded-lg px-3 py-1.5 text-xs font-semibold transition">
+                    Associate Report →
+                </a>
+            </div>
+
+            <form method="POST" action="{{ route('admin.associates.store') }}" class="p-6 space-y-5">
+                @csrf
+
+                <div class="grid gap-4 md:grid-cols-2">
+                    <div>
+                        <label for="add-assoc-sponsor" class="block text-xs font-semibold text-slate-700 mb-1.5">Sponsor Id <span class="text-rose-600">*</span></label>
+                        <input
+                            id="add-assoc-sponsor"
+                            type="text"
+                            name="sponsor_code"
+                            list="assoc-sponsor-datalist"
+                            value="{{ old('sponsor_code') }}"
+                            required
+                            placeholder="SPON-ROOT or RE-1001"
+                            class="form-control"
+                        >
+                        <datalist id="assoc-sponsor-datalist">
+                            @foreach ($sponsors as $sp)
+                                <option value="{{ $sp->associate_code }}">{{ $sp->associate_code }} — {{ $sp->user?->name }}</option>
+                                @if ($sp->referral_code)
+                                    <option value="{{ $sp->referral_code }}">{{ $sp->referral_code }} — {{ $sp->user?->name }}</option>
+                                @endif
+                            @endforeach
+                        </datalist>
+                        @error('sponsor_code')
+                            <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="add-assoc-sponsor-name" class="block text-xs font-semibold text-slate-700 mb-1.5">Sponsor Name</label>
+                        <input id="add-assoc-sponsor-name" type="text" readonly class="form-control bg-slate-100 text-slate-600" placeholder="Auto-filled from Sponsor Id">
+                    </div>
+
+                    <div>
+                        <label for="add-assoc-level" class="block text-xs font-semibold text-slate-700 mb-1.5">Select Level</label>
+                        <select id="add-assoc-level" name="rank_slab_id" class="form-control">
+                            <option value="">Select Level</option>
+                            @foreach ($rankSlabs as $slab)
+                                <option value="{{ $slab->id }}" @selected((int) old('rank_slab_id') === $slab->id)>
+                                    {{ $slab->name }} ({{ number_format((float) $slab->commission_rate, 1) }}%)
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="add-assoc-name" class="block text-xs font-semibold text-slate-700 mb-1.5">Name <span class="text-rose-600">*</span></label>
+                        <input id="add-assoc-name" type="text" name="name" value="{{ old('name') }}" required class="form-control">
+                        @error('name')
+                            <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="add-assoc-mobile" class="block text-xs font-semibold text-slate-700 mb-1.5">Mobile <span class="text-rose-600">*</span></label>
+                        <input id="add-assoc-mobile" type="text" name="mobile" value="{{ old('mobile') }}" inputmode="numeric" required class="form-control">
+                        @error('mobile')
+                            <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="add-assoc-father" class="block text-xs font-semibold text-slate-700 mb-1.5">Father / Husband Name</label>
+                        <input id="add-assoc-father" type="text" name="father_husband_name" value="{{ old('father_husband_name') }}" class="form-control">
+                    </div>
+
+                    <div>
+                        <label for="add-assoc-email" class="block text-xs font-semibold text-slate-700 mb-1.5">Email <span class="text-rose-600">*</span></label>
+                        <input id="add-assoc-email" type="email" name="email" value="{{ old('email') }}" required class="form-control">
+                        @error('email')
+                            <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="add-assoc-gender" class="block text-xs font-semibold text-slate-700 mb-1.5">Gender</label>
+                        <select id="add-assoc-gender" name="gender" class="form-control">
+                            <option value="">Select Gender</option>
+                            @foreach (['Male', 'Female', 'Other'] as $g)
+                                <option value="{{ $g }}" @selected(old('gender') === $g)>{{ $g }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="md:col-span-2">
+                        <label for="add-assoc-address" class="block text-xs font-semibold text-slate-700 mb-1.5">Address</label>
+                        <textarea id="add-assoc-address" name="address" rows="2" class="form-control">{{ old('address') }}</textarea>
+                    </div>
+
+                    <div>
+                        <label for="add-assoc-country" class="block text-xs font-semibold text-slate-700 mb-1.5">Select Country</label>
+                        <select id="add-assoc-country" name="country" class="form-control">
+                            <option value="India" @selected(old('country', 'India') === 'India')>India</option>
+                            <option value="Other" @selected(old('country') === 'Other')>Other</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="add-assoc-state" class="block text-xs font-semibold text-slate-700 mb-1.5">Select State</label>
+                        <input id="add-assoc-state" type="text" name="state" value="{{ old('state') }}" placeholder="e.g. Uttar Pradesh, Bihar, Rajasthan" class="form-control">
+                    </div>
+
+                    <div>
+                        <label for="add-assoc-city" class="block text-xs font-semibold text-slate-700 mb-1.5">City</label>
+                        <input id="add-assoc-city" type="text" name="city" value="{{ old('city') }}" class="form-control">
+                    </div>
+
+                    <div>
+                        <label for="add-assoc-landmark" class="block text-xs font-semibold text-slate-700 mb-1.5">Landmark</label>
+                        <input id="add-assoc-landmark" type="text" name="landmark" value="{{ old('landmark') }}" class="form-control">
+                    </div>
+
+                    <div>
+                        <label for="add-assoc-pan" class="block text-xs font-semibold text-slate-700 mb-1.5">PAN No</label>
+                        <input id="add-assoc-pan" type="text" name="pan_number" value="{{ old('pan_number') }}" placeholder="XXXXX9999X" class="form-control uppercase">
+                    </div>
+
+                    <div>
+                        <label for="add-assoc-aadhar" class="block text-xs font-semibold text-slate-700 mb-1.5">Aadhar No</label>
+                        <input id="add-assoc-aadhar" type="text" name="aadhar_number" value="{{ old('aadhar_number') }}" inputmode="numeric" class="form-control">
+                    </div>
+
+                    <div>
+                        <label for="add-assoc-pin" class="block text-xs font-semibold text-slate-700 mb-1.5">Pincode</label>
+                        <input id="add-assoc-pin" type="text" name="pincode" value="{{ old('pincode') }}" inputmode="numeric" class="form-control">
+                    </div>
+
+                    <div>
+                        <label for="add-assoc-dob" class="block text-xs font-semibold text-slate-700 mb-1.5">Date of Birth</label>
+                        <input id="add-assoc-dob" type="date" name="date_of_birth" value="{{ old('date_of_birth') }}" class="form-control">
+                    </div>
+                </div>
+
+                <div class="pt-4 border-t border-slate-200 space-y-3">
+                    <h3 class="font-display text-sm font-bold text-[#001935]">Nominee Details</h3>
+                    <div class="grid gap-4 md:grid-cols-3">
+                        <div>
+                            <label for="add-assoc-nominee" class="block text-xs font-semibold text-slate-700 mb-1.5">Nominee Name</label>
+                            <input id="add-assoc-nominee" type="text" name="nominee_name" value="{{ old('nominee_name') }}" class="form-control">
+                        </div>
+
+                        <div>
+                            <label for="add-assoc-relation" class="block text-xs font-semibold text-slate-700 mb-1.5">Nominee Relation</label>
+                            <input id="add-assoc-relation" type="text" name="nominee_relation" value="{{ old('nominee_relation') }}" placeholder="Spouse, Son, Father" class="form-control">
+                        </div>
+
+                        <div>
+                            <label for="add-assoc-password" class="block text-xs font-semibold text-slate-700 mb-1.5">Login Password <span class="text-rose-600">*</span></label>
+                            <input id="add-assoc-password" type="password" name="password" required minlength="8" class="form-control">
+                            @error('password')
+                                <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2.5 pt-2 border-t border-slate-100">
+                    <button type="submit" class="btn-primary">Submit</button>
+                    <a href="{{ route('admin.associates.create') }}" class="btn-danger">Cancel</a>
+                </div>
+            </form>
+        </section>
+    </div>
+
+    <script>
+        (function () {
+            const sponsorMap = @json($sponsorMap);
+            const input = document.getElementById('add-assoc-sponsor');
+            const nameOut = document.getElementById('add-assoc-sponsor-name');
+            if (input && nameOut) {
+                const sync = () => {
+                    nameOut.value = sponsorMap[(input.value || '').trim().toUpperCase()] || '';
+                };
+                input.addEventListener('input', sync);
+                input.addEventListener('change', sync);
+                sync();
+            }
+        })();
+    </script>
+@endsection

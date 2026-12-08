@@ -6,6 +6,48 @@
 
 @section('content')
     <div class="space-y-5 w-full">
+        @include('admin.bookings._nav')
+
+        {{-- Top Analytics & KPI Cards --}}
+        <section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5" aria-label="Booking Analytics">
+            <div class="rounded-2xl border border-emerald-200 bg-white p-4 shadow-2xs border-t-4 border-t-[#034F2F]">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Bookings</div>
+                <div class="mt-1.5 text-2xl font-display font-bold text-[#001935]">{{ $analytics['total'] }}</div>
+                <div class="mt-1 text-xs font-medium text-emerald-700">
+                    {{ $analytics['active'] }} Active &middot; {{ $analytics['cancelled'] }} Cancelled
+                </div>
+            </div>
+
+            <div class="rounded-2xl border border-sky-200 bg-white p-4 shadow-2xs border-t-4 border-t-sky-600">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Net Sales Value</div>
+                <div class="mt-1.5 text-2xl font-display font-bold text-sky-950">₹{{ number_format($analytics['net_sales']) }}</div>
+                <div class="mt-1 text-xs font-medium text-sky-700">Active agreed value</div>
+            </div>
+
+            <div class="rounded-2xl border border-teal-200 bg-white p-4 shadow-2xs border-t-4 border-t-[#009966]">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Collected</span>
+                    <span class="rounded-full bg-[#eaf7f0] px-2 py-0.5 text-[10px] font-bold text-[#034F2F]">{{ $analytics['collection_pct'] }}%</span>
+                </div>
+                <div class="mt-1.5 text-2xl font-display font-bold text-[#034F2F]">₹{{ number_format($analytics['collected']) }}</div>
+                <div class="mt-2 h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                    <div class="h-full rounded-full bg-gradient-to-r from-[#034F2F] to-[#009966]" style="width: {{ $analytics['collection_pct'] }}%"></div>
+                </div>
+            </div>
+
+            <div class="rounded-2xl border border-orange-200 bg-white p-4 shadow-2xs border-t-4 border-t-[#EC7308]">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Balance Due</div>
+                <div class="mt-1.5 text-2xl font-display font-bold text-[#c25500]">₹{{ number_format($analytics['balance']) }}</div>
+                <div class="mt-1 text-xs font-medium text-amber-700">Pending installments</div>
+            </div>
+
+            <div class="rounded-2xl border border-violet-200 bg-white p-4 shadow-2xs border-t-4 border-t-violet-600">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Registry &amp; Eligible</div>
+                <div class="mt-1.5 text-2xl font-display font-bold text-violet-950">{{ $analytics['eligible'] }} <span class="text-sm font-normal text-slate-500">/ {{ $analytics['active'] }}</span></div>
+                <div class="mt-1 text-xs font-medium text-violet-700">{{ $analytics['registry_verified'] }} Registry Verified</div>
+            </div>
+        </section>
+
         {{-- Search & Filters + New Booking CTA --}}
         <div class="flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
             <search class="w-full sm:flex-1 sm:min-w-[240px]">
@@ -48,7 +90,7 @@
             </search>
 
             @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::SalesAdmin))
-                <button type="button" command="show-modal" commandfor="create-booking-modal" class="btn-primary shrink-0">
+                <button type="button" command="show-modal" commandfor="create-booking-modal" class="btn-saffron shrink-0">
                     + New Plot Booking
                 </button>
             @endif
@@ -62,23 +104,35 @@
                         <th scope="col">Customer / Plot</th>
                         <th scope="col">Seller</th>
                         <th scope="col">Paid / Net (₹)</th>
-                        <th scope="col">Registry & Eligibility</th>
-                        <th scope="col">Payments, Verification & Edit</th>
+                        <th scope="col">Registry &amp; Eligibility</th>
+                        <th scope="col">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse ($bookings as $booking)
+                        @php
+                            $paidAmt = $booking->totalPaidAmount();
+                            $netAmt = $booking->netPayablePrice();
+                            $pct = $netAmt > 0 ? min(100, round(($paidAmt / $netAmt) * 100)) : 0;
+                        @endphp
                         <tr>
-                            <th scope="row">{{ $booking->booking_number }}</th>
+                            <th scope="row">
+                                <a href="{{ route('admin.bookings.ledger', ['booking_id' => $booking->booking_number]) }}" class="font-bold text-[#034F2F] hover:underline">
+                                    {{ $booking->booking_number }}
+                                </a>
+                            </th>
                             <td data-label="Customer / Plot">
                                 <div class="font-semibold text-slate-900">{{ $booking->lead?->name }}</div>
                                 <div class="text-xs text-slate-500">{{ $booking->plot?->project?->project_code }} / {{ $booking->plot?->plot_number }}</div>
                             </td>
                             <td data-label="Seller">{{ $booking->seller?->associate_code }}</td>
                             <td data-label="Paid / Net">
-                                <div class="font-semibold text-slate-900">₹{{ number_format($booking->totalPaidAmount()) }} / ₹{{ number_format($booking->netPayablePrice()) }}</div>
-                                <div class="text-[11px] {{ $booking->cancelled_at ? 'text-rose-700 font-semibold' : 'text-slate-500' }}">
-                                    Status: {{ $booking->status->label() }}
+                                <div class="font-semibold text-slate-900">₹{{ number_format($paidAmt) }} <span class="text-slate-400 font-normal">/ ₹{{ number_format($netAmt) }}</span></div>
+                                <div class="mt-1 h-1.5 w-28 rounded-full bg-slate-100 overflow-hidden">
+                                    <div class="h-full rounded-full {{ $pct >= 100 ? 'bg-emerald-600' : 'bg-[#EC7308]' }}" style="width: {{ $pct }}%"></div>
+                                </div>
+                                <div class="mt-0.5 text-[11px] {{ $booking->cancelled_at ? 'text-rose-700 font-semibold' : 'text-slate-500' }}">
+                                    {{ $booking->status->label() }} ({{ $pct }}%)
                                 </div>
                             </td>
                             <td data-label="Eligibility">
@@ -94,64 +148,51 @@
                                 </div>
                             </td>
                             <td data-label="Actions">
-                                <div class="space-y-2">
-                                    @if (!$booking->cancelled_at)
+                                @if (!$booking->cancelled_at)
+                                    <div class="flex flex-wrap items-center gap-1.5">
                                         @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::SalesAdmin, \App\Enums\UserRole::FinanceAdmin))
-                                            <form method="POST" action="{{ route('admin.bookings.payments.store', $booking) }}" enctype="multipart/form-data" class="flex flex-wrap gap-1.5 items-center">
-                                                @csrf
-                                                <input name="paid_amount" type="number" step="0.01" required placeholder="Amount" class="rounded-lg border border-slate-300 px-2 py-1 text-xs w-24">
-                                                <input type="hidden" name="payment_mode" value="BANK_TRANSFER">
-                                                <input name="bank_reference" type="text" placeholder="Ref" class="rounded-lg border border-slate-300 px-2 py-1 text-xs w-20">
-                                                <input name="payment_slip" type="file" accept=".pdf,.jpg,.jpeg,.png" title="Upload Payment Slip (Optional)" class="rounded-lg border border-slate-200 px-1.5 py-0.5 text-[10px] w-36 bg-white">
-                                                <button type="submit" class="btn-primary btn-sm">+ Pay</button>
-                                            </form>
+                                            <button type="button" command="show-modal" commandfor="pay-booking-{{ $booking->id }}" class="btn-primary btn-sm">
+                                                + Pay
+                                            </button>
                                         @endif
 
                                         @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::SalesAdmin))
-                                            <form method="POST" action="{{ route('admin.bookings.verify', $booking) }}" enctype="multipart/form-data" class="flex flex-wrap items-center gap-1.5">
-                                                @csrf
-                                                @method('PATCH')
-                                                <select name="registry_status" class="rounded-lg border border-slate-300 px-2 py-1 text-xs bg-white">
-                                                    <option value="PENDING" @selected($booking->registry_status === 'PENDING')>PENDING</option>
-                                                    <option value="IN_PROGRESS" @selected($booking->registry_status === 'IN_PROGRESS')>IN_PROGRESS</option>
-                                                    <option value="VERIFIED" @selected($booking->registry_status === 'VERIFIED')>VERIFIED</option>
-                                                </select>
-                                                <label class="text-[11px] flex items-center gap-1">
-                                                    <input type="checkbox" name="verify_sale" value="1" @checked($booking->sale_verified_at !== null) class="accent-emerald-800"> Sale OK
-                                                </label>
-                                                <input name="registry_document" type="file" accept=".pdf,.jpg,.jpeg,.png" title="Upload Registry Paper (Optional)" class="rounded-lg border border-slate-200 px-1.5 py-0.5 text-[10px] w-36 bg-white">
-                                                <input type="hidden" name="notes" value="Verified by Sales Admin">
-                                                <button type="submit" class="btn-secondary btn-sm">Verify</button>
-                                            </form>
-
-                                            <div class="flex flex-wrap gap-1.5 pt-1">
-                                                <button type="button" command="show-modal" commandfor="edit-booking-{{ $booking->id }}" class="btn-secondary btn-sm">
-                                                    Edit Pricing
-                                                </button>
-                                                <button type="button" command="show-modal" commandfor="cancel-booking-{{ $booking->id }}" class="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-800 hover:bg-rose-100 cursor-pointer">
-                                                    Cancel / Refund
-                                                </button>
-                                            </div>
+                                            <button type="button" command="show-modal" commandfor="verify-booking-{{ $booking->id }}" class="rounded-lg border border-orange-200 bg-orange-50 px-2.5 py-1.5 text-xs font-semibold text-[#c25500] hover:bg-orange-100 transition cursor-pointer">
+                                                Verify
+                                            </button>
+                                            <button type="button" command="show-modal" commandfor="edit-booking-{{ $booking->id }}" class="btn-secondary btn-sm">
+                                                Edit Pricing
+                                            </button>
                                         @endif
 
-                                        @if ($booking->registry_document_path || $booking->payments->whereNotNull('payment_slip_path')->isNotEmpty())
-                                            <div class="flex flex-wrap gap-1.5 pt-1 text-[11px]">
-                                                @if ($booking->registry_document_path)
-                                                    <a href="{{ route('documents.registry', $booking) }}" class="font-semibold text-emerald-800 hover:underline">
-                                                        Registry PDF ↓
-                                                    </a>
-                                                @endif
-                                                @foreach ($booking->payments->whereNotNull('payment_slip_path') as $pWithSlip)
-                                                    <a href="{{ route('documents.payment-slip', $pWithSlip) }}" class="font-semibold text-sky-800 hover:underline">
-                                                        Slip #{{ $pWithSlip->installment_no }} ↓
-                                                    </a>
-                                                @endforeach
-                                            </div>
+                                        <a href="{{ route('admin.bookings.ledger', ['booking_id' => $booking->booking_number]) }}" class="btn-secondary btn-sm">
+                                            Ledger
+                                        </a>
+
+                                        @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::SalesAdmin))
+                                            <button type="button" command="show-modal" commandfor="cancel-booking-{{ $booking->id }}" class="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-800 hover:bg-rose-100 transition cursor-pointer">
+                                                Cancel
+                                            </button>
                                         @endif
-                                    @else
-                                        <span class="text-xs text-slate-400">Locked ({{ $booking->cancelled_at->format('d M Y') }})</span>
+                                    </div>
+
+                                    @if ($booking->registry_document_path || $booking->payments->whereNotNull('payment_slip_path')->isNotEmpty())
+                                        <div class="flex flex-wrap gap-2 pt-1.5 text-[11px]">
+                                            @if ($booking->registry_document_path)
+                                                <a href="{{ route('documents.registry', $booking) }}" class="rounded-md bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-800 hover:underline">
+                                                    Registry PDF ↓
+                                                </a>
+                                            @endif
+                                            @foreach ($booking->payments->whereNotNull('payment_slip_path') as $pWithSlip)
+                                                <a href="{{ route('documents.payment-slip', $pWithSlip) }}" class="rounded-md bg-sky-50 px-2 py-0.5 font-semibold text-sky-800 hover:underline">
+                                                    Slip #{{ $pWithSlip->installment_no }} ↓
+                                                </a>
+                                            @endforeach
+                                        </div>
                                     @endif
-                                </div>
+                                @else
+                                    <span class="text-xs text-slate-400">Locked ({{ $booking->cancelled_at->format('d M Y') }})</span>
+                                @endif
                             </td>
                         </tr>
                     @empty
@@ -224,58 +265,132 @@
                     </div>
                 </form>
             </x-ui.modal>
+        @endif
 
-            @foreach ($bookings as $booking)
-                @if (!$booking->cancelled_at)
-                    <x-ui.modal id="edit-booking-{{ $booking->id }}" :title="'Edit Booking — ' . $booking->booking_number">
-                        <form method="POST" action="{{ route('admin.bookings.update', $booking) }}" class="space-y-4">
+        {{-- Clean Row Action Modals --}}
+        @foreach ($bookings as $booking)
+            @if (!$booking->cancelled_at)
+                @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::SalesAdmin, \App\Enums\UserRole::FinanceAdmin))
+                    <x-ui.modal :id="'pay-booking-' . $booking->id" :title="'Record Installment — ' . $booking->booking_number">
+                        <form method="POST" action="{{ route('admin.bookings.payments.store', $booking) }}" enctype="multipart/form-data" class="space-y-4">
                             @csrf
-                            @method('PUT')
-                            <div class="grid gap-4 sm:grid-cols-2">
+                            <div class="rounded-xl bg-[#eaf7f0] px-3 py-2 text-xs text-[#034F2F]">
+                                Balance Due: <strong>₹{{ number_format(max(0.0, $booking->netPayablePrice() - $booking->totalPaidAmount()), 2) }}</strong>
+                            </div>
+                            <div class="grid gap-3 sm:grid-cols-2">
                                 <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Agreed Price (₹) *</label>
-                                    <input type="number" step="0.01" name="agreed_price" value="{{ $booking->agreed_price }}" required class="form-control">
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Paid Amount (₹) *</label>
+                                    <input name="paid_amount" type="number" step="0.01" required placeholder="100000" class="form-control">
                                 </div>
                                 <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Discount Amount (₹)</label>
-                                    <input type="number" step="0.01" name="discount_amount" value="{{ $booking->discount_amount }}" class="form-control">
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Payment Mode</label>
+                                    <select name="payment_mode" class="form-control">
+                                        <option value="BANK_TRANSFER">BANK TRANSFER</option>
+                                        <option value="UPI">UPI</option>
+                                        <option value="CHEQUE">CHEQUE</option>
+                                        <option value="CASH">CASH</option>
+                                    </select>
                                 </div>
-                                <div class="sm:col-span-2">
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Payment Terms / Notes</label>
-                                    <input type="text" name="payment_terms" value="{{ is_array($booking->payment_terms) ? ($booking->payment_terms['notes'] ?? '') : $booking->payment_terms }}" class="form-control">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Bank Reference / UTR</label>
+                                    <input name="bank_reference" type="text" placeholder="UTR / Ref No." class="form-control">
                                 </div>
-                                <div class="sm:col-span-2">
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Reason for Adjustment *</label>
-                                    <input type="text" name="reason" required placeholder="Approved discount or milestone correction" class="form-control">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Payment Slip (Optional)</label>
+                                    <input name="payment_slip" type="file" accept=".pdf,.jpg,.jpeg,.png" class="form-control">
                                 </div>
                             </div>
                             <div class="flex justify-end pt-2">
-                                <button type="submit" class="btn-primary">Update Booking</button>
-                            </div>
-                        </form>
-                    </x-ui.modal>
-
-                    <x-ui.modal id="cancel-booking-{{ $booking->id }}" :title="'Cancel & Refund Booking — ' . $booking->booking_number">
-                        <form method="POST" action="{{ route('admin.bookings.cancel', $booking) }}" class="space-y-4">
-                            @csrf
-                            <p class="rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs text-rose-900">
-                                Cancelling releases the plot back for future booking (status set to Refunded/Cancelled) while preserving this financial record in the audit trail.
-                            </p>
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">Refund Amount (₹)</label>
-                                <input type="number" step="0.01" name="refund_amount" value="{{ $booking->totalPaidAmount() }}" class="form-control">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">Cancellation Reason *</label>
-                                <input type="text" name="reason" required placeholder="Customer requested cancellation" class="form-control">
-                            </div>
-                            <div class="flex justify-end pt-2">
-                                <button type="submit" class="rounded-xl bg-rose-700 px-5 py-2.5 text-xs font-bold text-white hover:bg-rose-800 cursor-pointer">Confirm Cancellation</button>
+                                <button type="submit" class="btn-primary">Record Payment</button>
                             </div>
                         </form>
                     </x-ui.modal>
                 @endif
-            @endforeach
-        @endif
+
+                @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::SalesAdmin))
+                    <x-ui.modal :id="'verify-booking-' . $booking->id" :title="'Verify Registry & Sale — ' . $booking->booking_number">
+                        <form method="POST" action="{{ route('admin.bookings.verify', $booking) }}" enctype="multipart/form-data" class="space-y-4">
+                            @csrf
+                            @method('PATCH')
+                            <div class="grid gap-3 sm:grid-cols-2">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Registry Status</label>
+                                    <select name="registry_status" class="form-control">
+                                        <option value="PENDING" @selected($booking->registry_status === 'PENDING')>PENDING</option>
+                                        <option value="IN_PROGRESS" @selected($booking->registry_status === 'IN_PROGRESS')>IN_PROGRESS</option>
+                                        <option value="VERIFIED" @selected($booking->registry_status === 'VERIFIED')>VERIFIED</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Registry Document (PDF / Image)</label>
+                                    <input name="registry_document" type="file" accept=".pdf,.jpg,.jpeg,.png" class="form-control">
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700">
+                                        <input type="checkbox" name="verify_sale" value="1" @checked($booking->sale_verified_at !== null) class="accent-emerald-700">
+                                        <span>Mark Sale Verification OK (Commission Eligibility Gate)</span>
+                                    </label>
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Verification Notes *</label>
+                                    <input name="notes" type="text" required value="Verified by Sales Admin" class="form-control">
+                                </div>
+                            </div>
+                            <div class="flex justify-end pt-2">
+                                <button type="submit" class="btn-primary">Save Verification</button>
+                            </div>
+                        </form>
+                    </x-ui.modal>
+
+                    <x-ui.modal :id="'edit-booking-' . $booking->id" :title="'Edit Booking — ' . $booking->booking_number">
+                        <form method="POST" action="{{ route('admin.bookings.update', $booking) }}" class="space-y-4" data-validate>
+                            @csrf
+                            @method('PUT')
+                            <div class="grid gap-3 sm:grid-cols-2">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Agreed Price (₹) *</label>
+                                    <input name="agreed_price" type="number" step="0.01" required value="{{ $booking->agreed_price }}" class="form-control">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Discount Amount (₹)</label>
+                                    <input name="discount_amount" type="number" step="0.01" value="{{ $booking->discount_amount }}" class="form-control">
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Payment Terms</label>
+                                    <input name="payment_terms" type="text" value="{{ is_array($booking->payment_terms) ? ($booking->payment_terms['notes'] ?? $booking->payment_terms['plan_name'] ?? '') : '' }}" class="form-control">
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Reason for Adjustment *</label>
+                                    <input name="reason" type="text" required placeholder="Negotiated revision approved by Sales Admin" class="form-control">
+                                </div>
+                            </div>
+                            <div class="flex justify-end pt-2">
+                                <button type="submit" class="btn-primary">Update Pricing</button>
+                            </div>
+                        </form>
+                    </x-ui.modal>
+
+                    <x-ui.modal :id="'cancel-booking-' . $booking->id" :title="'Cancel / Refund — ' . $booking->booking_number">
+                        <form method="POST" action="{{ route('admin.bookings.cancel', $booking) }}" class="space-y-4" data-validate>
+                            @csrf
+                            <p class="text-xs text-slate-600">
+                                Cancelling releases the plot lock and posts non-destructive commission reversals if commissions were generated.
+                            </p>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Refund Amount (₹)</label>
+                                <input name="refund_amount" type="number" step="0.01" min="0" value="{{ $booking->totalPaidAmount() }}" class="form-control">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Cancellation Reason *</label>
+                                <input name="reason" type="text" required placeholder="Customer requested cancellation" class="form-control">
+                            </div>
+                            <div class="flex justify-end pt-2">
+                                <button type="submit" class="btn-danger">Confirm Cancellation</button>
+                            </div>
+                        </form>
+                    </x-ui.modal>
+                @endif
+            @endif
+        @endforeach
     </div>
 @endsection

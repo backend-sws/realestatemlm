@@ -3,15 +3,19 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Admin\AssociateController;
+use App\Http\Controllers\Admin\AssociateManagementController;
 use App\Http\Controllers\Admin\BookingController;
 use App\Http\Controllers\Admin\BrokerageController;
 use App\Http\Controllers\Admin\CommissionController;
+use App\Http\Controllers\Admin\CustomerManagementController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\EngagementController;
+use App\Http\Controllers\Admin\FlexiBookingController;
 use App\Http\Controllers\Admin\GenealogyController;
 use App\Http\Controllers\Admin\LandingCmsController;
 use App\Http\Controllers\Admin\LeadController;
 use App\Http\Controllers\Admin\PayoutController;
+use App\Http\Controllers\Admin\PlotManagementController;
 use App\Http\Controllers\Admin\ProjectController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\SettingsController;
@@ -103,6 +107,14 @@ Route::prefix('admin')
 
         Route::middleware('role:super_admin,sales_admin,finance_admin,auditor')->group(function (): void {
             Route::get('/associates', [AssociateController::class, 'index'])->name('associates.index');
+            Route::get('/associates/create', [AssociateManagementController::class, 'create'])->middleware('role:super_admin,sales_admin')->name('associates.create');
+            Route::get('/associates/kyc-report', [AssociateManagementController::class, 'kycReport'])->name('associates.kyc-report');
+            Route::get('/associates/downline-report', [AssociateManagementController::class, 'downlineReport'])->name('associates.downline-report');
+            Route::get('/associates/business-report', [AssociateManagementController::class, 'businessReport'])->name('associates.business-report');
+            Route::get('/associates/edit-rank', [AssociateManagementController::class, 'editRankForm'])->middleware('role:super_admin,sales_admin')->name('associates.edit-rank');
+            Route::put('/associates/edit-rank', [AssociateManagementController::class, 'updateRank'])->middleware('role:super_admin,sales_admin')->name('associates.edit-rank.update');
+            Route::patch('/associates/{associate}/kyc-decision', [AssociateManagementController::class, 'quickKycDecision'])->middleware('role:super_admin,finance_admin')->name('associates.kyc-decision');
+
             Route::post('/associates', [AssociateController::class, 'store'])->middleware('role:super_admin,sales_admin')->name('associates.store');
             Route::put('/associates/{associate}', [AssociateController::class, 'update'])->middleware('role:super_admin,sales_admin')->name('associates.update');
             Route::get('/associates/{associate}', [AssociateController::class, 'show'])->name('associates.show');
@@ -135,13 +147,64 @@ Route::prefix('admin')
             ->middleware('role:super_admin,project_manager,sales_admin')
             ->name('plots.hold');
 
+        // Plot Management Workflow (PLC -> Project -> Block -> Plot -> Report -> Hold -> Layout -> Availability)
+        Route::prefix('plot-management')->name('plot-management.')->group(function (): void {
+            Route::middleware('role:super_admin,project_manager,sales_admin,auditor')->group(function (): void {
+                Route::get('/report', [PlotManagementController::class, 'plotReport'])->name('report');
+                Route::get('/hold-report', [PlotManagementController::class, 'plotHoldReport'])->name('hold-report');
+                Route::get('/availability', [PlotManagementController::class, 'plotAvailability'])->name('availability');
+            });
+
+            Route::middleware('role:super_admin,project_manager,sales_admin')->group(function (): void {
+                Route::get('/hold', [PlotManagementController::class, 'plotHoldForm'])->name('hold');
+                Route::post('/hold', [PlotManagementController::class, 'storePlotHold'])->name('hold.store');
+                Route::patch('/hold/{plotHold}/release', [PlotManagementController::class, 'releaseHold'])->name('hold.release');
+            });
+
+            Route::middleware('role:super_admin,project_manager')->group(function (): void {
+                Route::get('/plc', [PlotManagementController::class, 'plcIndex'])->name('plc');
+                Route::post('/plc', [PlotManagementController::class, 'storePlc'])->name('plc.store');
+                Route::put('/plc/{plc}', [PlotManagementController::class, 'updatePlc'])->name('plc.update');
+                Route::delete('/plc/{plc}', [PlotManagementController::class, 'destroyPlc'])->name('plc.destroy');
+
+                Route::get('/projects', [PlotManagementController::class, 'projectsIndex'])->name('projects');
+                Route::post('/projects', [PlotManagementController::class, 'storeProject'])->name('projects.store');
+                Route::put('/projects/{project}', [PlotManagementController::class, 'updateProject'])->name('projects.update');
+
+                Route::get('/blocks', [PlotManagementController::class, 'blocksIndex'])->name('blocks');
+                Route::post('/blocks', [PlotManagementController::class, 'storeBlock'])->name('blocks.store');
+                Route::put('/blocks/{block}', [PlotManagementController::class, 'updateBlock'])->name('blocks.update');
+                Route::delete('/blocks/{block}', [PlotManagementController::class, 'destroyBlock'])->name('blocks.destroy');
+
+                Route::get('/add-plot', [PlotManagementController::class, 'plotsCreate'])->name('plots.create');
+                Route::post('/add-plot', [PlotManagementController::class, 'storePlots'])->name('plots.store');
+                Route::put('/plots/{plot}/quick-update', [PlotManagementController::class, 'updatePlotQuick'])->name('plots.quick-update');
+
+                Route::get('/layout', [PlotManagementController::class, 'projectLayoutIndex'])->name('layout');
+                Route::post('/layout', [PlotManagementController::class, 'storeProjectLayout'])->name('layout.store');
+            });
+        });
+
         // Phase 2: Sales Admin + Super Admin (+ Auditor read-only)
         Route::middleware('role:super_admin,sales_admin,auditor')->group(function (): void {
             Route::get('/leads', [LeadController::class, 'index'])->name('leads.index');
             Route::get('/bookings', [BookingController::class, 'index'])->name('bookings.index');
+            Route::get('/bookings/report', [FlexiBookingController::class, 'report'])->name('bookings.report');
+            Route::get('/bookings/ledger', [FlexiBookingController::class, 'ledger'])->name('bookings.ledger');
+
+            Route::get('/customers', [CustomerManagementController::class, 'index'])->name('customers.index');
+            Route::get('/customers/login-report', [CustomerManagementController::class, 'loginReport'])->name('customers.login-report');
+            Route::get('/customers/{customer}', [CustomerManagementController::class, 'show'])->whereNumber('customer')->name('customers.show');
         });
 
         Route::middleware('role:super_admin,sales_admin')->group(function (): void {
+            Route::get('/customers/create', [CustomerManagementController::class, 'create'])->name('customers.create');
+            Route::post('/customers', [CustomerManagementController::class, 'store'])->name('customers.store');
+            Route::patch('/customers/{customer}/toggle-status', [CustomerManagementController::class, 'toggleStatus'])->whereNumber('customer')->name('customers.toggle-status');
+            Route::get('/bookings/new', [FlexiBookingController::class, 'create'])->name('bookings.new');
+            Route::post('/bookings/new', [FlexiBookingController::class, 'store'])->name('bookings.new.store');
+            Route::get('/bookings/reverse', [FlexiBookingController::class, 'reverseForm'])->name('bookings.reverse');
+            Route::post('/bookings/reverse', [FlexiBookingController::class, 'reverseStore'])->name('bookings.reverse.store');
             Route::post('/leads', [LeadController::class, 'store'])->name('leads.store');
             Route::put('/leads/{lead}', [LeadController::class, 'update'])->name('leads.update');
             Route::patch('/leads/{lead}/resolve-duplicate', [LeadController::class, 'resolveDuplicate'])->name('leads.resolve-duplicate');

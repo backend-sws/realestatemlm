@@ -6,22 +6,32 @@
 @section('content')
     <div class="space-y-6 w-full">
         {{-- Financial & Inventory KPI Strip --}}
-        <section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Buyer Summary">
-            <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+        <section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5" aria-label="Buyer Summary">
+            <div class="rounded-2xl border border-emerald-200 bg-white p-4 shadow-2xs border-t-4 border-t-[#034F2F]">
                 <div class="text-xs font-semibold text-slate-500">Purchased / Booked Plots</div>
-                <div class="mt-1 text-2xl font-bold text-slate-900">{{ $summary['bookings_count'] }}</div>
+                <div class="mt-1 text-2xl font-bold text-[#001935]">{{ $summary['bookings_count'] }}</div>
             </div>
-            <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+            <div class="rounded-2xl border border-sky-200 bg-white p-4 shadow-2xs border-t-4 border-t-sky-600">
                 <div class="text-xs font-semibold text-slate-500">Total Purchase Value</div>
-                <div class="mt-1 text-2xl font-bold text-slate-900">₹{{ number_format($summary['total_purchase_value'], 2) }}</div>
+                <div class="mt-1 text-2xl font-bold text-sky-950">₹{{ number_format($summary['total_purchase_value'], 2) }}</div>
             </div>
-            <div class="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4 shadow-2xs">
+            <div class="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4 shadow-2xs border-t-4 border-t-[#009966]">
                 <div class="text-xs font-semibold text-emerald-800">Total Amount Paid</div>
-                <div class="mt-1 text-2xl font-bold text-emerald-900">₹{{ number_format($summary['total_paid'], 2) }}</div>
+                <div class="mt-1 text-2xl font-bold text-[#034F2F]">₹{{ number_format($summary['total_paid'], 2) }}</div>
             </div>
-            <div class="rounded-2xl border border-amber-200 bg-amber-50/40 p-4 shadow-2xs">
+            <div class="rounded-2xl border border-amber-200 bg-amber-50/40 p-4 shadow-2xs border-t-4 border-t-[#EC7308]">
                 <div class="text-xs font-semibold text-amber-800">Balance Remaining</div>
-                <div class="mt-1 text-2xl font-bold text-amber-900">₹{{ number_format($summary['total_balance'], 2) }}</div>
+                <div class="mt-1 text-2xl font-bold text-[#c25500]">₹{{ number_format($summary['total_balance'], 2) }}</div>
+            </div>
+            <div class="rounded-2xl border border-violet-200 bg-white p-4 shadow-2xs border-t-4 border-t-violet-600">
+                <div class="text-xs font-semibold text-slate-500">My Sponsor / Advisor</div>
+                @if ($customer->referredByAssociate)
+                    <div class="mt-1 text-sm font-bold text-[#001935] truncate">{{ $customer->referredByAssociate->user?->name ?? 'Advisor' }}</div>
+                    <div class="text-[11px] font-mono font-semibold text-violet-700">{{ $customer->referredByAssociate->associate_code }} &middot; {{ $customer->referredByAssociate->user?->mobile }}</div>
+                @else
+                    <div class="mt-1 text-sm font-bold text-[#034F2F]">Direct Company</div>
+                    <div class="text-[11px] text-slate-500">Official Advisory Desk</div>
+                @endif
             </div>
         </section>
 
@@ -87,9 +97,6 @@
                                         &middot; {{ number_format((float) $plot->area, 2) }} {{ $plot->unit }}
                                         @if ($plot->facing) &middot; {{ $plot->facing }} Facing @endif
                                         @if ($plot->width_ft && $plot->length_ft) &middot; {{ $plot->width_ft }}×{{ $plot->length_ft }} ft @endif
-                                    @endif
-                                    @if ($project?->rera_number)
-                                        &middot; RERA: <span class="font-mono">{{ $project->rera_number }}</span>
                                     @endif
                                 </p>
                             </div>
@@ -317,9 +324,9 @@
 
                     <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 flex flex-wrap items-center gap-5">
                         @if (! empty($customer->profile_photo_path))
-                            <img src="{{ route('profile.photo', $customer) }}" alt="{{ $customer->name }} Photo" class="h-20 w-20 rounded-full object-cover border-2 border-emerald-200 shadow-xs shrink-0">
+                            <img src="{{ route('profile.photo', $customer) }}" alt="{{ $customer->name }} Photo" style="width: 64px; height: 64px;" class="rounded-full object-cover border-2 border-emerald-200 shadow-xs shrink-0">
                         @else
-                            <span class="inline-flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-600 to-teal-700 text-white font-display text-2xl font-bold shadow-xs">
+                            <span style="width: 64px; height: 64px;" class="inline-flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#034F2F] to-[#009966] text-white font-display text-xl font-bold shadow-xs">
                                 {{ strtoupper(substr((string) $customer->name, 0, 2)) }}
                             </span>
                         @endif
@@ -338,8 +345,16 @@
 
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Sponsor / Advisor</label>
+                            <input type="text" readonly value="{{ $customer->referredByAssociate ? $customer->referredByAssociate->associate_code . ' — ' . ($customer->referredByAssociate->user?->name ?? '') : 'Direct Company Customer' }}" class="form-control bg-slate-100 text-slate-600">
+                        </div>
+                        <div>
                             <label for="cust-name" class="block text-xs font-semibold text-slate-700 mb-1">Full Name *</label>
                             <input id="cust-name" name="name" type="text" required value="{{ old('name', $customer->name) }}" class="form-control">
+                        </div>
+                        <div>
+                            <label for="cust-father" class="block text-xs font-semibold text-slate-700 mb-1">Father / Husband Name</label>
+                            <input id="cust-father" name="father_husband_name" type="text" value="{{ old('father_husband_name', $customer->father_husband_name) }}" class="form-control">
                         </div>
                         <div>
                             <label for="cust-mobile" class="block text-xs font-semibold text-slate-700 mb-1">Mobile Number *</label>
@@ -350,12 +365,53 @@
                             <input id="cust-email" name="email" type="email" required value="{{ old('email', $customer->email) }}" class="form-control">
                         </div>
                         <div>
+                            <label for="cust-gender" class="block text-xs font-semibold text-slate-700 mb-1">Gender</label>
+                            <select id="cust-gender" name="gender" class="form-control">
+                                <option value="">Select Gender</option>
+                                @foreach (['Male', 'Female', 'Other'] as $g)
+                                    <option value="{{ $g }}" @selected(old('gender', $customer->gender) === $g)>{{ $g }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label for="cust-dob" class="block text-xs font-semibold text-slate-700 mb-1">Date of Birth</label>
+                            <input id="cust-dob" name="date_of_birth" type="date" value="{{ old('date_of_birth', $customer->date_of_birth?->format('Y-m-d')) }}" class="form-control">
+                        </div>
+                        <div>
+                            <label for="cust-pan" class="block text-xs font-semibold text-slate-700 mb-1">PAN No.</label>
+                            <input id="cust-pan" name="pan_number" type="text" value="{{ old('pan_number', $customer->pan_number) }}" placeholder="XXXXX9999X" class="form-control uppercase">
+                        </div>
+                        <div>
+                            <label for="cust-country" class="block text-xs font-semibold text-slate-700 mb-1">Country</label>
+                            <input id="cust-country" name="country" type="text" value="{{ old('country', $customer->country ?? 'India') }}" class="form-control">
+                        </div>
+                        <div>
+                            <label for="cust-state" class="block text-xs font-semibold text-slate-700 mb-1">State</label>
+                            <input id="cust-state" name="state" type="text" value="{{ old('state', $customer->state) }}" class="form-control">
+                        </div>
+                        <div>
                             <label for="cust-city" class="block text-xs font-semibold text-slate-700 mb-1">City</label>
                             <input id="cust-city" name="city" type="text" value="{{ old('city', $customer->city) }}" placeholder="e.g. Patna, Bihar" class="form-control">
                         </div>
-                        <div class="sm:col-span-2">
-                            <label for="cust-address" class="block text-xs font-semibold text-slate-700 mb-1">Residential / Correspondence Address</label>
+                        <div>
+                            <label for="cust-landmark" class="block text-xs font-semibold text-slate-700 mb-1">Landmark</label>
+                            <input id="cust-landmark" name="landmark" type="text" value="{{ old('landmark', $customer->landmark) }}" class="form-control">
+                        </div>
+                        <div>
+                            <label for="cust-pin" class="block text-xs font-semibold text-slate-700 mb-1">Pincode</label>
+                            <input id="cust-pin" name="pincode" type="text" value="{{ old('pincode', $customer->pincode) }}" class="form-control">
+                        </div>
+                        <div>
+                            <label for="cust-address" class="block text-xs font-semibold text-slate-700 mb-1">Residential Address</label>
                             <input id="cust-address" name="address" type="text" value="{{ old('address', $customer->address) }}" placeholder="House No, Street, Area..." class="form-control">
+                        </div>
+                        <div>
+                            <label for="cust-nominee" class="block text-xs font-semibold text-slate-700 mb-1">Nominee Name</label>
+                            <input id="cust-nominee" name="nominee_name" type="text" value="{{ old('nominee_name', $customer->nominee_name) }}" class="form-control">
+                        </div>
+                        <div>
+                            <label for="cust-relation" class="block text-xs font-semibold text-slate-700 mb-1">Nominee Relation</label>
+                            <input id="cust-relation" name="nominee_relation" type="text" value="{{ old('nominee_relation', $customer->nominee_relation) }}" placeholder="Spouse, Son, Father" class="form-control">
                         </div>
                     </div>
 

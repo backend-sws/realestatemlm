@@ -25,6 +25,20 @@ class StoreAdminAssociateRequest extends BaseFormRequest
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'sponsor_code' => ['required', 'string', 'max:32'],
             'password' => ['required', Password::min(8)->letters()->numbers()],
+            'rank_slab_id' => ['nullable', 'integer', 'exists:rank_slabs,id'],
+            'father_husband_name' => ['nullable', 'string', 'max:150'],
+            'gender' => ['nullable', 'string', 'in:Male,Female,Other'],
+            'address' => ['nullable', 'string', 'max:500'],
+            'country' => ['nullable', 'string', 'max:80'],
+            'state' => ['nullable', 'string', 'max:100'],
+            'city' => ['nullable', 'string', 'max:100'],
+            'landmark' => ['nullable', 'string', 'max:150'],
+            'pincode' => ['nullable', 'string', 'max:20'],
+            'date_of_birth' => ['nullable', 'date'],
+            'pan_number' => ['nullable', 'string', 'regex:/^[A-Za-z]{5}[0-9]{4}[A-Za-z]{1}$/'],
+            'aadhar_number' => ['nullable', 'string', 'max:20'],
+            'nominee_name' => ['nullable', 'string', 'max:150'],
+            'nominee_relation' => ['nullable', 'string', 'max:80'],
         ];
     }
 }

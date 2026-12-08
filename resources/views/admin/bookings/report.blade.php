@@ -1,0 +1,175 @@
+@extends('layouts.admin')
+
+@section('title', 'Flexi Booking Report — Booking')
+@section('page-title', 'Booking — Flexi Booking Report')
+
+@section('content')
+    <div class="space-y-5 w-full">
+        @include('admin.bookings._nav')
+
+        @php
+            $blocksByProject = $projects->mapWithKeys(fn ($p) => [
+                $p->id => $p->blocks->map(fn ($b) => ['id' => $b->id, 'name' => $b->name])->values(),
+            ]);
+        @endphp
+
+        {{-- Search Criteria --}}
+        <section class="rounded-2xl border border-emerald-200 bg-white shadow-xs overflow-hidden">
+            <div class="admin-card-header px-5 py-3.5">
+                <h2 class="font-display text-sm font-bold tracking-wide uppercase">Search Criteria</h2>
+            </div>
+
+            <form method="GET" action="{{ route('admin.bookings.report') }}" class="p-5 space-y-4">
+                <div class="grid gap-4 md:grid-cols-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">From Booking Date</label>
+                        <input type="date" name="from_date" value="{{ $fromDate }}" class="form-control">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">To Booking Date</label>
+                        <input type="date" name="to_date" value="{{ $toDate }}" class="form-control">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Booking Id :</label>
+                        <input type="text" name="booking_id" value="{{ $bookingId }}" placeholder="BK-..." class="form-control">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Customer Id :</label>
+                        <input type="text" name="customer_id" value="{{ $customerId }}" placeholder="LD-..." class="form-control">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">User Name :</label>
+                        <input type="text" name="user_name" value="{{ $userName }}" placeholder="Customer name" class="form-control">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Sponsor Id :</label>
+                        <input type="text" name="sponsor_id" value="{{ $sponsorId }}" placeholder="RE-1001..." class="form-control">
+                    </div>
+                    <div>
+                        <label for="bk-report-project" class="block text-xs font-semibold text-slate-700 mb-1">Select Project :</label>
+                        <select id="bk-report-project" name="project_id" class="form-control">
+                            <option value="">Select Project</option>
+                            @foreach ($projects as $project)
+                                <option value="{{ $project->id }}" @selected($projectId === $project->id)>{{ $project->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label for="bk-report-block" class="block text-xs font-semibold text-slate-700 mb-1">Select Block :</label>
+                        <select id="bk-report-block" name="project_block_id" class="form-control">
+                            <option value="">Select Block</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Plot No :</label>
+                        <input type="text" name="plot_no" value="{{ $plotNo }}" placeholder="Plot number" class="form-control">
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2.5 pt-2 border-t border-slate-100">
+                    <button type="submit" class="btn-primary">Search</button>
+                    <a href="{{ route('admin.bookings.report') }}" class="btn-danger">Cancel</a>
+                    <button type="submit" name="export" value="1" class="btn-saffron">Excel / CSV</button>
+                </div>
+            </form>
+        </section>
+
+        {{-- Flexi Booking Report Table --}}
+        <section class="rounded-2xl border border-emerald-200 bg-white shadow-xs overflow-hidden">
+            <div class="admin-card-header-soft px-5 py-3.5 flex items-center justify-between gap-3">
+                <h3 class="font-display text-sm font-bold text-[#034F2F]">Flexi Booking Report ({{ $bookings->total() }})</h3>
+                <a href="{{ route('admin.bookings.new') }}" class="btn-primary btn-sm">+ New Booking</a>
+            </div>
+            <div class="p-4 space-y-4">
+                <x-ui.table id="flexi-booking-report-table" caption="Flexi Booking Report">
+                    <thead>
+                        <tr>
+                            <th scope="col">Booking Id</th>
+                            <th scope="col">Date</th>
+                            <th scope="col">Customer</th>
+                            <th scope="col">Sponsor</th>
+                            <th scope="col">Project / Plot</th>
+                            <th scope="col">Total</th>
+                            <th scope="col">Paid</th>
+                            <th scope="col">Balance</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Ledger</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($bookings as $booking)
+                            @php
+                                $paid = $booking->totalPaidAmount();
+                                $bal = max(0.0, $booking->netPayablePrice() - $paid);
+                            @endphp
+                            <tr>
+                                <th scope="row">{{ $booking->booking_number }}</th>
+                                <td data-label="Date">{{ $booking->created_at?->format('d M Y') }}</td>
+                                <td data-label="Customer">
+                                    <div class="font-semibold text-[#001935]">{{ $booking->lead?->name ?? '—' }}</div>
+                                    <div class="text-[11px] text-slate-500">{{ $booking->lead?->mobile }}</div>
+                                </td>
+                                <td data-label="Sponsor">
+                                    <div class="font-medium">{{ $booking->seller?->associate_code ?? '—' }}</div>
+                                    <div class="text-[11px] text-slate-500">{{ $booking->seller?->user?->name }}</div>
+                                </td>
+                                <td data-label="Project / Plot">
+                                    <div class="font-semibold text-[#034F2F]">{{ $booking->plot?->project?->name ?? '—' }}</div>
+                                    <div class="text-[11px] text-slate-600">Plot {{ $booking->plot?->plot_number }}</div>
+                                </td>
+                                <td data-label="Total">₹{{ number_format((float) $booking->agreed_price, 2) }}</td>
+                                <td data-label="Paid" class="font-semibold text-emerald-700">₹{{ number_format($paid, 2) }}</td>
+                                <td data-label="Balance" class="font-semibold text-amber-700">₹{{ number_format($bal, 2) }}</td>
+                                <td data-label="Status">
+                                    <span class="rounded-full bg-[#eaf7f0] px-2.5 py-0.5 text-[11px] font-bold text-[#034F2F]">
+                                        {{ $booking->status->label() }}
+                                    </span>
+                                </td>
+                                <td data-label="Ledger">
+                                    <a href="{{ route('admin.bookings.ledger', ['booking_id' => $booking->booking_number]) }}" class="text-xs font-semibold text-[#EC7308] hover:underline">
+                                        View Ledger →
+                                    </a>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="10" class="text-center text-slate-500 py-8">No bookings found for selected filters.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </x-ui.table>
+
+                @if ($bookings->hasPages())
+                    <div class="pt-2">{{ $bookings->links() }}</div>
+                @endif
+            </div>
+        </section>
+    </div>
+
+    <script>
+        (function () {
+            const blocksByProject = @json($blocksByProject);
+            const projectSelect = document.getElementById('bk-report-project');
+            const blockSelect = document.getElementById('bk-report-block');
+            const selectedBlockId = "{{ $blockId }}";
+
+            function populateBlocks() {
+                const pid = projectSelect.value;
+                const blocks = blocksByProject[pid] || [];
+                blockSelect.innerHTML = '<option value="">Select Block</option>';
+                blocks.forEach(function (b) {
+                    const opt = document.createElement('option');
+                    opt.value = b.id;
+                    opt.textContent = b.name;
+                    if (String(b.id) === String(selectedBlockId)) {
+                        opt.selected = true;
+                    }
+                    blockSelect.appendChild(opt);
+                });
+            }
+
+            projectSelect.addEventListener('change', populateBlocks);
+            populateBlocks();
+        })();
+    </script>
+@endsection

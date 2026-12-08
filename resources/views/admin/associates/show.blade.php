@@ -1,64 +1,93 @@
 @extends('layouts.admin')
 
-@section('title', $associate->associate_code . ' — Associate Profile')
+@section('title', $associate->associate_code . ' — Complete Associate Profile')
 @section('page-title', 'Associate Profile: ' . $associate->associate_code)
-@section('page-subtitle', 'Masked KYC & Bank Verification (Access Logged)')
+@section('page-subtitle', 'Complete Profile, Bank & KYC Verification (Approve / Reject with Reason) & Tree Line')
 
 @section('content')
-    <div class="space-y-8">
+    <div class="space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <a href="{{ route('admin.associates.index') }}" class="btn-secondary btn-sm">← Back to Associates</a>
+            <a href="{{ route('admin.genealogy.index') }}" class="btn-saffron btn-sm">Full Genealogy Tree →</a>
+        </div>
+
         <div class="grid gap-6 lg:grid-cols-12">
-            {{-- Profile Summary --}}
-            <section class="lg:col-span-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
-                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            {{-- Complete Personal, Address, Nominee & Bank Profile --}}
+            <section class="lg:col-span-5 rounded-2xl border border-emerald-200 bg-white shadow-sm overflow-hidden">
+                <div class="admin-card-header px-6 py-4 flex items-center justify-between gap-3">
                     <div>
-                        <h2 class="text-lg font-bold text-slate-900">{{ $associate->user?->name }}</h2>
-                        <p class="text-xs font-mono text-slate-500">{{ $associate->associate_code }} • {{ $associate->referral_code }}</p>
+                        <h2 class="font-display text-base font-bold">{{ $associate->user?->name }}</h2>
+                        <p class="text-xs font-mono">{{ $associate->associate_code }} &middot; {{ $associate->referral_code }}</p>
                     </div>
-                    <span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-900">{{ $associate->kyc_status->label() }}</span>
+                    <span class="rounded-full px-3 py-1 text-xs font-bold {{ $associate->kyc_status === \App\Enums\KycStatus::Verified ? 'bg-emerald-100 text-emerald-900' : ($associate->kyc_status === \App\Enums\KycStatus::Rejected ? 'bg-rose-100 text-rose-900' : 'bg-amber-100 text-amber-900') }}">
+                        {{ $associate->kyc_status->label() }}
+                    </span>
                 </div>
 
-                <dl class="space-y-2 text-sm">
-                    <div class="flex justify-between"><dt class="text-slate-500">Email</dt><dd class="font-medium">{{ $associate->user?->email }}</dd></div>
-                    <div class="flex justify-between"><dt class="text-slate-500">Mobile</dt><dd class="font-medium">{{ $associate->user?->mobile }}</dd></div>
-                    <div class="flex justify-between"><dt class="text-slate-500">Primary Sponsor</dt><dd class="font-medium">{{ $associate->sponsor ? $associate->sponsor->associate_code . ' (' . $associate->sponsor->user?->name . ')' : 'Company Root' }}</dd></div>
-                    <div class="flex justify-between"><dt class="text-slate-500">PAN (Masked)</dt><dd class="font-mono font-semibold">{{ $pan_masked }}</dd></div>
-                    <div class="flex justify-between"><dt class="text-slate-500">Bank Account (Masked)</dt><dd class="font-mono font-semibold">{{ $bank_masked }}</dd></div>
-                    <div class="flex justify-between"><dt class="text-slate-500">IFSC / Bank</dt><dd class="font-medium">{{ $associate->ifsc_code ?? '—' }} {{ $associate->bank_name ? '(' . $associate->bank_name . ')' : '' }}</dd></div>
-                </dl>
-
-                @if ($can_edit_kyc && ($associate->pan_document_path || $associate->bank_proof_path))
-                    <div class="pt-3 border-t border-slate-100 space-y-2">
-                        <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Uploaded KYC Documents</div>
-                        <div class="flex flex-wrap gap-2">
-                            @if ($associate->pan_document_path)
-                                <a href="{{ route('documents.kyc', ['associate' => $associate, 'type' => 'pan']) }}" class="btn-secondary btn-sm">
-                                    View PAN Document
-                                </a>
-                            @endif
-                            @if ($associate->bank_proof_path)
-                                <a href="{{ route('documents.kyc', ['associate' => $associate, 'type' => 'bank']) }}" class="btn-secondary btn-sm">
-                                    View Bank / Cheque Proof
-                                </a>
-                            @endif
+                <div class="p-6 space-y-5">
+                    @if ($associate->kyc_status === \App\Enums\KycStatus::Rejected && $associate->kyc_rejection_reason)
+                        <div class="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-900">
+                            <strong>Last Rejection Reason:</strong> {{ $associate->kyc_rejection_reason }}
                         </div>
-                    </div>
-                @endif
+                    @endif
 
-                <div class="pt-3">
-                    <a href="{{ route('admin.associates.index') }}" class="text-xs font-semibold text-emerald-900 hover:underline">← Back to Associates</a>
+                    <dl class="space-y-2 text-xs">
+                        <div class="flex justify-between gap-2"><dt class="text-slate-500">Rank / Level</dt><dd class="font-semibold text-[#034F2F]">{{ $associate->rankSlab?->name ?? 'Standard Associate' }}</dd></div>
+                        <div class="flex justify-between gap-2"><dt class="text-slate-500">Email</dt><dd class="font-medium">{{ $associate->user?->email }}</dd></div>
+                        <div class="flex justify-between gap-2"><dt class="text-slate-500">Mobile</dt><dd class="font-medium">{{ $associate->user?->mobile }}</dd></div>
+                        <div class="flex justify-between gap-2"><dt class="text-slate-500">Father / Husband</dt><dd class="font-medium">{{ $associate->father_husband_name ?: '—' }}</dd></div>
+                        <div class="flex justify-between gap-2"><dt class="text-slate-500">Gender / DOB</dt><dd class="font-medium">{{ $associate->gender ?: '—' }} {{ $associate->date_of_birth ? '• ' . $associate->date_of_birth->format('d M Y') : '' }}</dd></div>
+                        <div class="flex justify-between gap-2"><dt class="text-slate-500">Address</dt><dd class="font-medium text-right">{{ $associate->address ?: '—' }}</dd></div>
+                        <div class="flex justify-between gap-2"><dt class="text-slate-500">City / State / Pin</dt><dd class="font-medium text-right">{{ trim(($associate->city ?? '') . ($associate->state ? ', ' . $associate->state : '') . ($associate->pincode ? ' - ' . $associate->pincode : ''), ', -') ?: '—' }}</dd></div>
+                        <div class="flex justify-between gap-2"><dt class="text-slate-500">Nominee</dt><dd class="font-medium">{{ $associate->nominee_name ? $associate->nominee_name . ($associate->nominee_relation ? ' (' . $associate->nominee_relation . ')' : '') : '—' }}</dd></div>
+                        <div class="flex justify-between gap-2 pt-2 border-t border-slate-100"><dt class="text-slate-500">Primary Sponsor</dt><dd class="font-semibold text-[#001935]">{{ $associate->sponsor ? $associate->sponsor->associate_code . ' (' . $associate->sponsor->user?->name . ')' : 'Company Root' }}</dd></div>
+                        <div class="flex justify-between gap-2"><dt class="text-slate-500">PAN (Masked)</dt><dd class="font-mono font-semibold">{{ $pan_masked }}</dd></div>
+                        <div class="flex justify-between gap-2"><dt class="text-slate-500">Aadhar No.</dt><dd class="font-mono font-semibold">{{ $associate->aadhar_number ?: '—' }}</dd></div>
+                        <div class="flex justify-between gap-2"><dt class="text-slate-500">Account Name</dt><dd class="font-medium">{{ $associate->account_holder_name ?: '—' }}</dd></div>
+                        <div class="flex justify-between gap-2"><dt class="text-slate-500">Bank Account (Masked)</dt><dd class="font-mono font-semibold">{{ $bank_masked }}</dd></div>
+                        <div class="flex justify-between gap-2"><dt class="text-slate-500">IFSC / Bank / Branch</dt><dd class="font-medium text-right">{{ $associate->ifsc_code ?? '—' }} {{ $associate->bank_name ? '(' . $associate->bank_name . ($associate->branch_name ? ', ' . $associate->branch_name : '') . ')' : '' }}</dd></div>
+                        <div class="flex justify-between gap-2"><dt class="text-slate-500">Account Type</dt><dd class="font-medium">{{ $associate->account_type ?: '—' }}</dd></div>
+                    </dl>
+
+                    @if ($can_edit_kyc && ($associate->pan_document_path || $associate->bank_proof_path || $associate->aadhar_document_path))
+                        <div class="pt-3 border-t border-slate-100 space-y-2">
+                            <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Uploaded KYC Documents</div>
+                            <div class="flex flex-wrap gap-2">
+                                @if ($associate->pan_document_path)
+                                    <a href="{{ route('documents.kyc', ['associate' => $associate, 'type' => 'pan']) }}" class="btn-secondary btn-sm">
+                                        View PAN Document
+                                    </a>
+                                @endif
+                                @if ($associate->aadhar_document_path)
+                                    <a href="{{ route('documents.kyc', ['associate' => $associate, 'type' => 'aadhar']) }}" class="btn-secondary btn-sm">
+                                        View Aadhaar Document
+                                    </a>
+                                @endif
+                                @if ($associate->bank_proof_path)
+                                    <a href="{{ route('documents.kyc', ['associate' => $associate, 'type' => 'bank']) }}" class="btn-secondary btn-sm">
+                                        View Bank / Cheque Proof
+                                    </a>
+                                @endif
+                            </div>
+                        </div>
+                    @endif
                 </div>
             </section>
 
-            {{-- KYC Verification Form (Super Admin & Finance Admin Only) --}}
+            {{-- KYC Approve / Reject with Reason & Admin Document Upload --}}
             @if ($can_edit_kyc)
-                <section class="lg:col-span-7 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
-                    <h2 class="text-lg font-bold text-slate-900">KYC &amp; Bank Verification</h2>
-                    <form method="POST" action="{{ route('admin.associates.kyc.update', $associate) }}" class="grid gap-4 sm:grid-cols-2">
+                <section class="lg:col-span-7 rounded-2xl border border-emerald-200 bg-white shadow-sm overflow-hidden">
+                    <div class="admin-card-header px-6 py-4">
+                        <h2 class="font-display text-base font-bold">KYC &amp; Bank Verification (Approve / Reject with Reason)</h2>
+                        <p class="text-xs">Review uploaded documents, upload/update proofs if needed, and approve or reject with audit reason.</p>
+                    </div>
+
+                    <form method="POST" action="{{ route('admin.associates.kyc.update', $associate) }}" enctype="multipart/form-data" class="p-6 grid gap-4 sm:grid-cols-2">
                         @csrf
                         @method('PUT')
 
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">KYC Status *</label>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">KYC Decision *</label>
                             <select name="kyc_status" class="form-control" required>
                                 @foreach ($kycStatuses as $kyc)
                                     <option value="{{ $kyc->value }}" @selected($associate->kyc_status === $kyc)>{{ $kyc->label() }}</option>
@@ -77,7 +106,17 @@
 
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Update PAN (Optional)</label>
-                            <input name="pan_number" type="text" placeholder="e.g. XXXXX9999X" class="form-control">
+                            <input name="pan_number" type="text" placeholder="e.g. XXXXX9999X" class="form-control uppercase">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Aadhar No (Optional)</label>
+                            <input name="aadhar_number" type="text" value="{{ old('aadhar_number', $associate->aadhar_number) }}" class="form-control">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Account Holder Name</label>
+                            <input name="account_holder_name" type="text" value="{{ old('account_holder_name', $associate->account_holder_name) }}" class="form-control">
                         </div>
 
                         <div>
@@ -87,7 +126,7 @@
 
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">IFSC Code</label>
-                            <input name="ifsc_code" type="text" value="{{ old('ifsc_code', $associate->ifsc_code) }}" placeholder="SBIN0001234" class="form-control">
+                            <input name="ifsc_code" type="text" value="{{ old('ifsc_code', $associate->ifsc_code) }}" placeholder="SBIN0001234" class="form-control uppercase">
                         </div>
 
                         <div>
@@ -95,20 +134,78 @@
                             <input name="bank_name" type="text" value="{{ old('bank_name', $associate->bank_name) }}" class="form-control">
                         </div>
 
-                        <div class="sm:col-span-2">
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Audit Reason *</label>
-                            <input name="reason" type="text" required placeholder="e.g. Verified PAN & cancelled cheque" class="form-control">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Branch Name</label>
+                            <input name="branch_name" type="text" value="{{ old('branch_name', $associate->branch_name) }}" class="form-control">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Account Type</label>
+                            <select name="account_type" class="form-control">
+                                <option value="">Select</option>
+                                <option value="Savings" @selected(old('account_type', $associate->account_type) === 'Savings')>Savings</option>
+                                <option value="Current" @selected(old('account_type', $associate->account_type) === 'Current')>Current</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Upload PAN Document (Optional)</label>
+                            <input name="pan_document" type="file" accept=".pdf,.jpg,.jpeg,.png" class="form-control text-xs">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Upload Aadhaar Document (Optional)</label>
+                            <input name="aadhar_document" type="file" accept=".pdf,.jpg,.jpeg,.png" class="form-control text-xs">
                         </div>
 
                         <div class="sm:col-span-2">
-                            <button type="submit" class="rounded-xl bg-emerald-900 px-6 py-3 text-xs font-bold text-white hover:bg-emerald-950 cursor-pointer">
-                                Save KYC &amp; Audit
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Upload Bank / Cheque Proof (Optional)</label>
+                            <input name="bank_proof" type="file" accept=".pdf,.jpg,.jpeg,.png" class="form-control text-xs">
+                        </div>
+
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Approval / Rejection Reason (Audit Log) *</label>
+                            <input name="reason" type="text" required placeholder="e.g. Verified PAN & cancelled cheque OR Rejected: blurred PAN" class="form-control">
+                        </div>
+
+                        <div class="sm:col-span-2 pt-2">
+                            <button type="submit" class="btn-primary">
+                                Save KYC Decision &amp; Audit
                             </button>
                         </div>
                     </form>
                 </section>
             @endif
         </div>
+
+        {{-- Upline Chain & Visual Downline Tree Line --}}
+        <section class="rounded-2xl border border-emerald-200 bg-white p-6 shadow-sm space-y-5">
+            <div>
+                <h2 class="font-display text-base font-bold text-[#001935]">Upline Sponsor Chain &amp; Downline Tree Line</h2>
+                <p class="text-xs text-slate-600 mt-0.5">Complete hierarchy path from Company Root down through {{ $associate->associate_code }} and their downline network.</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 rounded-xl border border-emerald-100 bg-[#f6fbf8] p-3">
+                <span class="rounded-lg bg-[#034F2F] px-2.5 py-1 text-xs font-bold text-white">Company Root</span>
+                @foreach (array_reverse($uplineChain) as $upline)
+                    <span class="text-slate-400 font-bold">→</span>
+                    <a href="{{ route('admin.associates.show', $upline) }}" class="rounded-lg border border-emerald-200 bg-white px-2.5 py-1 text-xs font-semibold text-[#034F2F] hover:bg-[#eaf7f0]">
+                        {{ $upline->associate_code }} ({{ $upline->user?->name }})
+                    </a>
+                @endforeach
+                <span class="text-slate-400 font-bold">→</span>
+                <span class="rounded-lg bg-[#EC7308] px-2.5 py-1 text-xs font-bold text-white">
+                    {{ $associate->associate_code }} ({{ $associate->user?->name }})
+                </span>
+            </div>
+
+            <x-ui.genealogy-canvas
+                :id="'admin-associate-tree-' . $associate->id"
+                :roots="[$downlineTree]"
+                :title="'Downline Tree Line — ' . $associate->associate_code"
+                subtitle="Drag to pan, zoom, or search any downline associate in this branch."
+            />
+        </section>
 
         {{-- Sponsor Change History --}}
         <section>

@@ -157,6 +157,20 @@ class AssociateService extends BaseService
                 'associate_code' => $this->generateUniqueAssociateCode(),
                 'referral_code' => $this->generateUniqueReferralCode(),
                 'sponsor_id' => $sponsor->id,
+                'rank_slab_id' => $data['rank_slab_id'] ?? null,
+                'father_husband_name' => $data['father_husband_name'] ?? null,
+                'gender' => $data['gender'] ?? null,
+                'address' => $data['address'] ?? null,
+                'country' => $data['country'] ?? 'India',
+                'state' => $data['state'] ?? null,
+                'city' => $data['city'] ?? null,
+                'landmark' => $data['landmark'] ?? null,
+                'pincode' => $data['pincode'] ?? null,
+                'date_of_birth' => $data['date_of_birth'] ?? null,
+                'pan_encrypted' => ! empty($data['pan_number']) ? strtoupper(trim((string) $data['pan_number'])) : null,
+                'aadhar_number' => $data['aadhar_number'] ?? null,
+                'nominee_name' => $data['nominee_name'] ?? null,
+                'nominee_relation' => $data['nominee_relation'] ?? null,
                 'kyc_status' => KycStatus::Pending,
                 'status' => 'ACTIVE',
                 'activated_at' => now(),
@@ -228,13 +242,19 @@ class AssociateService extends BaseService
      *
      * @param  array{kyc_status: string, pan_number?: ?string, bank_account_number?: ?string, ifsc_code?: ?string, bank_name?: ?string, status: string, reason: string}  $data
      */
-    public function updateKycAndBank(User $actor, Associate $associate, array $data): ServiceResult
-    {
+    public function updateKycAndBank(
+        User $actor,
+        Associate $associate,
+        array $data,
+        ?UploadedFile $panFile = null,
+        ?UploadedFile $bankFile = null,
+        ?UploadedFile $aadharFile = null,
+    ): ServiceResult {
         if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::FinanceAdmin)) {
             throw new UnauthorizedActionException('Only Super Admin or Finance Admin can verify KYC & bank details.');
         }
 
-        return $this->runInTransaction(function () use ($associate, $data): ServiceResult {
+        return $this->runInTransaction(function () use ($associate, $data, $panFile, $bankFile, $aadharFile): ServiceResult {
             $before = [
                 'kyc_status' => $associate->kyc_status->value,
                 'status' => $associate->status,
@@ -243,12 +263,35 @@ class AssociateService extends BaseService
 
             $targetKyc = KycStatus::from($data['kyc_status']);
 
+            $panDocPath = $associate->pan_document_path;
+            if ($panFile !== null) {
+                $panDocPath = Storage::disk('local')->putFile("kyc-docs/{$associate->id}", $panFile);
+            }
+
+            $bankProofPath = $associate->bank_proof_path;
+            if ($bankFile !== null) {
+                $bankProofPath = Storage::disk('local')->putFile("kyc-docs/{$associate->id}", $bankFile);
+            }
+
+            $aadharDocPath = $associate->aadhar_document_path;
+            if ($aadharFile !== null) {
+                $aadharDocPath = Storage::disk('local')->putFile("kyc-docs/{$associate->id}", $aadharFile);
+            }
+
             $associate->update([
                 'kyc_status' => $targetKyc,
-                'pan_encrypted' => $data['pan_number'] ?? $associate->pan_encrypted,
+                'kyc_rejection_reason' => $targetKyc === KycStatus::Rejected ? $data['reason'] : null,
+                'pan_encrypted' => ! empty($data['pan_number']) ? strtoupper(trim((string) $data['pan_number'])) : $associate->pan_encrypted,
+                'aadhar_number' => $data['aadhar_number'] ?? $associate->aadhar_number,
                 'bank_account_encrypted' => $data['bank_account_number'] ?? $associate->bank_account_encrypted,
+                'account_holder_name' => $data['account_holder_name'] ?? $associate->account_holder_name,
                 'ifsc_code' => isset($data['ifsc_code']) ? strtoupper(trim($data['ifsc_code'])) : $associate->ifsc_code,
                 'bank_name' => $data['bank_name'] ?? $associate->bank_name,
+                'branch_name' => $data['branch_name'] ?? $associate->branch_name,
+                'account_type' => $data['account_type'] ?? $associate->account_type,
+                'pan_document_path' => $panDocPath,
+                'bank_proof_path' => $bankProofPath,
+                'aadhar_document_path' => $aadharDocPath,
                 'bank_verified_at' => $targetKyc === KycStatus::Verified ? now() : null,
                 'status' => $data['status'],
             ]);
@@ -282,12 +325,13 @@ class AssociateService extends BaseService
         array $data,
         ?UploadedFile $panFile = null,
         ?UploadedFile $bankFile = null,
+        ?UploadedFile $aadharFile = null,
     ): ServiceResult {
         if ($actor->id !== $associate->user_id) {
             throw new UnauthorizedActionException('You can only submit KYC documents for your own Associate account.');
         }
 
-        return $this->runInTransaction(function () use ($associate, $data, $panFile, $bankFile): ServiceResult {
+        return $this->runInTransaction(function () use ($associate, $data, $panFile, $bankFile, $aadharFile): ServiceResult {
             $locked = Associate::query()->lockForUpdate()->findOrFail($associate->id);
             $before = [
                 'kyc_status' => $locked->kyc_status->value,
@@ -306,6 +350,11 @@ class AssociateService extends BaseService
                 $bankProofPath = Storage::disk('local')->putFile("kyc-docs/{$locked->id}", $bankFile);
             }
 
+            $aadharDocPath = $locked->aadhar_document_path;
+            if ($aadharFile !== null) {
+                $aadharDocPath = Storage::disk('local')->putFile("kyc-docs/{$locked->id}", $aadharFile);
+            }
+
             $panInput = trim((string) ($data['pan_number'] ?? ''));
             $bankInput = trim((string) ($data['bank_account_number'] ?? ''));
 
@@ -320,11 +369,16 @@ class AssociateService extends BaseService
             $locked->update([
                 'pan_encrypted' => $panInput !== '' ? strtoupper($panInput) : $locked->pan_encrypted,
                 'bank_account_encrypted' => $bankInput !== '' ? $bankInput : $locked->bank_account_encrypted,
+                'account_holder_name' => $data['account_holder_name'] ?? $locked->account_holder_name,
                 'ifsc_code' => strtoupper(trim($data['ifsc_code'])),
                 'bank_name' => trim($data['bank_name']),
+                'branch_name' => $data['branch_name'] ?? $locked->branch_name,
+                'account_type' => $data['account_type'] ?? $locked->account_type,
                 'pan_document_path' => $panDocPath,
                 'bank_proof_path' => $bankProofPath,
+                'aadhar_document_path' => $aadharDocPath,
                 'kyc_status' => KycStatus::Pending,
+                'kyc_rejection_reason' => null,
                 'bank_verified_at' => null,
             ]);
 

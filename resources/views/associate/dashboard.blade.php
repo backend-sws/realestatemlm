@@ -494,6 +494,10 @@
 
                     <dl class="space-y-2.5 text-xs">
                         <div class="flex justify-between gap-2">
+                            <dt class="text-slate-500">Account Name</dt>
+                            <dd class="font-semibold text-slate-900">{{ $associate->account_holder_name ?: $user->name }}</dd>
+                        </div>
+                        <div class="flex justify-between gap-2">
                             <dt class="text-slate-500">PAN Number</dt>
                             <dd class="font-mono font-bold text-slate-900">{{ $pan_masked }}</dd>
                         </div>
@@ -506,10 +510,20 @@
                             <dd class="font-mono font-semibold text-slate-800">{{ $associate->ifsc_code ?: 'Not Provided' }}</dd>
                         </div>
                         <div class="flex justify-between gap-2">
-                            <dt class="text-slate-500">Bank Name</dt>
-                            <dd class="font-semibold text-slate-800">{{ $associate->bank_name ?: 'Not Provided' }}</dd>
+                            <dt class="text-slate-500">Bank &amp; Branch</dt>
+                            <dd class="font-semibold text-slate-800">{{ $associate->bank_name ?: 'Not Provided' }} {{ $associate->branch_name ? '(' . $associate->branch_name . ')' : '' }}</dd>
+                        </div>
+                        <div class="flex justify-between gap-2">
+                            <dt class="text-slate-500">Account Type</dt>
+                            <dd class="font-semibold text-slate-800">{{ $associate->account_type ?: 'Savings' }}</dd>
                         </div>
                     </dl>
+
+                    @if ($associate->kyc_status === \App\Enums\KycStatus::Rejected && $associate->kyc_rejection_reason)
+                        <div class="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
+                            <strong>Rejection Reason:</strong> {{ $associate->kyc_rejection_reason }}
+                        </div>
+                    @endif
 
                     <div class="pt-3 border-t border-slate-100 space-y-2 text-xs">
                         <div class="font-bold text-slate-700">Uploaded Documents</div>
@@ -522,6 +536,12 @@
                                 <span class="text-slate-500">PAN proof not uploaded</span>
                             @endif
 
+                            @if ($associate->aadhar_document_path)
+                                <a href="{{ route('documents.kyc', ['associate' => $associate, 'type' => 'aadhar']) }}" class="btn-secondary btn-sm">
+                                    Download Aadhaar
+                                </a>
+                            @endif
+
                             @if ($associate->bank_proof_path)
                                 <a href="{{ route('documents.kyc', ['associate' => $associate, 'type' => 'bank']) }}" class="btn-secondary btn-sm">
                                     Download Bank Proof
@@ -531,67 +551,101 @@
                     </div>
                 </section>
 
-                <section class="lg:col-span-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
-                    <div>
-                        <h2 class="text-base font-bold text-slate-900">Submit / Update KYC &amp; Bank Details</h2>
-                        <p class="text-xs text-slate-600 mt-0.5">Submitting updated details sets KYC status to <strong>Pending Verification</strong> until Finance reviews your uploaded documents.</p>
+                <section class="lg:col-span-8 rounded-2xl border border-emerald-200 bg-white shadow-sm overflow-hidden">
+                    <div class="admin-card-header px-6 py-4">
+                        <h2 class="font-display text-sm font-bold uppercase tracking-wide">Your Bank Detail — Submit / Update KYC</h2>
+                        <p class="text-xs mt-0.5">Submitting updated bank or KYC details sets status to <strong>Pending Verification</strong> until Admin/Finance approves.</p>
                     </div>
 
-                    <form method="POST" action="{{ route('associate.kyc.submit') }}" enctype="multipart/form-data" class="grid gap-4 sm:grid-cols-2">
+                    <form method="POST" action="{{ route('associate.kyc.submit') }}" enctype="multipart/form-data" class="p-6 space-y-5">
                         @csrf
 
-                        <div>
-                            <label for="self-pan" class="block text-xs font-semibold text-slate-700 mb-1">PAN Number (e.g. ABCDE1234F)</label>
-                            <input id="self-pan" name="pan_number" type="text" placeholder="Leave blank to keep existing PAN" class="form-control uppercase">
-                            @error('pan_number')
-                                <span class="text-xs text-rose-700">{{ $message }}</span>
-                            @enderror
+                        <div class="grid gap-4 sm:grid-cols-3">
+                            <div>
+                                <label for="self-acc-name" class="block text-xs font-semibold text-slate-700 mb-1">Account Name</label>
+                                <input id="self-acc-name" name="account_holder_name" type="text" value="{{ old('account_holder_name', $associate->account_holder_name ?? $user->name) }}" class="form-control">
+                            </div>
+
+                            <div>
+                                <label for="self-acc" class="block text-xs font-semibold text-slate-700 mb-1">Account No.</label>
+                                <input id="self-acc" name="bank_account_number" type="text" inputmode="numeric" placeholder="Leave blank to keep existing" class="form-control">
+                                @error('bank_account_number')
+                                    <span class="text-xs text-rose-700">{{ $message }}</span>
+                                @enderror
+                            </div>
+
+                            <div>
+                                <label for="self-bank" class="block text-xs font-semibold text-slate-700 mb-1">Bank *</label>
+                                <input id="self-bank" name="bank_name" type="text" required value="{{ old('bank_name', $associate->bank_name) }}" placeholder="e.g. SBI, HDFC, IOB" class="form-control">
+                                @error('bank_name')
+                                    <span class="text-xs text-rose-700">{{ $message }}</span>
+                                @enderror
+                            </div>
+
+                            <div>
+                                <label for="self-branch" class="block text-xs font-semibold text-slate-700 mb-1">Branch Name</label>
+                                <input id="self-branch" name="branch_name" type="text" value="{{ old('branch_name', $associate->branch_name) }}" placeholder="Branch city/area" class="form-control">
+                            </div>
+
+                            <div>
+                                <label for="self-ifsc" class="block text-xs font-semibold text-slate-700 mb-1">IFS Code *</label>
+                                <input id="self-ifsc" name="ifsc_code" type="text" required value="{{ old('ifsc_code', $associate->ifsc_code) }}" placeholder="SBIN0001234" class="form-control uppercase">
+                                @error('ifsc_code')
+                                    <span class="text-xs text-rose-700">{{ $message }}</span>
+                                @enderror
+                            </div>
+
+                            <div>
+                                <label for="self-acc-type" class="block text-xs font-semibold text-slate-700 mb-1">Account Type</label>
+                                <select id="self-acc-type" name="account_type" class="form-control">
+                                    <option value="Savings" @selected(old('account_type', $associate->account_type ?? 'Savings') === 'Savings')>Savings</option>
+                                    <option value="Current" @selected(old('account_type', $associate->account_type) === 'Current')>Current</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label for="self-pan" class="block text-xs font-semibold text-slate-700 mb-1">PAN No. (e.g. ABCDE1234F)</label>
+                                <input id="self-pan" name="pan_number" type="text" placeholder="Leave blank to keep existing" class="form-control uppercase">
+                                @error('pan_number')
+                                    <span class="text-xs text-rose-700">{{ $message }}</span>
+                                @enderror
+                            </div>
                         </div>
 
-                        <div>
-                            <label for="self-acc" class="block text-xs font-semibold text-slate-700 mb-1">Bank Account Number</label>
-                            <input id="self-acc" name="bank_account_number" type="text" inputmode="numeric" placeholder="Leave blank to keep existing A/C" class="form-control">
-                            @error('bank_account_number')
-                                <span class="text-xs text-rose-700">{{ $message }}</span>
-                            @enderror
+                        <div class="pt-4 border-t border-slate-200 space-y-3">
+                            <h3 class="font-display text-xs font-bold uppercase tracking-wider text-[#034F2F]">Upload KYC And Bank Details</h3>
+                            <div class="grid gap-4 sm:grid-cols-3">
+                                <div>
+                                    <label for="self-pan-doc" class="block text-xs font-semibold text-slate-700 mb-1">Upload PAN Card</label>
+                                    <input id="self-pan-doc" name="pan_document" type="file" accept=".pdf,.jpg,.jpeg,.png" class="form-control text-xs">
+                                    @error('pan_document')
+                                        <span class="text-xs text-rose-700">{{ $message }}</span>
+                                    @enderror
+                                </div>
+
+                                <div>
+                                    <label for="self-aadhar-doc" class="block text-xs font-semibold text-slate-700 mb-1">Upload Aadhaar Card</label>
+                                    <input id="self-aadhar-doc" name="aadhar_document" type="file" accept=".pdf,.jpg,.jpeg,.png" class="form-control text-xs">
+                                    @error('aadhar_document')
+                                        <span class="text-xs text-rose-700">{{ $message }}</span>
+                                    @enderror
+                                </div>
+
+                                <div>
+                                    <label for="self-bank-doc" class="block text-xs font-semibold text-slate-700 mb-1">Upload Bank Details (Cheque / Passbook)</label>
+                                    <input id="self-bank-doc" name="bank_proof" type="file" accept=".pdf,.jpg,.jpeg,.png" class="form-control text-xs">
+                                    @error('bank_proof')
+                                        <span class="text-xs text-rose-700">{{ $message }}</span>
+                                    @enderror
+                                </div>
+                            </div>
                         </div>
 
-                        <div>
-                            <label for="self-ifsc" class="block text-xs font-semibold text-slate-700 mb-1">IFSC Code *</label>
-                            <input id="self-ifsc" name="ifsc_code" type="text" required value="{{ old('ifsc_code', $associate->ifsc_code) }}" placeholder="SBIN0001234" class="form-control uppercase">
-                            @error('ifsc_code')
-                                <span class="text-xs text-rose-700">{{ $message }}</span>
-                            @enderror
-                        </div>
-
-                        <div>
-                            <label for="self-bank" class="block text-xs font-semibold text-slate-700 mb-1">Bank Name *</label>
-                            <input id="self-bank" name="bank_name" type="text" required value="{{ old('bank_name', $associate->bank_name) }}" placeholder="State Bank of India" class="form-control">
-                            @error('bank_name')
-                                <span class="text-xs text-rose-700">{{ $message }}</span>
-                            @enderror
-                        </div>
-
-                        <div>
-                            <label for="self-pan-doc" class="block text-xs font-semibold text-slate-700 mb-1">PAN Card Copy (PDF / JPG / PNG, max 5MB)</label>
-                            <input id="self-pan-doc" name="pan_document" type="file" accept=".pdf,.jpg,.jpeg,.png" class="form-control text-xs">
-                            @error('pan_document')
-                                <span class="text-xs text-rose-700">{{ $message }}</span>
-                            @enderror
-                        </div>
-
-                        <div>
-                            <label for="self-bank-doc" class="block text-xs font-semibold text-slate-700 mb-1">Cancelled Cheque / Passbook Proof (PDF / JPG / PNG, max 5MB)</label>
-                            <input id="self-bank-doc" name="bank_proof" type="file" accept=".pdf,.jpg,.jpeg,.png" class="form-control text-xs">
-                            @error('bank_proof')
-                                <span class="text-xs text-rose-700">{{ $message }}</span>
-                            @enderror
-                        </div>
-
-                        <div class="sm:col-span-2 pt-2">
+                        <div class="flex flex-wrap items-center gap-2.5 pt-2">
                             <button type="submit" class="btn-primary">
                                 Submit KYC &amp; Documents for Approval
                             </button>
+                            <a href="{{ route('associate.dashboard', ['tab' => 'kyc']) }}" class="btn-danger">Cancel</a>
                         </div>
                     </form>
                 </section>

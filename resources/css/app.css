@@ -873,19 +873,63 @@ dialog.ui-modal::backdrop {
     min-block-size: 44px;
     padding: 0.6rem 1.15rem;
     border-radius: 0.75rem;
-    background: linear-gradient(135deg, #059669, #0f766e);
+    background: linear-gradient(135deg, #034F2F, #009966);
     color: #ffffff;
     font-size: 0.78rem;
     font-weight: 700;
     letter-spacing: 0.01em;
-    box-shadow: 0 2px 6px rgba(5, 150, 105, 0.18);
+    box-shadow: 0 3px 10px rgba(3, 79, 47, 0.22);
     transition: transform 0.15s var(--ease), box-shadow 0.15s var(--ease), filter 0.15s var(--ease);
     cursor: pointer;
 }
 
 .btn-primary:hover {
+    filter: brightness(1.06);
+    box-shadow: 0 6px 16px rgba(0, 153, 102, 0.28);
+}
+
+.btn-saffron {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    min-block-size: 44px;
+    padding: 0.6rem 1.15rem;
+    border-radius: 0.75rem;
+    background: linear-gradient(135deg, #EC7308, #d95f02);
+    color: #ffffff;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    box-shadow: 0 3px 10px rgba(236, 115, 8, 0.24);
+    transition: transform 0.15s var(--ease), box-shadow 0.15s var(--ease), filter 0.15s var(--ease);
+    cursor: pointer;
+}
+
+.btn-saffron:hover {
+    filter: brightness(1.05);
+    box-shadow: 0 6px 16px rgba(236, 115, 8, 0.32);
+}
+
+.btn-danger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    min-block-size: 44px;
+    padding: 0.6rem 1.1rem;
+    border-radius: 0.75rem;
+    background: linear-gradient(135deg, #ef4444, #dc2626);
+    color: #ffffff;
+    font-size: 0.78rem;
+    font-weight: 700;
+    box-shadow: 0 2px 6px rgba(220, 38, 38, 0.2);
+    transition: filter 0.15s var(--ease);
+    cursor: pointer;
+}
+
+.btn-danger:hover {
     filter: brightness(0.95);
-    box-shadow: 0 4px 12px rgba(5, 150, 105, 0.24);
 }
 
 .btn-secondary {
@@ -1012,4 +1056,43 @@ dialog.ui-modal::backdrop {
     background-color: #059669;
     color: #ffffff;
     border-color: #047857;
+}
+
+/* ==========================================================================
+   12. Admin Panel Landing-Matched Indian Emerald & Saffron Theme
+   ========================================================================== */
+.admin-card-header {
+    background: linear-gradient(90deg, #f0fdf4 0%, #fff7ed 100%);
+    color: #001935;
+    border-bottom: 2px solid #EC7308;
+}
+
+.admin-card-header p {
+    color: #52606d;
+}
+
+.admin-card-header a {
+    background: #ffffff;
+    color: #034F2F;
+    border: 1px solid #cbd5e1;
+}
+
+.admin-card-header-soft {
+    background: linear-gradient(90deg, #eaf7f0 0%, #fff7ed 100%);
+    border-bottom: 1px solid rgba(3, 79, 47, 0.14);
+}
+
+.admin-hero-banner {
+    background: linear-gradient(135deg, #034F2F 0%, #056841 60%, #0b8558 100%);
+    border-bottom: 4px solid #EC7308;
+    color: #ffffff;
+}
+
+.admin-desktop-sidebar .sidebar-scroll::-webkit-scrollbar {
+    width: 5px;
+}
+
+.admin-desktop-sidebar .sidebar-scroll::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 9999px;
 }

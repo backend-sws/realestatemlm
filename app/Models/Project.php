@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'name',
     'promoter_name',
     'location',
+    'city',
     'map_pin',
     'rera_number',
     'rera_status',
@@ -37,6 +38,11 @@ class Project extends Model
     public function landParcels(): HasMany
     {
         return $this->hasMany(LandParcel::class)->orderBy('parcel_code');
+    }
+
+    public function blocks(): HasMany
+    {
+        return $this->hasMany(ProjectBlock::class)->orderBy('name');
     }
 
     public function plots(): HasMany

@@ -17,13 +17,31 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'referral_code',
     'referral_clicks',
     'sponsor_id',
+    'rank_slab_id',
+    'father_husband_name',
+    'gender',
+    'address',
+    'country',
+    'state',
+    'city',
+    'landmark',
+    'pincode',
+    'date_of_birth',
+    'aadhar_number',
+    'nominee_name',
+    'nominee_relation',
     'kyc_status',
+    'kyc_rejection_reason',
     'pan_encrypted',
     'pan_document_path',
+    'aadhar_document_path',
     'bank_account_encrypted',
+    'account_holder_name',
     'bank_proof_path',
     'ifsc_code',
     'bank_name',
+    'branch_name',
+    'account_type',
     'bank_verified_at',
     'contract_accepted_at',
     'status',
@@ -39,6 +57,7 @@ class Associate extends Model
     {
         return [
             'kyc_status' => KycStatus::class,
+            'date_of_birth' => 'date',
             'pan_encrypted' => 'encrypted',
             'bank_account_encrypted' => 'encrypted',
             'bank_verified_at' => 'datetime',
@@ -55,6 +74,11 @@ class Associate extends Model
     public function sponsor(): BelongsTo
     {
         return $this->belongsTo(self::class, 'sponsor_id');
+    }
+
+    public function rankSlab(): BelongsTo
+    {
+        return $this->belongsTo(RankSlab::class, 'rank_slab_id');
     }
 
     public function downlines(): HasMany

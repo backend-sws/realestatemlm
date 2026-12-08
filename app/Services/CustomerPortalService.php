@@ -37,6 +37,7 @@ class CustomerPortalService extends BaseService
         $bookings = $this->getCustomerBookings($customer);
 
         $totalPurchaseValue = 0.0;
+        $customer->loadMissing('referredByAssociate.user');
         $totalPaid = 0.0;
         $totalBalance = 0.0;
 
@@ -230,10 +231,20 @@ class CustomerPortalService extends BaseService
 
             $updates = [
                 'name' => trim((string) $data['name']),
+                'father_husband_name' => isset($data['father_husband_name']) ? trim((string) $data['father_husband_name']) : $locked->father_husband_name,
+                'gender' => $data['gender'] ?? $locked->gender,
                 'mobile' => $normalizedMobile,
                 'email' => $normalizedEmail,
+                'country' => isset($data['country']) ? trim((string) $data['country']) : $locked->country,
+                'state' => isset($data['state']) ? trim((string) $data['state']) : $locked->state,
                 'city' => isset($data['city']) ? trim((string) $data['city']) : null,
+                'landmark' => isset($data['landmark']) ? trim((string) $data['landmark']) : $locked->landmark,
+                'pincode' => isset($data['pincode']) ? trim((string) $data['pincode']) : $locked->pincode,
                 'address' => isset($data['address']) ? trim((string) $data['address']) : null,
+                'date_of_birth' => $data['date_of_birth'] ?? $locked->date_of_birth,
+                'pan_number' => ! empty($data['pan_number']) ? strtoupper(trim((string) $data['pan_number'])) : $locked->pan_number,
+                'nominee_name' => isset($data['nominee_name']) ? trim((string) $data['nominee_name']) : $locked->nominee_name,
+                'nominee_relation' => isset($data['nominee_relation']) ? trim((string) $data['nominee_relation']) : $locked->nominee_relation,
                 'profile_photo_path' => $photoPath,
             ];
 

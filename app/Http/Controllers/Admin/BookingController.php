@@ -48,8 +48,32 @@ class BookingController extends Controller
             ->paginate(15)
             ->withQueryString();
 
+        $activeStats = Booking::query()
+            ->whereNull('cancelled_at')
+            ->withSum('payments as paid_sum', 'paid_amount')
+            ->get(['id', 'agreed_price', 'discount_amount', 'registry_status', 'eligible_at']);
+
+        $totalBookingsCount = Booking::query()->count();
+        $cancelledCount = Booking::query()->whereNotNull('cancelled_at')->count();
+        $totalNetSales = $activeStats->sum(fn (Booking $b): float => $b->netPayablePrice());
+        $totalCollected = $activeStats->sum(fn (Booking $b): float => (float) ($b->paid_sum ?? 0));
+        $totalBalance = max(0.0, $totalNetSales - $totalCollected);
+        $eligibleCount = $activeStats->whereNotNull('eligible_at')->count();
+        $registryVerifiedCount = $activeStats->where('registry_status', 'VERIFIED')->count();
+
         return view('admin.bookings.index', [
             'bookings' => $bookings,
+            'analytics' => [
+                'total' => $totalBookingsCount,
+                'active' => $activeStats->count(),
+                'cancelled' => $cancelledCount,
+                'net_sales' => $totalNetSales,
+                'collected' => $totalCollected,
+                'balance' => $totalBalance,
+                'collection_pct' => $totalNetSales > 0 ? min(100, round(($totalCollected / $totalNetSales) * 100, 1)) : 0,
+                'eligible' => $eligibleCount,
+                'registry_verified' => $registryVerifiedCount,
+            ],
             'leads' => Lead::query()->whereNotIn('status', ['CLOSED', 'DUPLICATE_PENDING'])->orderByDesc('id')->get(),
             'availablePlots' => Plot::query()->with('project')->whereIn('status', [PlotStatus::Available->value, PlotStatus::Held->value])->get(),
             'associates' => Associate::query()->with('user')->where('status', 'ACTIVE')->get(),

@@ -94,10 +94,14 @@ class DashboardController extends Controller
         $validated = $request->validate([
             'pan_number' => ['nullable', 'string', 'regex:/^[A-Za-z]{5}[0-9]{4}[A-Za-z]{1}$/'],
             'bank_account_number' => ['nullable', 'string', 'min:6', 'max:24'],
+            'account_holder_name' => ['nullable', 'string', 'max:150'],
             'ifsc_code' => ['required', 'string', 'regex:/^[A-Za-z]{4}0[A-Za-z0-9]{6}$/'],
             'bank_name' => ['required', 'string', 'min:2', 'max:100'],
+            'branch_name' => ['nullable', 'string', 'max:120'],
+            'account_type' => ['nullable', 'string', 'in:Savings,Current'],
             'pan_document' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
             'bank_proof' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'aadhar_document' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
         ], [
             'pan_number.regex' => 'Enter a valid 10-character PAN number (e.g. ABCDE1234F).',
             'ifsc_code.regex' => 'Enter a valid 11-character IFSC code (e.g. SBIN0001234).',
@@ -109,6 +113,7 @@ class DashboardController extends Controller
             $validated,
             $request->file('pan_document'),
             $request->file('bank_proof'),
+            $request->file('aadhar_document'),
         );
 
         return $this->respondWithResult($request, $result, 'associate.dashboard', ['tab' => 'kyc']);

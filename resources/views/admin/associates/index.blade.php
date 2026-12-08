@@ -6,6 +6,8 @@
 
 @section('content')
     <div class="space-y-5 w-full">
+        @include('admin.associates._nav')
+
         {{-- Search & Filters + Onboard CTA --}}
         <div class="flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
             <search class="w-full sm:flex-1 sm:min-w-[240px]">
@@ -109,12 +111,43 @@
         </section>
 
         @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::SalesAdmin))
-            <x-ui.modal id="create-associate-modal" title="Onboard New Associate (Zero Joining Bonus)">
+            @php
+                $sponsorMap = $sponsors->mapWithKeys(fn ($sp) => [
+                    strtoupper($sp->associate_code) => $sp->user?->name ?? $sp->associate_code,
+                    strtoupper((string) $sp->referral_code) => $sp->user?->name ?? $sp->associate_code,
+                ]);
+            @endphp
+            <x-ui.modal id="create-associate-modal" title="Add Associate (Complete Onboarding)">
                 <form method="POST" action="{{ route('admin.associates.store') }}" class="space-y-4" data-validate>
                     @csrf
-                    <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="grid gap-3 sm:grid-cols-2">
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Full Name *</label>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Sponsor Id *</label>
+                            <input id="admin-assoc-sponsor" name="sponsor_code" type="text" list="admin-sponsor-codes" required placeholder="SPON-ROOT or RE-1001" class="form-control">
+                            <datalist id="admin-sponsor-codes">
+                                @foreach ($sponsors as $sp)
+                                    <option value="{{ $sp->associate_code }}">{{ $sp->associate_code }} — {{ $sp->user?->name }}</option>
+                                    @if ($sp->referral_code)
+                                        <option value="{{ $sp->referral_code }}">{{ $sp->referral_code }} — {{ $sp->user?->name }}</option>
+                                    @endif
+                                @endforeach
+                            </datalist>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Sponsor Name</label>
+                            <input id="admin-assoc-sponsor-name" type="text" readonly class="form-control bg-slate-100 text-slate-600" placeholder="Auto-filled">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Select Level</label>
+                            <select name="rank_slab_id" class="form-control">
+                                <option value="">Select Level (Default)</option>
+                                @foreach ($rankSlabs as $slab)
+                                    <option value="{{ $slab->id }}">{{ $slab->name }} ({{ number_format((float) $slab->commission_rate, 1) }}%)</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Name *</label>
                             <input name="name" type="text" required class="form-control">
                         </div>
                         <div>
@@ -122,23 +155,98 @@
                             <input name="mobile" type="text" inputmode="numeric" required class="form-control">
                         </div>
                         <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Father / Husband Name</label>
+                            <input name="father_husband_name" type="text" class="form-control">
+                        </div>
+                        <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Email *</label>
                             <input name="email" type="email" required class="form-control">
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Sponsor Code *</label>
-                            <input name="sponsor_code" type="text" required placeholder="SPON-ROOT" class="form-control">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Gender</label>
+                            <select name="gender" class="form-control">
+                                <option value="">Select Gender</option>
+                                <option value="Male">Male</option>
+                                <option value="Female">Female</option>
+                                <option value="Other">Other</option>
+                            </select>
                         </div>
                         <div class="sm:col-span-2">
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Temporary Password *</label>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Address</label>
+                            <textarea name="address" rows="2" class="form-control"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Select Country</label>
+                            <select name="country" class="form-control">
+                                <option value="India">India</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">State</label>
+                            <input name="state" type="text" placeholder="e.g. Uttar Pradesh, Bihar" class="form-control">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">City</label>
+                            <input name="city" type="text" class="form-control">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Landmark</label>
+                            <input name="landmark" type="text" class="form-control">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">PAN No</label>
+                            <input name="pan_number" type="text" placeholder="ABCDE1234F" class="form-control uppercase">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Aadhar No</label>
+                            <input name="aadhar_number" type="text" inputmode="numeric" placeholder="12-digit Aadhar" class="form-control">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Pincode</label>
+                            <input name="pincode" type="text" inputmode="numeric" class="form-control">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Date of Birth</label>
+                            <input name="date_of_birth" type="date" class="form-control">
+                        </div>
+                        <div class="sm:col-span-2 pt-2 border-t border-slate-100">
+                            <div class="text-xs font-bold text-[#034F2F] uppercase tracking-wider mb-2">Nominee Details</div>
+                            <div class="grid gap-3 sm:grid-cols-2">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nominee Name</label>
+                                    <input name="nominee_name" type="text" class="form-control">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nominee Relation</label>
+                                    <input name="nominee_relation" type="text" placeholder="Spouse, Son, Father" class="form-control">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Login Password *</label>
                             <input name="password" type="password" required minlength="8" class="form-control">
                         </div>
                     </div>
-                    <div class="flex justify-end pt-2">
-                        <button type="submit" class="btn-primary">+ Create Associate</button>
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="submit" class="btn-primary">Submit</button>
                     </div>
                 </form>
             </x-ui.modal>
+            <script>
+                (function () {
+                    const sponsorMap = @json($sponsorMap);
+                    const input = document.getElementById('admin-assoc-sponsor');
+                    const nameOut = document.getElementById('admin-assoc-sponsor-name');
+                    if (input && nameOut) {
+                        const sync = () => {
+                            nameOut.value = sponsorMap[(input.value || '').trim().toUpperCase()] || '';
+                        };
+                        input.addEventListener('input', sync);
+                        input.addEventListener('change', sync);
+                    }
+                })();
+            </script>
 
             @foreach ($associates as $associate)
                 <x-ui.modal id="edit-associate-{{ $associate->id }}" :title="'Edit Associate — ' . $associate->associate_code">

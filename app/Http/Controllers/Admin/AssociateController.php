@@ -9,7 +9,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreAdminAssociateRequest;
 use App\Http\Requests\Admin\UpdateAssociateKycRequest;
 use App\Models\Associate;
+use App\Models\RankSlab;
 use App\Services\AssociateService;
+use App\Services\GenealogyService;
 use App\Traits\NormalizesContact;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,6 +24,7 @@ class AssociateController extends Controller
 
     public function __construct(
         private readonly AssociateService $associateService,
+        private readonly GenealogyService $genealogyService,
     ) {}
 
     public function index(Request $request): View
@@ -32,6 +35,8 @@ class AssociateController extends Controller
 
         return view('admin.associates.index', [
             'associates' => $this->associateService->listAssociates($search, $kycFilter, $statusFilter),
+            'sponsors' => Associate::query()->with('user')->where('status', 'ACTIVE')->orderBy('associate_code')->get(),
+            'rankSlabs' => RankSlab::query()->orderBy('rank_level')->get(),
             'search' => $search,
             'kycFilter' => $kycFilter,
             'statusFilter' => $statusFilter,
@@ -70,15 +75,49 @@ class AssociateController extends Controller
 
     public function show(Request $request, Associate $associate): View
     {
+        $associate->load(['user', 'sponsor.user', 'rankSlab', 'downlines.user', 'sponsorHistories.previousSponsor', 'sponsorHistories.newSponsor']);
         $payload = $this->associateService->getMaskedProfileForViewer($request->user(), $associate);
         $payload['kycStatuses'] = KycStatus::cases();
+
+        $uplineChain = [];
+        $visited = [$associate->id => true];
+        $cursor = $associate->sponsor;
+        while ($cursor !== null && ! isset($visited[$cursor->id]) && count($uplineChain) < 20) {
+            $visited[$cursor->id] = true;
+            $uplineChain[] = $cursor;
+            $cursor = $cursor->sponsor;
+        }
+        $payload['uplineChain'] = $uplineChain;
+
+        $treePayload = $this->genealogyService->getTreePayload(null, null, $associate->id);
+        $payload['downlineTree'] = $treePayload['canvasRoots'][0] ?? [
+            'id' => $associate->id,
+            'associate_code' => $associate->associate_code,
+            'name' => $associate->user?->name ?? 'Associate',
+            'sponsor_code' => $associate->sponsor?->associate_code ?? 'Root',
+            'depth' => 0,
+            'kyc_status' => $associate->kyc_status->label(),
+            'status' => $associate->status,
+            'direct_count' => 0,
+            'total_team_count' => 0,
+            'joined_at' => $associate->created_at?->format('d M Y') ?? '—',
+            'profile_url' => route('admin.associates.show', $associate),
+            'children' => [],
+        ];
 
         return view('admin.associates.show', $payload);
     }
 
     public function updateKyc(UpdateAssociateKycRequest $request, Associate $associate): RedirectResponse
     {
-        $result = $this->associateService->updateKycAndBank($request->user(), $associate, $request->validated());
+        $result = $this->associateService->updateKycAndBank(
+            $request->user(),
+            $associate,
+            $request->validated(),
+            $request->file('pan_document'),
+            $request->file('bank_proof'),
+            $request->file('aadhar_document'),
+        );
 
         return $this->respondWithResult($request, $result, 'admin.associates.show', ['associate' => $associate->id]);
     }

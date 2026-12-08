@@ -13,7 +13,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-dvh bg-gradient-to-br from-[#F8FAFC] via-[#FAF9F6] to-[#F2F7F5] text-slate-900 antialiased">
+<body class="min-h-dvh bg-gradient-to-br from-[#F8FAFC] via-[#FAF9F6] to-[#F4FBF7] text-slate-900 antialiased">
     @php
         $user = auth()->user();
         $role = $user?->role;
@@ -51,11 +51,11 @@
                         @if (! empty($siteBrand['logo_url']))
                             <img src="{{ $siteBrand['logo_url'] }}" alt="{{ $siteBrand['name'] }} Logo" class="h-8 w-8 shrink-0 rounded-lg object-contain bg-white border border-slate-200 p-0.5">
                         @else
-                            <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-600 to-teal-700 text-white font-display font-bold text-xs shadow-sm" aria-hidden="true">{{ $siteBrand['initials'] ?? 'RE' }}</span>
+                            <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#034F2F] to-[#009966] text-white font-display font-bold text-xs shadow-sm" aria-hidden="true">{{ $siteBrand['initials'] ?? 'RE' }}</span>
                         @endif
                         <div class="min-w-0">
                             <div class="font-display font-semibold text-sm text-slate-900 truncate">{{ $siteBrand['name'] ?? config('app.name') }}</div>
-                            <div class="text-[11px] font-medium text-emerald-700 truncate">{{ $role?->label() }}</div>
+                            <div class="text-[11px] font-medium text-[#EC7308] truncate">{{ $role?->label() }}</div>
                         </div>
                     </div>
                     <button
@@ -74,18 +74,18 @@
     </dialog>
 
     <div id="admin-shell" data-sidebar-collapsed="false" class="admin-shell min-h-dvh flex">
-        {{-- Colorful Light Collapsible Icon-Rail Desktop Sidebar --}}
+        {{-- Clean White Sidebar with Landing Emerald & Saffron Accents --}}
         <aside id="admin-sidebar" class="admin-desktop-sidebar hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 bg-white/95 backdrop-blur text-slate-800 border-r border-slate-200/90 shadow-xs transition-all duration-200 print:hidden">
-            <div class="sidebar-brand-wrap h-16 px-4 flex items-center gap-3 border-b border-slate-200/80 shrink-0">
+            <div class="sidebar-brand-wrap h-16 px-4 flex items-center gap-3 border-b border-slate-200/80 border-t-3 border-t-[#EC7308] shrink-0">
                 <a href="{{ $homeRoute }}" class="flex items-center gap-3 text-slate-900 no-underline min-w-0" data-tooltip="Dashboard Overview">
                     @if (! empty($siteBrand['logo_url']))
                         <img src="{{ $siteBrand['logo_url'] }}" alt="{{ $siteBrand['name'] }} Logo" class="h-9 w-9 shrink-0 rounded-xl object-contain bg-white border border-slate-200 p-0.5 shadow-2xs">
                     @else
-                        <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-600 via-teal-600 to-sky-600 text-white font-display font-bold text-xs tracking-wider shadow-sm" aria-hidden="true">{{ $siteBrand['initials'] ?? 'RE' }}</span>
+                        <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#034F2F] via-[#009966] to-[#EC7308] text-white font-display font-bold text-xs tracking-wider shadow-sm" aria-hidden="true">{{ $siteBrand['initials'] ?? 'RE' }}</span>
                     @endif
                     <div class="sidebar-brand-text min-w-0">
-                        <div class="font-display font-bold text-xs uppercase tracking-wider truncate text-slate-900">{{ $siteBrand['name'] ?? config('app.name') }}</div>
-                        <div class="text-[10px] font-semibold uppercase tracking-[0.12em] text-emerald-700 truncate">{{ $role?->label() }}</div>
+                        <div class="font-display font-bold text-xs uppercase tracking-wider truncate text-[#001935]">{{ $siteBrand['name'] ?? config('app.name') }}</div>
+                        <div class="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#009966] truncate">{{ $role?->label() }}</div>
                     </div>
                 </a>
             </div>
@@ -94,17 +94,17 @@
                 @include($sidebarPartial, ['moduleAccess' => $computedAccess])
             </nav>
 
-            <div class="p-3 border-t border-slate-200/80 bg-slate-50/60 text-xs shrink-0">
-                <a href="{{ route('landing') }}" data-tooltip="View Public Website" class="sidebar-nav-link flex items-center justify-between gap-2.5 rounded-xl border border-slate-200/80 bg-white px-2.5 py-2 hover:bg-emerald-50/70 hover:border-emerald-200 transition text-slate-700 font-medium shadow-2xs">
+            <div class="p-3 border-t border-slate-200/80 bg-slate-50/70 text-xs shrink-0">
+                <a href="{{ route('landing') }}" data-tooltip="View Public Website" class="sidebar-nav-link flex items-center justify-between gap-2.5 rounded-xl border border-slate-200 bg-white px-2.5 py-2 hover:bg-[#eaf7f0] hover:border-emerald-300 transition text-slate-700 font-medium shadow-2xs">
                     <span class="flex items-center gap-2.5 min-w-0">
-                        <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
+                        <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#eaf7f0] text-[#034F2F]">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
                                 <circle cx="12" cy="12" r="10" /><line x1="2" y1="12" x2="22" y2="12" /><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
                             </svg>
                         </span>
                         <span class="sidebar-footer-label truncate text-xs font-semibold text-slate-800">Public Website</span>
                     </span>
-                    <span class="sidebar-footer-label text-[11px] text-slate-400">↗</span>
+                    <span class="sidebar-footer-label text-[11px] text-[#EC7308] font-bold">↗</span>
                 </a>
             </div>
         </aside>
@@ -112,7 +112,7 @@
         {{-- Main Workspace --}}
         <div class="admin-main-wrap flex-1 lg:pl-64 flex flex-col min-w-0 transition-all duration-200 print:pl-0">
             <x-ui.impersonation-banner />
-            <header class="sticky top-0 z-20 h-16 bg-white/90 backdrop-blur border-b border-slate-200/90 px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4 print:hidden">
+            <header class="sticky top-0 z-20 h-16 bg-white/95 backdrop-blur border-t-3 border-t-[#EC7308] border-b border-slate-200/90 px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4 print:hidden">
                 <div class="flex items-center gap-3 min-w-0">
                     {{-- Mobile Drawer Trigger --}}
                     <button
@@ -137,7 +137,7 @@
                         aria-label="Toggle sidebar"
                         aria-expanded="true"
                         aria-controls="admin-sidebar"
-                        class="hidden lg:inline-flex items-center justify-center rounded-lg border border-slate-200 bg-slate-50 p-2 text-slate-700 hover:bg-emerald-50 hover:text-emerald-800 hover:border-emerald-200 transition cursor-pointer"
+                        class="hidden lg:inline-flex items-center justify-center rounded-lg border border-slate-200 bg-slate-50 p-2 text-slate-700 hover:bg-[#eaf7f0] hover:text-[#034F2F] hover:border-emerald-200 transition cursor-pointer"
                     >
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                             <rect x="3" y="4" width="18" height="16" rx="2" />
@@ -146,7 +146,7 @@
                     </button>
 
                     <div class="min-w-0">
-                        <h1 class="font-display font-semibold text-base sm:text-lg text-slate-900 truncate">@yield('page-title', 'Operations Dashboard')</h1>
+                        <h1 class="font-display font-bold text-base sm:text-lg text-[#001935] truncate">@yield('page-title', 'Operations Dashboard')</h1>
                     </div>
                 </div>
 

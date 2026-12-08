@@ -12,15 +12,19 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'project_id',
+    'project_block_id',
     'land_parcel_id',
     'parent_plot_id',
     'plot_number',
+    'suffix',
     'block_sector',
+    'property_type',
     'area',
     'unit',
     'width_ft',
     'length_ft',
     'facing',
+    'plc_charge_id',
     'is_corner',
     'front_road_width_ft',
     'side_road_width_ft',
@@ -56,6 +60,21 @@ class Plot extends Model
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);
+    }
+
+    public function block(): BelongsTo
+    {
+        return $this->belongsTo(ProjectBlock::class, 'project_block_id');
+    }
+
+    public function plcCharge(): BelongsTo
+    {
+        return $this->belongsTo(PlcCharge::class, 'plc_charge_id');
+    }
+
+    public function plotHolds(): HasMany
+    {
+        return $this->hasMany(PlotHold::class)->latest();
     }
 
     public function landParcel(): BelongsTo

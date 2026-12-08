@@ -37,6 +37,7 @@ class DocumentController extends Controller
         $path = match ($type) {
             'pan' => $associate->pan_document_path,
             'bank' => $associate->bank_proof_path,
+            'aadhar' => $associate->aadhar_document_path,
             default => null,
         };
 
