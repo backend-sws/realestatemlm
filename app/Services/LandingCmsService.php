@@ -17,6 +17,8 @@ use App\Models\RankSlab;
 use App\Models\User;
 use App\Support\ServiceResult;
 use App\Traits\NormalizesContact;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class LandingCmsService extends BaseService
@@ -170,6 +172,7 @@ class LandingCmsService extends BaseService
             'mediaTypeFilter' => $mediaType,
             'inquiryStatusFilter' => $inquiryStatus,
             'inquirySearch' => $inquirySearch,
+            'companySettings' => CompanySettings::query()->latest('policy_version')->first(),
         ];
     }
 
@@ -393,6 +396,70 @@ class LandingCmsService extends BaseService
             $this->recordAudit('LANDING_INQUIRY_UPDATED', LandingInquiry::class, $inquiry->id, before: $before, after: $inquiry->only(['status', 'notes']));
 
             return $this->ok("Inquiry #{$inquiry->id} marked as {$status}.");
+        });
+    }
+
+    /**
+     * Update Website Brand Name, Tagline, Support Contact, Logo, and Browser Favicon.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function updateBranding(
+        User $actor,
+        array $data,
+        ?UploadedFile $logoFile = null,
+        ?UploadedFile $faviconFile = null,
+    ): ServiceResult {
+        return $this->runInTransaction(function () use ($actor, $data, $logoFile, $faviconFile): ServiceResult {
+            $settings = CompanySettings::query()->latest('policy_version')->lockForUpdate()->firstOrFail();
+            $before = $settings->only([
+                'company_name',
+                'brand_tagline',
+                'support_phone',
+                'support_email',
+                'office_address',
+                'advisory_hours',
+                'logo_path',
+                'favicon_path',
+            ]);
+
+            $logoPath = $settings->logo_path;
+            if (! empty($data['remove_logo'])) {
+                $logoPath = null;
+            }
+            if ($logoFile !== null) {
+                $logoPath = Storage::disk('local')->putFile('branding', $logoFile);
+            }
+
+            $faviconPath = $settings->favicon_path;
+            if (! empty($data['remove_favicon'])) {
+                $faviconPath = null;
+            }
+            if ($faviconFile !== null) {
+                $faviconPath = Storage::disk('local')->putFile('branding', $faviconFile);
+            }
+
+            $settings->update([
+                'company_name' => trim((string) $data['company_name']),
+                'brand_tagline' => ! empty($data['brand_tagline']) ? trim((string) $data['brand_tagline']) : null,
+                'support_phone' => ! empty($data['support_phone']) ? trim((string) $data['support_phone']) : null,
+                'support_email' => ! empty($data['support_email']) ? trim((string) $data['support_email']) : null,
+                'office_address' => ! empty($data['office_address']) ? trim((string) $data['office_address']) : null,
+                'advisory_hours' => ! empty($data['advisory_hours']) ? trim((string) $data['advisory_hours']) : null,
+                'logo_path' => $logoPath,
+                'favicon_path' => $faviconPath,
+            ]);
+
+            $this->recordAudit(
+                action: 'WEBSITE_BRANDING_UPDATED',
+                entityType: CompanySettings::class,
+                entityId: $settings->id,
+                before: $before,
+                after: $settings->fresh()->only(array_keys($before)),
+                reason: "Updated by {$actor->name}",
+            );
+
+            return $this->ok('Website brand name, logo, favicon & contact details updated.', $settings->fresh());
         });
     }
 }

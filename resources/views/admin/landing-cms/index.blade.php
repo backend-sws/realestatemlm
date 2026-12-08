@@ -6,7 +6,7 @@
 
 @section('content')
     @php
-        $activeTab = in_array(request()->string('tab')->toString(), ['corridors', 'options', 'content', 'media', 'inquiries'], true)
+        $activeTab = in_array(request()->string('tab')->toString(), ['branding', 'corridors', 'options', 'content', 'media', 'inquiries'], true)
             ? request()->string('tab')->toString()
             : 'corridors';
     @endphp
@@ -15,6 +15,9 @@
         {{-- Top CMS Sub-Page Navigation Bar --}}
         <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-2xs">
             <nav class="flex flex-wrap items-center gap-2" aria-label="CMS Sections">
+                <a href="{{ route('admin.landing-cms.index', ['tab' => 'branding']) }}" class="rounded-xl px-3 py-2 text-xs font-semibold transition {{ $activeTab === 'branding' ? 'bg-rose-100 text-rose-950 border border-rose-200' : 'text-slate-600 hover:bg-slate-100' }}">
+                    Brand, Logo &amp; Contact
+                </a>
                 <a href="{{ route('admin.landing-cms.index', ['tab' => 'corridors']) }}" class="rounded-xl px-3 py-2 text-xs font-semibold transition {{ $activeTab === 'corridors' ? 'bg-rose-100 text-rose-950 border border-rose-200' : 'text-slate-600 hover:bg-slate-100' }}">
                     Plot Corridors ({{ $corridors->count() }})
                 </a>
@@ -42,6 +45,95 @@
                 @endif
             </div>
         </div>
+
+        {{-- TAB 0: WEBSITE BRAND, LOGO, FAVICON & CONTACT --}}
+        @if ($activeTab === 'branding')
+            <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-6">
+                <div class="border-b border-slate-100 pb-4">
+                    <h2 class="text-base font-bold text-slate-900">Website Brand Name, Logo, Favicon &amp; Contact Details</h2>
+                    <p class="text-xs text-slate-600 mt-0.5">Changes update the public website header/footer, browser favicon tab icon, login pages, and dashboard sidebars automatically.</p>
+                </div>
+
+                <form method="POST" action="{{ route('admin.landing-cms.branding.update') }}" enctype="multipart/form-data" class="grid gap-5 sm:grid-cols-2">
+                    @csrf
+                    @method('PUT')
+
+                    <div>
+                        <label for="brand-name" class="block text-xs font-semibold text-slate-700 mb-1">Brand / Company Name *</label>
+                        <input id="brand-name" name="company_name" type="text" required value="{{ old('company_name', $companySettings?->company_name ?? config('app.name')) }}" class="form-control">
+                    </div>
+
+                    <div>
+                        <label for="brand-tagline" class="block text-xs font-semibold text-slate-700 mb-1">Brand Tagline</label>
+                        <input id="brand-tagline" name="brand_tagline" type="text" value="{{ old('brand_tagline', $companySettings?->brand_tagline) }}" placeholder="Plots & Associate Partners" class="form-control">
+                    </div>
+
+                    <div>
+                        <label for="brand-phone" class="block text-xs font-semibold text-slate-700 mb-1">Contact Mobile Number</label>
+                        <input id="brand-phone" name="support_phone" type="text" value="{{ old('support_phone', $companySettings?->support_phone) }}" placeholder="+91 98765 43210" class="form-control">
+                    </div>
+
+                    <div>
+                        <label for="brand-email" class="block text-xs font-semibold text-slate-700 mb-1">Support / Advisory Email</label>
+                        <input id="brand-email" name="support_email" type="email" value="{{ old('support_email', $companySettings?->support_email) }}" placeholder="info@yourcompany.com" class="form-control">
+                    </div>
+
+                    <div>
+                        <label for="brand-hours" class="block text-xs font-semibold text-slate-700 mb-1">Advisory Hours</label>
+                        <input id="brand-hours" name="advisory_hours" type="text" value="{{ old('advisory_hours', $companySettings?->advisory_hours ?? 'Mon–Sat, 10:00 AM – 6:30 PM IST') }}" class="form-control">
+                    </div>
+
+                    <div>
+                        <label for="brand-address" class="block text-xs font-semibold text-slate-700 mb-1">Office Address</label>
+                        <input id="brand-address" name="office_address" type="text" value="{{ old('office_address', $companySettings?->office_address) }}" placeholder="Main Road, City, State" class="form-control">
+                    </div>
+
+                    <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+                        <div class="flex items-center justify-between gap-3">
+                            <div>
+                                <label for="brand-logo" class="block text-xs font-bold text-slate-800">Website Logo (PNG / JPG / WEBP / SVG)</label>
+                                <span class="text-[11px] text-slate-500">Shown in top navigation, footer &amp; sidebars.</span>
+                            </div>
+                            @if (! empty($siteBrand['logo_url']))
+                                <img src="{{ $siteBrand['logo_url'] }}" alt="Current Logo" class="h-10 w-auto max-w-[120px] rounded border border-slate-200 bg-white p-1 object-contain">
+                            @endif
+                        </div>
+                        <input id="brand-logo" name="logo_file" type="file" accept=".png,.jpg,.jpeg,.webp,.svg" class="form-control bg-white text-xs">
+                        @if (! empty($companySettings?->logo_path))
+                            <label class="inline-flex items-center gap-2 text-xs text-rose-700 font-medium">
+                                <input type="checkbox" name="remove_logo" value="1" class="accent-rose-600">
+                                <span>Remove current uploaded logo (use monogram badge)</span>
+                            </label>
+                        @endif
+                    </div>
+
+                    <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+                        <div class="flex items-center justify-between gap-3">
+                            <div>
+                                <label for="brand-favicon" class="block text-xs font-bold text-slate-800">Browser Favicon (ICO / PNG / SVG)</label>
+                                <span class="text-[11px] text-slate-500">Small icon shown in browser tabs (square recommended).</span>
+                            </div>
+                            @if (! empty($siteBrand['favicon_url']))
+                                <img src="{{ $siteBrand['favicon_url'] }}" alt="Current Favicon" class="h-9 w-9 rounded border border-slate-200 bg-white p-1 object-contain">
+                            @endif
+                        </div>
+                        <input id="brand-favicon" name="favicon_file" type="file" accept=".ico,.png,.jpg,.jpeg,.svg" class="form-control bg-white text-xs">
+                        @if (! empty($companySettings?->favicon_path))
+                            <label class="inline-flex items-center gap-2 text-xs text-rose-700 font-medium">
+                                <input type="checkbox" name="remove_favicon" value="1" class="accent-rose-600">
+                                <span>Remove current uploaded favicon</span>
+                            </label>
+                        @endif
+                    </div>
+
+                    <div class="sm:col-span-2 pt-2">
+                        <button type="submit" class="btn-primary">
+                            Save Website Brand, Logo &amp; Contact Settings
+                        </button>
+                    </div>
+                </form>
+            </section>
+        @endif
 
         {{-- TAB 1: PLOT CORRIDORS --}}
         @if ($activeTab === 'corridors')

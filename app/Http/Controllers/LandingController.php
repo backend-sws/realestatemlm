@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Http\Requests\LandingInquiryRequest;
+use App\Models\CompanySettings;
 use App\Services\LandingCmsService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class LandingController extends Controller
 {
@@ -46,5 +49,22 @@ class LandingController extends Controller
     public function rera(): View
     {
         return view('policies.rera');
+    }
+
+    public function brandAsset(string $type): BinaryFileResponse
+    {
+        $settings = CompanySettings::query()->latest('policy_version')->first();
+
+        $path = match ($type) {
+            'logo' => $settings?->logo_path,
+            'favicon' => $settings?->favicon_path,
+            default => null,
+        };
+
+        abort_if(empty($path) || ! Storage::disk('local')->exists($path), 404);
+
+        return response()->file(Storage::disk('local')->path($path), [
+            'Cache-Control' => 'public, max-age=86400',
+        ]);
     }
 }

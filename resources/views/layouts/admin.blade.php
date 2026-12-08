@@ -4,7 +4,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Admin Panel — ' . config('app.name'))</title>
+    <title>@yield('title', 'Admin Panel — ' . ($siteBrand['name'] ?? config('app.name')))</title>
+    @if (! empty($siteBrand['favicon_url']))
+        <link rel="icon" href="{{ $siteBrand['favicon_url'] }}">
+    @endif
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -27,17 +30,31 @@
             'settings' => $user?->hasRole(\App\Enums\UserRole::SuperAdmin) ?? false,
             'audit' => $user?->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::FinanceAdmin, \App\Enums\UserRole::Auditor) ?? false,
         ];
+        $homeRoute = match ($role) {
+            \App\Enums\UserRole::Associate => route('associate.dashboard'),
+            \App\Enums\UserRole::Customer => route('customer.dashboard'),
+            default => route('admin.dashboard'),
+        };
+        $sidebarPartial = match ($role) {
+            \App\Enums\UserRole::Associate => 'associate.partials.sidebar-links',
+            \App\Enums\UserRole::Customer => 'customer.partials.sidebar-links',
+            default => 'admin.partials.sidebar-links',
+        };
     @endphp
 
     {{-- Mobile Navigation Drawer (modern-web-guidance: navigation-drawer) --}}
-    <dialog class="Drawer lg:hidden" id="admin-drawer" aria-label="Staff Navigation Drawer">
+    <dialog class="Drawer lg:hidden print:hidden" id="admin-drawer" aria-label="Workspace Navigation Drawer">
         <div class="Drawer-scroller">
             <nav class="Drawer-sheet p-5 bg-white" aria-label="Mobile Staff Navigation">
                 <div class="flex items-center justify-between border-b border-slate-200 pb-4 mb-4">
                     <div class="flex items-center gap-2.5">
-                        <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-600 to-teal-700 text-white font-display font-bold text-xs shadow-sm" aria-hidden="true">RE</span>
+                        @if (! empty($siteBrand['logo_url']))
+                            <img src="{{ $siteBrand['logo_url'] }}" alt="{{ $siteBrand['name'] }} Logo" class="h-8 w-8 rounded-lg object-contain bg-white border border-slate-200 p-0.5">
+                        @else
+                            <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-600 to-teal-700 text-white font-display font-bold text-xs shadow-sm" aria-hidden="true">{{ $siteBrand['initials'] ?? 'RE' }}</span>
+                        @endif
                         <div>
-                            <div class="font-display font-semibold text-sm text-slate-900">{{ config('app.name') }}</div>
+                            <div class="font-display font-semibold text-sm text-slate-900">{{ $siteBrand['name'] ?? config('app.name') }}</div>
                             <div class="text-[11px] font-medium text-emerald-700">{{ $role?->label() }}</div>
                         </div>
                     </div>
@@ -51,26 +68,30 @@
                         Close
                     </button>
                 </div>
-                @include('admin.partials.sidebar-links', ['moduleAccess' => $computedAccess])
+                @include($sidebarPartial, ['moduleAccess' => $computedAccess])
             </nav>
         </div>
     </dialog>
 
     <div id="admin-shell" data-sidebar-collapsed="false" class="admin-shell min-h-dvh flex">
         {{-- Colorful Light Collapsible Icon-Rail Desktop Sidebar --}}
-        <aside id="admin-sidebar" class="admin-desktop-sidebar hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 bg-white/95 backdrop-blur text-slate-800 border-r border-slate-200/90 shadow-xs transition-all duration-200">
+        <aside id="admin-sidebar" class="admin-desktop-sidebar hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 bg-white/95 backdrop-blur text-slate-800 border-r border-slate-200/90 shadow-xs transition-all duration-200 print:hidden">
             <div class="sidebar-brand-wrap h-16 px-4 flex items-center gap-3 border-b border-slate-200/80 shrink-0">
-                <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-3 text-slate-900 no-underline min-w-0" data-tooltip="Dashboard Overview">
-                    <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-600 via-teal-600 to-sky-600 text-white font-display font-bold text-xs tracking-wider shadow-sm" aria-hidden="true">RE</span>
+                <a href="{{ $homeRoute }}" class="flex items-center gap-3 text-slate-900 no-underline min-w-0" data-tooltip="Dashboard Overview">
+                    @if (! empty($siteBrand['logo_url']))
+                        <img src="{{ $siteBrand['logo_url'] }}" alt="{{ $siteBrand['name'] }} Logo" class="h-9 w-9 shrink-0 rounded-xl object-contain bg-white border border-slate-200 p-0.5 shadow-2xs">
+                    @else
+                        <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-600 via-teal-600 to-sky-600 text-white font-display font-bold text-xs tracking-wider shadow-sm" aria-hidden="true">{{ $siteBrand['initials'] ?? 'RE' }}</span>
+                    @endif
                     <div class="sidebar-brand-text min-w-0">
-                        <div class="font-display font-bold text-xs uppercase tracking-wider truncate text-slate-900">{{ config('app.name') }}</div>
+                        <div class="font-display font-bold text-xs uppercase tracking-wider truncate text-slate-900">{{ $siteBrand['name'] ?? config('app.name') }}</div>
                         <div class="text-[10px] font-semibold uppercase tracking-[0.12em] text-emerald-700 truncate">{{ $role?->label() }}</div>
                     </div>
                 </a>
             </div>
 
-            <nav class="sidebar-scroll flex-1 overflow-y-auto px-3 py-3" aria-label="Staff Navigation">
-                @include('admin.partials.sidebar-links', ['moduleAccess' => $computedAccess])
+            <nav class="sidebar-scroll flex-1 overflow-y-auto px-3 py-3" aria-label="Workspace Navigation">
+                @include($sidebarPartial, ['moduleAccess' => $computedAccess])
             </nav>
 
             <div class="p-3 border-t border-slate-200/80 bg-slate-50/60 text-xs shrink-0">
@@ -89,9 +110,9 @@
         </aside>
 
         {{-- Main Workspace --}}
-        <div class="admin-main-wrap flex-1 lg:pl-64 flex flex-col min-w-0 transition-all duration-200">
+        <div class="admin-main-wrap flex-1 lg:pl-64 flex flex-col min-w-0 transition-all duration-200 print:pl-0">
             <x-ui.impersonation-banner />
-            <header class="sticky top-0 z-20 h-16 bg-white/90 backdrop-blur border-b border-slate-200/90 px-4 sm:px-6 flex items-center justify-between gap-4">
+            <header class="sticky top-0 z-20 h-16 bg-white/90 backdrop-blur border-b border-slate-200/90 px-4 sm:px-6 flex items-center justify-between gap-4 print:hidden">
                 <div class="flex items-center gap-3 min-w-0">
                     {{-- Mobile Drawer Trigger --}}
                     <button
@@ -175,6 +196,20 @@
                                 </a>
                                 <a href="{{ route('admin.landing-cms.index') }}" class="block rounded-lg px-3 py-2 font-medium text-slate-700 hover:bg-slate-100">
                                     Landing Page CMS
+                                </a>
+                            @elseif ($role === \App\Enums\UserRole::Associate)
+                                <a href="{{ route('associate.dashboard', ['tab' => 'kyc']) }}" class="block rounded-lg px-3 py-2 font-medium text-slate-700 hover:bg-slate-100">
+                                    KYC &amp; Bank Profile
+                                </a>
+                                <a href="{{ route('associate.dashboard', ['tab' => 'income']) }}" class="block rounded-lg px-3 py-2 font-medium text-slate-700 hover:bg-slate-100">
+                                    Income Statement
+                                </a>
+                            @elseif ($role === \App\Enums\UserRole::Customer)
+                                <a href="{{ route('customer.dashboard', ['tab' => 'bookings']) }}" class="block rounded-lg px-3 py-2 font-medium text-slate-700 hover:bg-slate-100">
+                                    My Bookings &amp; Invoices
+                                </a>
+                                <a href="{{ route('customer.dashboard', ['tab' => 'plots']) }}" class="block rounded-lg px-3 py-2 font-medium text-slate-700 hover:bg-slate-100">
+                                    Plots for Sale
                                 </a>
                             @endif
                             <form method="POST" action="{{ route('logout') }}" class="pt-1 border-t border-slate-100">

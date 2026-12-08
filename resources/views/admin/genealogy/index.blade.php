@@ -36,7 +36,7 @@
             <section class="rounded-2xl border border-amber-200 bg-amber-50/60 p-6 shadow-sm space-y-4">
                 <div>
                     <h2 class="text-base font-bold text-slate-900">Super Admin Sponsor Override (Circular-Safe &amp; Audited)</h2>
-                    <p class="text-xs text-slate-600">Self-sponsorship and circular loops are strictly blocked server-side.</p>
+                    <p class="text-xs text-slate-600">Self-sponsorship and circular team links are automatically prevented.</p>
                 </div>
 
                 <form method="POST" action="{{ route('admin.genealogy.change-sponsor') }}" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 items-end">
@@ -69,10 +69,18 @@
             </section>
         @endif
 
-        {{-- Recursive Expandable Tree --}}
+        {{-- Interactive Visual Canvas Tree --}}
+        <x-ui.genealogy-canvas
+            id="admin-genealogy-canvas"
+            :roots="$canvasRoots"
+            :title="'Visual Sponsor Hierarchy Tree (' . $totalCount . ' Associates)'"
+            subtitle="Drag to pan, scroll or use +/− to zoom, search any ID/name to locate them, or click [-]/[+] to collapse branches."
+        />
+
+        {{-- Recursive Expandable List View --}}
         <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
             <div class="flex items-center justify-between">
-                <h2 class="text-lg font-bold text-slate-900">Sponsor Hierarchy Tree ({{ $totalCount }} Associates)</h2>
+                <h2 class="text-lg font-bold text-slate-900">Sponsor Hierarchy List View ({{ $totalCount }} Associates)</h2>
             </div>
 
             <div class="space-y-3">

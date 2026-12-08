@@ -1,33 +1,10 @@
-@extends('layouts.app')
+@extends('layouts.admin')
 
 @section('title', 'Customer Portal — ' . config('app.name'))
+@section('page-title', 'Customer Buyer Portal')
 
 @section('content')
-    <div class="w-full max-w-[88rem] mx-auto px-4 sm:px-8 py-6 space-y-6">
-        {{-- Customer Header Strip --}}
-        <section class="rounded-2xl border border-[#E5DEC9] bg-gradient-to-br from-white via-[#FAF9F6] to-emerald-50/40 p-5 sm:p-6 shadow-xs flex flex-wrap items-center justify-between gap-4">
-            <div>
-                <span class="inline-flex rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-900">
-                    Customer Buyer Portal
-                </span>
-                <h1 class="mt-2 font-display text-xl sm:text-2xl font-bold text-slate-900">{{ $customer->name }}</h1>
-                <p class="text-xs sm:text-sm text-slate-600 mt-1">
-                    Mobile: <strong class="font-mono text-slate-900">{{ $customer->mobile }}</strong>
-                    <span class="mx-2 text-slate-300">|</span>
-                    Email: <strong class="text-slate-900">{{ $customer->email }}</strong>
-                </p>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2">
-                <a href="{{ route('customer.dashboard', ['tab' => 'bookings']) }}" class="btn-secondary btn-sm">
-                    My Bookings ({{ $summary['bookings_count'] }})
-                </a>
-                <a href="{{ route('customer.dashboard', ['tab' => 'plots']) }}" class="btn-primary btn-sm">
-                    Browse Plots for Sale ({{ $summary['available_plots_count'] }})
-                </a>
-            </div>
-        </section>
-
+    <div class="space-y-6 w-full">
         {{-- Financial & Inventory KPI Strip --}}
         <section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Buyer Summary">
             <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
@@ -48,16 +25,21 @@
             </div>
         </section>
 
-        {{-- Navigation Tabs --}}
+        {{-- Sub-Page Section Bar --}}
         <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-2xs">
-            <nav class="flex flex-wrap items-center gap-2" aria-label="Customer Portal Sections">
-                <a href="{{ route('customer.dashboard', ['tab' => 'bookings']) }}" class="rounded-xl px-4 py-2 text-xs font-semibold transition {{ $activeTab === 'bookings' ? 'bg-emerald-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100' }}">
+            <div class="text-xs text-slate-600">
+                Account: <strong class="text-slate-900">{{ $customer->name }}</strong>
+                <span class="mx-2 text-slate-300">|</span>
+                <span class="font-mono">{{ $customer->mobile }}</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="{{ route('customer.dashboard', ['tab' => 'bookings']) }}" class="rounded-xl px-3.5 py-2 text-xs font-semibold transition {{ $activeTab === 'bookings' ? 'bg-emerald-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100' }}">
                     My Bookings &amp; Invoices ({{ $bookings->count() }})
                 </a>
-                <a href="{{ route('customer.dashboard', ['tab' => 'plots']) }}" class="rounded-xl px-4 py-2 text-xs font-semibold transition {{ $activeTab === 'plots' ? 'bg-emerald-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100' }}">
+                <a href="{{ route('customer.dashboard', ['tab' => 'plots']) }}" class="rounded-xl px-3.5 py-2 text-xs font-semibold transition {{ $activeTab === 'plots' ? 'bg-emerald-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100' }}">
                     Plots for Sale ({{ $availablePlots->count() }})
                 </a>
-            </nav>
+            </div>
         </div>
 
         {{-- TAB 1: MY BOOKINGS & INVOICES --}}

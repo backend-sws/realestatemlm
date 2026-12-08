@@ -342,8 +342,10 @@ class PhaseFourPayoutsAndReversalsTest extends TestCase
         foreach (['sales', 'business_volume', 'genealogy', 'commission_detail', 'payout', 'reward', 'audit'] as $rep) {
             $this->actingAs($financeAdmin)->get("/admin/reports?report={$rep}")->assertOk();
         }
-        $this->actingAs($financeAdmin)->get('/admin/reports/export?report=payout')
+        $csvResponse = $this->actingAs($financeAdmin)->get('/admin/reports/export?report=payout')
             ->assertOk()
             ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+
+        $this->assertStringStartsWith("\xEF\xBB\xBF", $csvResponse->streamedContent());
     }
 }

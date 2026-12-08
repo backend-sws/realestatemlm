@@ -77,7 +77,9 @@ class AssociateReferralAndTreeTest extends TestCase
 
         $treeView = $this->actingAs($assocUser)->get('/associate/dashboard?tab=network');
         $treeView->assertOk();
-        $treeView->assertSee('My Interactive Sponsor Genealogy Tree');
+        $treeView->assertSee('Visual Team Hierarchy Tree (Canvas)');
+        $treeView->assertSee('data-genealogy-canvas', false);
+        $treeView->assertSee('My Interactive Sponsor Genealogy List');
         $treeView->assertSee('RE-1001');
         $treeView->assertSee('RE-L101');
         $treeView->assertSee('Level One Partner');
@@ -85,6 +87,13 @@ class AssociateReferralAndTreeTest extends TestCase
         $treeView->assertSee('Level Two Partner');
         $treeView->assertDontSee('l1partner@test.com');
         $treeView->assertDontSee('9810000002');
+
+        $superAdmin = User::query()->where('email', 'superadmin@realestatemlm.test')->firstOrFail();
+        $this->actingAs($superAdmin)->get('/admin/genealogy')
+            ->assertOk()
+            ->assertSee('Visual Sponsor Hierarchy Tree')
+            ->assertSee('data-genealogy-canvas', false)
+            ->assertSee('RE-L202');
     }
 
     public function test_referral_link_tracks_clicks_landing_inquiries_and_referred_customers(): void

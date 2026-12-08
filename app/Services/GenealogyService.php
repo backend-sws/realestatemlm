@@ -89,8 +89,31 @@ class GenealogyService extends BaseService
         /** @var Collection<int, array<string, mixed>> $tree */
         $tree = $roots->map(fn (Associate $root): array => $buildNode($root))->values();
 
+        $serializeNode = function (array $node) use (&$serializeNode): array {
+            /** @var Associate $assoc */
+            $assoc = $node['associate'];
+
+            return [
+                'id' => $assoc->id,
+                'associate_code' => $assoc->associate_code,
+                'name' => $assoc->user?->name ?? 'Associate',
+                'sponsor_code' => $assoc->sponsor?->associate_code ?? 'Root',
+                'depth' => $node['depth'],
+                'kyc_status' => $assoc->kyc_status->label(),
+                'status' => $assoc->status,
+                'direct_count' => $node['direct_count'],
+                'total_team_count' => $node['total_team_count'],
+                'joined_at' => $assoc->created_at?->format('d M Y') ?? '—',
+                'profile_url' => route('admin.associates.show', $assoc),
+                'children' => array_map($serializeNode, $node['children']),
+            ];
+        };
+
+        $canvasRoots = $tree->map($serializeNode)->values()->all();
+
         return [
             'tree' => $tree,
+            'canvasRoots' => $canvasRoots,
             'allAssociates' => $allAssociates,
             'totalCount' => $allAssociates->count(),
         ];

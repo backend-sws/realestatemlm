@@ -35,7 +35,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
                     <div>
                         <h2 class="text-base font-bold text-slate-900">Owner Policy Configuration (Policy v{{ $settings->policy_version }})</h2>
-                        <p class="text-xs text-slate-600">Changes require a documented reason and are stored in the audit log.</p>
+                        <p class="text-xs text-slate-600">Changes require a documented reason and are saved in Activity Logs.</p>
                     </div>
                 </div>
 
@@ -118,7 +118,7 @@
                         @csrf
                         <input type="hidden" name="redirect_tab" value="policy">
                         <div class="flex-1 min-w-[240px]">
-                            <label for="pub-reason" class="block text-xs font-semibold text-slate-700 mb-1">Publish New Policy Version (Prospective Slabs Only — A17)</label>
+                            <label for="pub-reason" class="block text-xs font-semibold text-slate-700 mb-1">Publish New Policy Version (Applies to Future Sales Only)</label>
                             <input id="pub-reason" name="reason" type="text" required placeholder="Reason for cloning current slabs into Policy v{{ $settings->policy_version + 1 }}" class="form-control">
                         </div>
                         <button type="submit" class="btn-secondary">
@@ -133,7 +133,7 @@
             <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
                 <div>
                     <h2 class="text-base font-bold text-slate-900">Rank Slabs (Policy v{{ $settings->policy_version }})</h2>
-                    <p class="text-xs text-slate-600">Overlap-free [min, max) ranges. V1 hard cap prevents rates above 18%.</p>
+                    <p class="text-xs text-slate-600">Non-overlapping business ranges with a maximum commission cap of 18%.</p>
                 </div>
 
                 <div class="space-y-3">

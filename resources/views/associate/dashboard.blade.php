@@ -1,21 +1,22 @@
-@extends('layouts.app')
+@extends('layouts.admin')
 
 @section('title', 'Associate Portal — ' . config('app.name'))
+@section('page-title', 'Associate Portal — ' . ($associate->associate_code ?? 'Partner'))
 
 @section('content')
-    <div class="w-full max-w-[88rem] mx-auto px-4 sm:px-8 py-6 space-y-6">
+    <div class="space-y-6 w-full">
         {{-- Top Identity Strip --}}
-        <section class="rounded-2xl border border-emerald-200/80 bg-gradient-to-br from-white via-[#FAF9F6] to-emerald-50/40 p-5 sm:p-6 shadow-xs flex flex-wrap items-center justify-between gap-4">
+        <section class="rounded-2xl border border-emerald-200/80 bg-gradient-to-br from-white via-[#FAF9F6] to-emerald-50/40 p-5 sm:p-6 shadow-xs flex flex-wrap items-center justify-between gap-4 print:hidden">
             <div>
                 <div class="flex flex-wrap items-center gap-2">
                     <span class="inline-flex rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-900">
-                        Associate Self-Service Portal
+                        Associate Workspace
                     </span>
                     <span class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold {{ $associate->kyc_status === \App\Enums\KycStatus::Verified ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200' }}">
                         KYC: {{ $associate->kyc_status->label() }}
                     </span>
                 </div>
-                <h1 class="mt-2 font-display text-xl sm:text-2xl font-bold text-slate-900">{{ $user->name }}</h1>
+                <h2 class="mt-2 font-display text-xl sm:text-2xl font-bold text-slate-900">{{ $user->name }}</h2>
                 <p class="text-xs sm:text-sm text-slate-600 mt-1">
                     ID: <strong class="font-mono text-slate-900">{{ $associate->associate_code }}</strong>
                     <span class="mx-2 text-slate-300">|</span>
@@ -26,40 +27,11 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
-                <a href="{{ route('associate.dashboard', ['tab' => 'leads']) }}" class="btn-secondary btn-sm">My Leads ({{ $myLeads->count() }})</a>
-                <a href="{{ route('associate.dashboard', ['tab' => 'income']) }}" class="btn-primary btn-sm">Income Statement</a>
-            </div>
-        </section>
-
-        {{-- Portal Tab Bar --}}
-        <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-2xs">
-            <nav class="flex flex-wrap items-center gap-1.5" aria-label="Associate Portal Sections">
-                @php
-                    $tabs = [
-                        'overview' => 'Overview & Rank',
-                        'network' => 'Team Tree (' . $downlines->count() . ')',
-                        'leads' => 'Customers & Leads (' . ($myLeads->count() + $referredCustomers->count()) . ')',
-                        'income' => 'Commission & Payouts',
-                        'rewards' => 'Rewards (' . $rewardCatalog->count() . ')',
-                        'kyc' => 'KYC & Bank Profile',
-                        'support' => 'Announcements & Support',
-                    ];
-                @endphp
-                @foreach ($tabs as $tKey => $tLabel)
-                    <a
-                        href="{{ route('associate.dashboard', ['tab' => $tKey]) }}"
-                        class="rounded-xl px-3 py-2 text-xs font-semibold transition {{ $activeTab === $tKey ? 'bg-emerald-100 text-emerald-950 border border-emerald-200' : 'text-slate-600 hover:bg-slate-100' }}"
-                    >
-                        {{ $tLabel }}
-                    </a>
-                @endforeach
-            </nav>
-
-            <div class="flex flex-wrap items-center gap-2">
                 <button type="button" command="show-modal" commandfor="assoc-lead-modal" class="btn-primary btn-sm">+ Register Client Lead</button>
                 <button type="button" command="show-modal" commandfor="assoc-ticket-modal" class="btn-secondary btn-sm">+ Support Ticket</button>
+                <a href="{{ route('associate.dashboard', ['tab' => 'income']) }}" class="btn-secondary btn-sm">Income Statement</a>
             </div>
-        </div>
+        </section>
 
         {{-- TAB 1: OVERVIEW & RANK PROGRESS --}}
         @if ($activeTab === 'overview')
@@ -223,10 +195,17 @@
         {{-- TAB 2: PRIVACY-SCOPED TEAM TREE & NETWORK (A16) --}}
         @if ($activeTab === 'network')
             <section class="space-y-6">
+                <x-ui.genealogy-canvas
+                    id="associate-genealogy-canvas"
+                    :roots="[$downlineTree]"
+                    title="Visual Team Hierarchy Tree (Canvas)"
+                    subtitle="Drag to pan, zoom, search any downline ID/name, or click a card to view level and business totals (personal contact & KYC docs stay private)."
+                />
+
                 <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div>
-                            <h2 class="text-base font-bold text-slate-900">My Interactive Sponsor Genealogy Tree</h2>
+                            <h2 class="text-base font-bold text-slate-900">My Interactive Sponsor Genealogy List</h2>
                             <p class="text-xs text-slate-600">Expand levels to inspect your direct and multi-level downline team (privacy-protected — personal contact &amp; KYC documents are hidden).</p>
                         </div>
                         <button type="button" data-copy-text="{{ $referralStats['team_invite_url'] }}" class="btn-primary btn-sm">

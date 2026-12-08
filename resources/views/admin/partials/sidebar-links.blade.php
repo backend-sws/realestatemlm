@@ -253,6 +253,10 @@
                 </summary>
                 @php $cmsTab = $activeTab !== '' ? $activeTab : 'corridors'; @endphp
                 <div class="sidebar-dropdown-items mt-1 ml-4 pl-2.5 border-l border-slate-200 space-y-0.5 pr-1">
+                    <a href="{{ route('admin.landing-cms.index', ['tab' => 'branding']) }}" class="{{ $subLinkClass(request()->routeIs('admin.landing-cms.*') && $cmsTab === 'branding', 'text-rose-900 bg-rose-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.landing-cms.*') && $cmsTab === 'branding' ? 'bg-rose-600' : 'bg-slate-300' }}"></span>
+                        <span>Brand, Logo &amp; Contact</span>
+                    </a>
                     <a href="{{ route('admin.landing-cms.index', ['tab' => 'corridors']) }}" class="{{ $subLinkClass(request()->routeIs('admin.landing-cms.*') && $cmsTab === 'corridors', 'text-rose-900 bg-rose-50 font-semibold') }}">
                         <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.landing-cms.*') && $cmsTab === 'corridors' ? 'bg-rose-600' : 'bg-slate-300' }}"></span>
                         <span>Plot Corridors</span>

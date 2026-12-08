@@ -13,14 +13,14 @@
         <div class="space-y-6 text-sm leading-relaxed text-stone-700">
             <section class="space-y-2">
                 <h2 class="text-lg font-bold text-stone-900">1. Information We Collect</h2>
-                <p>We collect contact information (name, normalized mobile number, email address, preferred plot area), customer consent records, site visit logs, booking documentation, and—for registered Associates—KYC, PAN, and bank details solely for verified transaction processing and statutory compliance.</p>
+                <p>We collect contact information (name, mobile number, email address, preferred plot area), customer consent records, site visit logs, booking documentation, and—for registered Associates—KYC, PAN, and bank details solely for verified transaction processing and statutory compliance.</p>
             </section>
             <section class="space-y-2">
                 <h2 class="text-lg font-bold text-stone-900">2. Restricted Access &amp; Masking</h2>
-                <p>Customer identity documents, KYC records, PAN numbers, and bank account details are encrypted at rest and masked by default. Associates cannot access the private KYC, bank details, or personal payouts of any other Associate.</p>
+                <p>Customer identity documents, KYC records, PAN numbers, and bank account details are securely protected and masked by default. Associates cannot access the private KYC, bank details, or personal payouts of any other Associate.</p>
             </section>
             <section class="space-y-2">
-                <h2 class="text-lg font-bold text-stone-900">3. Audit Logging &amp; Retention</h2>
+                <h2 class="text-lg font-bold text-stone-900">3. Access History &amp; Retention</h2>
                 <p>Every view or modification of sensitive identity, financial, sponsor hierarchy, or commission ledger records is logged with actor identity, timestamp, IP address, and reason. Financial and tax records are retained in accordance with Indian statutory law.</p>
             </section>
             <section class="space-y-2">

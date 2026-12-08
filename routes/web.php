@@ -24,6 +24,9 @@ use App\Http\Controllers\LandingController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [LandingController::class, 'index'])->name('landing');
+Route::get('/brand-asset/{type}', [LandingController::class, 'brandAsset'])
+    ->whereIn('type', ['logo', 'favicon'])
+    ->name('brand.asset');
 Route::post('/inquiry', [LandingController::class, 'submitInquiry'])->name('landing.inquiry');
 Route::get('/privacy-policy', [LandingController::class, 'privacy'])->name('policy.privacy');
 Route::get('/terms-of-service', [LandingController::class, 'terms'])->name('policy.terms');
@@ -73,6 +76,7 @@ Route::prefix('admin')
             Route::put('/landing-cms/media/{item}', [LandingCmsController::class, 'updateMediaItem'])->name('landing-cms.media.update');
             Route::patch('/landing-cms/media/{item}/toggle', [LandingCmsController::class, 'toggleMediaItem'])->name('landing-cms.media.toggle');
             Route::patch('/landing-cms/inquiries/{inquiry}', [LandingCmsController::class, 'updateInquiry'])->name('landing-cms.inquiries.update');
+            Route::put('/landing-cms/branding', [LandingCmsController::class, 'updateBranding'])->name('landing-cms.branding.update');
 
             Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
             Route::put('/settings/policy', [SettingsController::class, 'updatePolicy'])->name('settings.policy.update');

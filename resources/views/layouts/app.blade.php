@@ -4,7 +4,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', config('app.name', 'RealEstate Advisory'))</title>
+    <title>@yield('title', $siteBrand['name'] ?? config('app.name', 'RealEstate Advisory'))</title>
+    @if (! empty($siteBrand['favicon_url']))
+        <link rel="icon" href="{{ $siteBrand['favicon_url'] }}">
+    @endif
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -19,6 +22,12 @@
                 Verified Plotted Developments <span class="mx-2 text-[#B8936A]">|</span> RERA Documented Workflow <span class="mx-2 text-[#B8936A]">|</span> Zero Recruitment Fees
             </p>
             <div class="flex items-center gap-5 font-medium">
+                @if (! empty($siteBrand['phone']))
+                    <a href="tel:{{ preg_replace('/\s+/', '', $siteBrand['phone']) }}" class="hover:text-[#161616] transition">{{ $siteBrand['phone'] }}</a>
+                @endif
+                @if (! empty($siteBrand['email']))
+                    <a href="mailto:{{ $siteBrand['email'] }}" class="hidden sm:inline hover:text-[#161616] transition">{{ $siteBrand['email'] }}</a>
+                @endif
                 <a href="{{ route('policy.rera') }}" class="hover:text-[#161616] transition">RERA Disclosure</a>
                 <a href="{{ route('landing') }}#callback-inquiry" class="text-[#161616] hover:text-[#8C6A43] transition">Schedule Private Tour →</a>
             </div>
@@ -29,10 +38,14 @@
     <header class="site-header sticky top-0 z-30">
         <div class="header-inner">
             <a class="text-stone-900 no-underline flex items-center gap-3" href="{{ route('landing') }}">
-                <span class="inline-flex h-10 w-10 items-center justify-center rounded-sm bg-[#161616] text-[#F7F5F1] font-display font-medium tracking-wider text-sm" aria-hidden="true">RE</span>
+                @if (! empty($siteBrand['logo_url']))
+                    <img src="{{ $siteBrand['logo_url'] }}" alt="{{ $siteBrand['name'] }} Logo" class="h-10 w-auto max-w-[140px] object-contain rounded-sm">
+                @else
+                    <span class="inline-flex h-10 w-10 items-center justify-center rounded-sm bg-[#161616] text-[#F7F5F1] font-display font-medium tracking-wider text-sm" aria-hidden="true">{{ $siteBrand['initials'] ?? 'RE' }}</span>
+                @endif
                 <span class="flex flex-col leading-none">
-                    <span class="font-display font-semibold tracking-wider text-sm sm:text-base uppercase text-[#161616]">{{ config('app.name', 'RealEstate Advisory') }}</span>
-                    <span class="text-[10px] font-medium uppercase tracking-[0.2em] text-[#8C6A43] mt-1">Plots &amp; Associate Partners</span>
+                    <span class="font-display font-semibold tracking-wider text-sm sm:text-base uppercase text-[#161616]">{{ $siteBrand['name'] ?? config('app.name', 'RealEstate Advisory') }}</span>
+                    <span class="text-[10px] font-medium uppercase tracking-[0.2em] text-[#8C6A43] mt-1">{{ $siteBrand['tagline'] ?? 'Plots & Associate Partners' }}</span>
                 </span>
             </a>
 
@@ -117,17 +130,30 @@
         <div class="max-w-[84rem] mx-auto px-4 sm:px-8 py-16 grid gap-12 sm:grid-cols-2 lg:grid-cols-12 text-sm">
             <div class="lg:col-span-4 space-y-5">
                 <div class="flex items-center gap-3">
-                    <span class="inline-flex h-10 w-10 items-center justify-center rounded-sm bg-[#161616] text-[#F7F5F1] font-display font-medium tracking-wider text-sm" aria-hidden="true">RE</span>
+                    @if (! empty($siteBrand['logo_url']))
+                        <img src="{{ $siteBrand['logo_url'] }}" alt="{{ $siteBrand['name'] }} Logo" class="h-10 w-auto max-w-[140px] object-contain rounded-sm">
+                    @else
+                        <span class="inline-flex h-10 w-10 items-center justify-center rounded-sm bg-[#161616] text-[#F7F5F1] font-display font-medium tracking-wider text-sm" aria-hidden="true">{{ $siteBrand['initials'] ?? 'RE' }}</span>
+                    @endif
                     <div>
-                        <div class="font-display font-semibold tracking-wider uppercase text-sm text-[#161616]">{{ config('app.name', 'RealEstate Advisory') }}</div>
-                        <div class="text-[10px] uppercase tracking-[0.18em] text-[#8C6A43]">Your Compass in Plotted Real Estate</div>
+                        <div class="font-display font-semibold tracking-wider uppercase text-sm text-[#161616]">{{ $siteBrand['name'] ?? config('app.name', 'RealEstate Advisory') }}</div>
+                        <div class="text-[10px] uppercase tracking-[0.18em] text-[#8C6A43]">{{ $siteBrand['tagline'] ?? 'Your Compass in Plotted Real Estate' }}</div>
                     </div>
                 </div>
                 <p class="text-xs leading-relaxed text-[#5F5A52] max-w-sm">
-                    Dedicated residential &amp; commercial plot advisory with concurrency-locked inventory, title verification, and a transparent differential associate commission plan backed strictly by verified sales.
+                    Dedicated residential &amp; commercial plot advisory with protected inventory, title verification, and a transparent associate commission plan backed strictly by verified sales.
                 </p>
                 <div class="text-xs text-[#5F5A52] space-y-1 pt-1">
-                    <div><strong class="text-[#161616] font-medium">Advisory Hours:</strong> Mon–Sat, 10:00 AM – 6:30 PM IST</div>
+                    <div><strong class="text-[#161616] font-medium">Advisory Hours:</strong> {{ $siteBrand['hours'] ?? 'Mon–Sat, 10:00 AM – 6:30 PM IST' }}</div>
+                    @if (! empty($siteBrand['phone']))
+                        <div><strong class="text-[#161616] font-medium">Phone:</strong> {{ $siteBrand['phone'] }}</div>
+                    @endif
+                    @if (! empty($siteBrand['email']))
+                        <div><strong class="text-[#161616] font-medium">Email:</strong> {{ $siteBrand['email'] }}</div>
+                    @endif
+                    @if (! empty($siteBrand['address']))
+                        <div><strong class="text-[#161616] font-medium">Office:</strong> {{ $siteBrand['address'] }}</div>
+                    @endif
                     <div><strong class="text-[#161616] font-medium">Policy Mode:</strong> Cleared Brokerage Only (5%–18% Cap)</div>
                 </div>
             </div>
@@ -170,7 +196,7 @@
 
         <div class="border-t border-black/10 bg-[#EFEAE0]">
             <div class="max-w-[84rem] mx-auto px-4 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-3 text-[11px] text-[#5F5A52]">
-                <span>© {{ date('Y') }} {{ config('app.name', 'RealEstate Advisory') }}. All rights reserved.</span>
+                <span>© {{ date('Y') }} {{ $siteBrand['name'] ?? config('app.name', 'RealEstate Advisory') }}. All rights reserved.</span>
                 <span>Verified plot sales &amp; cleared brokerage only • ₹0 joining or recruitment commission.</span>
             </div>
         </div>

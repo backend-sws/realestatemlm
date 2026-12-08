@@ -17,11 +17,11 @@
             </section>
             <section class="space-y-2">
                 <h2 class="text-lg font-bold text-stone-900">2. Sponsor Hierarchy Integrity</h2>
-                <p>Each Associate has a single primary active sponsor. Self-sponsorship and circular hierarchies are blocked. Any sponsor change after a verified sale requires Super Admin approval and an immutable audit reason.</p>
+                <p>Each Associate has a single primary active sponsor. Self-sponsorship and circular team links are not permitted. Any sponsor change after a verified sale requires Super Admin approval and a documented reason.</p>
             </section>
             <section class="space-y-2">
                 <h2 class="text-lg font-bold text-stone-900">3. Commission Cap &amp; Policy Versioning</h2>
-                <p>V1 differential payouts are capped at 18% of commissionable brokerage. Policy updates apply prospectively through versioned effective-dated slabs.</p>
+                <p>Differential payouts are capped at 18% of commissionable brokerage. Policy updates apply prospectively to future sales through effective-dated slabs.</p>
             </section>
         </div>
     </div>

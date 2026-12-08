@@ -293,6 +293,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initGalleryLightbox();
     initPlotFinder();
     initLandSubdivisionTools();
+    initGenealogyCanvases();
 });
 
 /**
@@ -1111,3 +1112,587 @@ document.addEventListener('click', async (event) => {
         }
     }
 });
+
+/**
+ * Interactive HiDPI HTML5 Canvas Genealogy Tree renderer with pan, zoom, expand/collapse,
+ * search highlight, and member inspector.
+ */
+function initGenealogyCanvases() {
+    const containers = document.querySelectorAll('[data-genealogy-canvas]');
+    if (!containers.length) {
+        return;
+    }
+
+    const CARD_W = 204;
+    const CARD_H = 88;
+    const H_GAP = 26;
+    const V_GAP = 62;
+    const ROOT_GAP = 48;
+
+    const roundRectPath = (ctx, x, y, w, h, r) => {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+    };
+
+    const truncateText = (ctx, text, maxWidth) => {
+        const str = String(text ?? '');
+        if (ctx.measureText(str).width <= maxWidth) {
+            return str;
+        }
+        let clipped = str;
+        while (clipped.length > 1 && ctx.measureText(`${clipped}…`).width > maxWidth) {
+            clipped = clipped.slice(0, -1);
+        }
+        return `${clipped}…`;
+    };
+
+    containers.forEach((rootEl) => {
+        const jsonEl = rootEl.querySelector('[data-tree-json]');
+        const canvas = rootEl.querySelector('[data-tree-stage]');
+        if (!jsonEl || !canvas) {
+            return;
+        }
+
+        let roots = [];
+        try {
+            const parsed = JSON.parse(jsonEl.textContent || '[]');
+            roots = Array.isArray(parsed) ? parsed : (parsed ? [parsed] : []);
+        } catch {
+            roots = [];
+        }
+
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+            return;
+        }
+
+        const zoomLabel = rootEl.querySelector('[data-tree-zoom-label]');
+        const searchInput = rootEl.querySelector('[data-tree-search]');
+        const inspector = rootEl.querySelector('[data-tree-inspector]');
+        const insClose = rootEl.querySelector('[data-ins-close]');
+
+        const collapsedIds = new Set();
+        let selectedId = null;
+        let searchQuery = '';
+        let zoom = 1;
+        let panX = 40;
+        let panY = 36;
+        let laidOutNodes = [];
+        let edges = [];
+        let bounds = { minX: 0, minY: 0, maxX: 300, maxY: 200 };
+
+        // Auto-collapse deeper than depth 3 only on huge trees (> 35 nodes) initially
+        const countNodes = (list) => list.reduce((acc, n) => acc + 1 + countNodes(n.children || []), 0);
+        if (countNodes(roots) > 35) {
+            const collapseDeep = (node, lvl) => {
+                if (lvl >= 2 && node.children?.length) {
+                    collapsedIds.add(node.id);
+                }
+                (node.children || []).forEach((c) => collapseDeep(c, lvl + 1));
+            };
+            roots.forEach((r) => collapseDeep(r, 0));
+        }
+
+        const computeSubtreeWidth = (node) => {
+            const children = collapsedIds.has(node.id) ? [] : (node.children || []);
+            if (children.length === 0) {
+                return CARD_W + H_GAP;
+            }
+            return Math.max(
+                CARD_W + H_GAP,
+                children.reduce((sum, c) => sum + computeSubtreeWidth(c), 0),
+            );
+        };
+
+        const rebuildLayout = () => {
+            laidOutNodes = [];
+            edges = [];
+
+            if (roots.length === 0) {
+                bounds = { minX: 0, minY: 0, maxX: 400, maxY: 200 };
+                return;
+            }
+
+            let cursorX = 0;
+
+            const placeNode = (node, centerX, y, depth) => {
+                const x = centerX - CARD_W / 2;
+                const item = { node, x, y, cx: centerX, cy: y + CARD_H / 2, depth };
+                laidOutNodes.push(item);
+
+                const children = collapsedIds.has(node.id) ? [] : (node.children || []);
+                if (children.length === 0) {
+                    return;
+                }
+
+                const totalChildrenW = children.reduce((sum, c) => sum + computeSubtreeWidth(c), 0);
+                let childStartX = centerX - totalChildrenW / 2;
+
+                children.forEach((child) => {
+                    const cw = computeSubtreeWidth(child);
+                    const childCx = childStartX + cw / 2;
+                    const childY = y + CARD_H + V_GAP;
+
+                    edges.push({
+                        fromId: node.id,
+                        toId: child.id,
+                        x1: centerX,
+                        y1: y + CARD_H,
+                        x2: childCx,
+                        y2: childY,
+                    });
+
+                    placeNode(child, childCx, childY, depth + 1);
+                    childStartX += cw;
+                });
+            };
+
+            roots.forEach((rootNode) => {
+                const rw = computeSubtreeWidth(rootNode);
+                placeNode(rootNode, cursorX + rw / 2, 0, 0);
+                cursorX += rw + ROOT_GAP;
+            });
+
+            let minX = Infinity;
+            let minY = Infinity;
+            let maxX = -Infinity;
+            let maxY = -Infinity;
+
+            laidOutNodes.forEach(({ x, y }) => {
+                minX = Math.min(minX, x);
+                minY = Math.min(minY, y);
+                maxX = Math.max(maxX, x + CARD_W);
+                maxY = Math.max(maxY, y + CARD_H + 18);
+            });
+
+            bounds = { minX, minY, maxX, maxY };
+        };
+
+        const updateZoomLabel = () => {
+            if (zoomLabel) {
+                zoomLabel.textContent = `${Math.round(zoom * 100)}%`;
+            }
+        };
+
+        const fitToView = () => {
+            const rect = canvas.getBoundingClientRect();
+            const vw = Math.max(rect.width, 300);
+            const vh = Math.max(rect.height, 260);
+            const treeW = Math.max(bounds.maxX - bounds.minX, CARD_W);
+            const treeH = Math.max(bounds.maxY - bounds.minY, CARD_H);
+            const pad = 36;
+
+            const scaleX = (vw - pad * 2) / treeW;
+            const scaleY = (vh - pad * 2) / treeH;
+            zoom = Math.max(0.32, Math.min(1.05, Math.min(scaleX, scaleY)));
+
+            const drawnW = treeW * zoom;
+            const drawnH = treeH * zoom;
+            panX = (vw - drawnW) / 2 - bounds.minX * zoom;
+            panY = Math.max(24, (vh - drawnH) / 2 - bounds.minY * zoom);
+
+            updateZoomLabel();
+            draw();
+        };
+
+        const openInspector = (node) => {
+            if (!inspector) {
+                return;
+            }
+            inspector.querySelector('[data-ins-code]').textContent = `${node.associate_code} • ${node.depth === 0 ? 'Root' : `Level ${node.depth}`}`;
+            inspector.querySelector('[data-ins-name]').textContent = node.name || 'Associate';
+            inspector.querySelector('[data-ins-direct]').textContent = String(node.direct_count ?? 0);
+            inspector.querySelector('[data-ins-total]').textContent = String(node.total_team_count ?? 0);
+            inspector.querySelector('[data-ins-kyc]').textContent = node.kyc_status || '—';
+            inspector.querySelector('[data-ins-joined]').textContent = node.joined_at || '—';
+
+            const volWrap = inspector.querySelector('[data-ins-volume-wrap]');
+            if (volWrap) {
+                if (node.self_business !== undefined || node.group_business !== undefined) {
+                    const selfV = Number(node.self_business || 0).toLocaleString('en-IN');
+                    const grpV = Number(node.group_business || 0).toLocaleString('en-IN');
+                    volWrap.textContent = `Self: ₹${selfV} • Group: ₹${grpV}`;
+                    volWrap.classList.remove('hidden');
+                } else {
+                    volWrap.classList.add('hidden');
+                }
+            }
+
+            const profileLink = inspector.querySelector('[data-ins-profile]');
+            if (profileLink) {
+                if (node.profile_url) {
+                    profileLink.href = node.profile_url;
+                    profileLink.classList.remove('hidden');
+                } else {
+                    profileLink.classList.add('hidden');
+                }
+            }
+
+            inspector.classList.remove('hidden');
+        };
+
+        const matchesSearch = (node) => {
+            if (!searchQuery) {
+                return false;
+            }
+            return String(node.associate_code || '').toLowerCase().includes(searchQuery)
+                || String(node.name || '').toLowerCase().includes(searchQuery);
+        };
+
+        const draw = () => {
+            const rect = canvas.getBoundingClientRect();
+            const dpr = Math.max(1, window.devicePixelRatio || 1);
+            const cssW = Math.max(1, Math.floor(rect.width));
+            const cssH = Math.max(1, Math.floor(rect.height));
+
+            if (canvas.width !== Math.floor(cssW * dpr) || canvas.height !== Math.floor(cssH * dpr)) {
+                canvas.width = Math.floor(cssW * dpr);
+                canvas.height = Math.floor(cssH * dpr);
+            }
+
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.clearRect(0, 0, cssW, cssH);
+
+            // Subtle architectural dot grid
+            const gridStep = Math.max(16, 28 * zoom);
+            const offsetX = ((panX % gridStep) + gridStep) % gridStep;
+            const offsetY = ((panY % gridStep) + gridStep) % gridStep;
+            ctx.fillStyle = '#dbe4ee';
+            for (let gx = offsetX; gx < cssW; gx += gridStep) {
+                for (let gy = offsetY; gy < cssH; gy += gridStep) {
+                    ctx.fillRect(gx, gy, 1.2, 1.2);
+                }
+            }
+
+            if (laidOutNodes.length === 0) {
+                ctx.fillStyle = '#64748b';
+                ctx.font = '600 13px Montserrat, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('No associates match the selected criteria.', cssW / 2, cssH / 2);
+                return;
+            }
+
+            ctx.save();
+            ctx.translate(panX, panY);
+            ctx.scale(zoom, zoom);
+
+            // 1. Draw Bezier Tree Connectors
+            edges.forEach((edge) => {
+                const isSelectedBranch = selectedId !== null && (edge.fromId === selectedId || edge.toId === selectedId);
+                const midY = edge.y1 + (edge.y2 - edge.y1) * 0.52;
+
+                ctx.beginPath();
+                ctx.moveTo(edge.x1, edge.y1);
+                ctx.bezierCurveTo(edge.x1, midY, edge.x2, midY, edge.x2, edge.y2);
+                ctx.strokeStyle = isSelectedBranch ? '#059669' : '#94a3b8';
+                ctx.lineWidth = isSelectedBranch ? 2.4 : 1.6;
+                ctx.stroke();
+
+                // Small arrow/dot at child entry
+                ctx.beginPath();
+                ctx.arc(edge.x2, edge.y2 - 1, 3, 0, Math.PI * 2);
+                ctx.fillStyle = isSelectedBranch ? '#059669' : '#64748b';
+                ctx.fill();
+            });
+
+            // 2. Draw Member Cards
+            laidOutNodes.forEach(({ node, x, y, depth }) => {
+                const isSelected = selectedId === node.id;
+                const isMatch = matchesSearch(node);
+                const hasChildren = (node.children || []).length > 0;
+                const isCollapsed = collapsedIds.has(node.id);
+                const kycOk = String(node.kyc_status || '').toLowerCase() === 'verified';
+
+                // Card Drop Shadow
+                ctx.save();
+                ctx.shadowColor = isMatch ? 'rgba(245, 158, 11, 0.35)' : 'rgba(15, 23, 42, 0.08)';
+                ctx.shadowBlur = isSelected || isMatch ? 16 : 10;
+                ctx.shadowOffsetY = 4;
+                roundRectPath(ctx, x, y, CARD_W, CARD_H, 12);
+                ctx.fillStyle = '#ffffff';
+                ctx.fill();
+                ctx.restore();
+
+                // Outer Border
+                roundRectPath(ctx, x, y, CARD_W, CARD_H, 12);
+                ctx.lineWidth = isMatch ? 2.8 : (isSelected ? 2.4 : 1.2);
+                ctx.strokeStyle = isMatch ? '#d97706' : (isSelected ? '#059669' : '#cbd5e1');
+                ctx.stroke();
+
+                // Header Band
+                const headerColor = depth === 0 ? '#064e3b' : (depth === 1 ? '#0f766e' : '#0369a1');
+                ctx.save();
+                roundRectPath(ctx, x, y, CARD_W, 28, 12);
+                ctx.clip();
+                ctx.fillStyle = headerColor;
+                ctx.fillRect(x, y, CARD_W, 28);
+                ctx.restore();
+                ctx.fillStyle = headerColor;
+                ctx.fillRect(x, y + 18, CARD_W, 10);
+
+                // Code in Header
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '700 11px ui-monospace, SFMono-Regular, monospace';
+                ctx.textAlign = 'left';
+                ctx.fillText(String(node.associate_code || ''), x + 11, y + 18);
+
+                // Depth Pill in Header Right
+                ctx.fillStyle = 'rgba(255,255,255,0.88)';
+                ctx.font = '600 10px Poppins, sans-serif';
+                ctx.textAlign = 'right';
+                ctx.fillText(depth === 0 ? 'ROOT' : `L${depth}`, x + CARD_W - 11, y + 18);
+
+                // Member Name
+                ctx.fillStyle = '#0f172a';
+                ctx.font = '700 12.5px Montserrat, sans-serif';
+                ctx.textAlign = 'left';
+                ctx.fillText(truncateText(ctx, node.name || 'Associate', CARD_W - 22), x + 11, y + 48);
+
+                // Bottom Meta: Team counts + KYC Status Dot
+                ctx.fillStyle = '#475569';
+                ctx.font = '500 10.5px Poppins, sans-serif';
+                ctx.fillText(`${node.direct_count ?? 0} Direct • ${node.total_team_count ?? 0} Team`, x + 11, y + 68);
+
+                // KYC Status Dot + Short Text
+                ctx.beginPath();
+                ctx.arc(x + CARD_W - 56, y + 65, 3.5, 0, Math.PI * 2);
+                ctx.fillStyle = kycOk ? '#10b981' : '#f59e0b';
+                ctx.fill();
+
+                ctx.fillStyle = kycOk ? '#065f46' : '#92400e';
+                ctx.font = '600 10px Poppins, sans-serif';
+                ctx.textAlign = 'right';
+                ctx.fillText(kycOk ? 'Verified' : 'Pending', x + CARD_W - 11, y + 68);
+
+                // Collapse/Expand Badge on bottom center
+                if (hasChildren) {
+                    const bx = x + CARD_W / 2;
+                    const by = y + CARD_H;
+                    const badgeW = isCollapsed ? 38 : 22;
+                    const badgeH = 18;
+                    roundRectPath(ctx, bx - badgeW / 2, by - badgeH / 2, badgeW, badgeH, 9);
+                    ctx.fillStyle = isCollapsed ? '#064e3b' : '#ffffff';
+                    ctx.fill();
+                    ctx.lineWidth = 1.4;
+                    ctx.strokeStyle = isCollapsed ? '#064e3b' : '#64748b';
+                    ctx.stroke();
+
+                    ctx.fillStyle = isCollapsed ? '#ffffff' : '#0f172a';
+                    ctx.font = '700 10.5px ui-monospace, monospace';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(isCollapsed ? `+${node.total_team_count || node.children.length}` : '−', bx, by + 3.5);
+                }
+            });
+
+            ctx.restore();
+        };
+
+        const toWorld = (clientX, clientY) => {
+            const rect = canvas.getBoundingClientRect();
+            return {
+                wx: (clientX - rect.left - panX) / zoom,
+                wy: (clientY - rect.top - panY) / zoom,
+            };
+        };
+
+        // Drag / Click Interaction
+        let dragging = false;
+        let moved = false;
+        let lastX = 0;
+        let lastY = 0;
+
+        canvas.addEventListener('pointerdown', (e) => {
+            dragging = true;
+            moved = false;
+            lastX = e.clientX;
+            lastY = e.clientY;
+            canvas.setPointerCapture(e.pointerId);
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+            if (!dragging) {
+                return;
+            }
+            const dx = e.clientX - lastX;
+            const dy = e.clientY - lastY;
+            if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+                moved = true;
+            }
+            panX += dx;
+            panY += dy;
+            lastX = e.clientX;
+            lastY = e.clientY;
+            draw();
+        });
+
+        canvas.addEventListener('pointerup', (e) => {
+            if (!dragging) {
+                return;
+            }
+            dragging = false;
+            try {
+                canvas.releasePointerCapture(e.pointerId);
+            } catch {
+                // ignore
+            }
+
+            if (moved) {
+                return;
+            }
+
+            const { wx, wy } = toWorld(e.clientX, e.clientY);
+
+            // Check collapse/expand toggle pill first
+            for (const item of laidOutNodes) {
+                const { node, x, y } = item;
+                if ((node.children || []).length > 0) {
+                    const bx = x + CARD_W / 2;
+                    const by = y + CARD_H;
+                    if (Math.abs(wx - bx) <= 22 && Math.abs(wy - by) <= 13) {
+                        if (collapsedIds.has(node.id)) {
+                            collapsedIds.delete(node.id);
+                        } else {
+                            collapsedIds.add(node.id);
+                        }
+                        rebuildLayout();
+                        draw();
+                        return;
+                    }
+                }
+            }
+
+            // Check node card click
+            for (const item of laidOutNodes) {
+                const { node, x, y } = item;
+                if (wx >= x && wx <= x + CARD_W && wy >= y && wy <= y + CARD_H) {
+                    selectedId = node.id;
+                    openInspector(node);
+                    draw();
+                    return;
+                }
+            }
+
+            selectedId = null;
+            inspector?.classList.add('hidden');
+            draw();
+        });
+
+        canvas.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+            const factor = e.deltaY < 0 ? 1.12 : 0.89;
+            const nextZoom = Math.max(0.28, Math.min(2.2, zoom * factor));
+            const ratio = nextZoom / zoom;
+
+            panX = mouseX - (mouseX - panX) * ratio;
+            panY = mouseY - (mouseY - panY) * ratio;
+            zoom = nextZoom;
+            updateZoomLabel();
+            draw();
+        }, { passive: false });
+
+        // Toolbar Actions
+        rootEl.querySelector('[data-tree-zoom-in]')?.addEventListener('click', () => {
+            const rect = canvas.getBoundingClientRect();
+            const cx = rect.width / 2;
+            const cy = rect.height / 2;
+            const nextZoom = Math.min(2.2, zoom * 1.18);
+            const ratio = nextZoom / zoom;
+            panX = cx - (cx - panX) * ratio;
+            panY = cy - (cy - panY) * ratio;
+            zoom = nextZoom;
+            updateZoomLabel();
+            draw();
+        });
+
+        rootEl.querySelector('[data-tree-zoom-out]')?.addEventListener('click', () => {
+            const rect = canvas.getBoundingClientRect();
+            const cx = rect.width / 2;
+            const cy = rect.height / 2;
+            const nextZoom = Math.max(0.28, zoom * 0.84);
+            const ratio = nextZoom / zoom;
+            panX = cx - (cx - panX) * ratio;
+            panY = cy - (cy - panY) * ratio;
+            zoom = nextZoom;
+            updateZoomLabel();
+            draw();
+        });
+
+        rootEl.querySelector('[data-tree-fit]')?.addEventListener('click', fitToView);
+
+        rootEl.querySelector('[data-tree-expand-all]')?.addEventListener('click', () => {
+            collapsedIds.clear();
+            rebuildLayout();
+            fitToView();
+        });
+
+        rootEl.querySelector('[data-tree-collapse-all]')?.addEventListener('click', () => {
+            collapsedIds.clear();
+            const collapseLevelOne = (node, depth) => {
+                if (depth >= 1 && (node.children || []).length > 0) {
+                    collapsedIds.add(node.id);
+                }
+                (node.children || []).forEach((c) => collapseLevelOne(c, depth + 1));
+            };
+            roots.forEach((r) => collapseLevelOne(r, 0));
+            rebuildLayout();
+            fitToView();
+        });
+
+        searchInput?.addEventListener('input', () => {
+            searchQuery = searchInput.value.trim().toLowerCase();
+            if (searchQuery) {
+                // Expand ancestors of any matching node so the user sees it immediately
+                const expandPathToMatches = (node, ancestors) => {
+                    const hit = matchesSearch(node);
+                    let descendantHit = false;
+                    (node.children || []).forEach((c) => {
+                        if (expandPathToMatches(c, [...ancestors, node.id])) {
+                            descendantHit = true;
+                        }
+                    });
+                    if (hit || descendantHit) {
+                        ancestors.forEach((aid) => collapsedIds.delete(aid));
+                    }
+                    return hit || descendantHit;
+                };
+                roots.forEach((r) => expandPathToMatches(r, []));
+                rebuildLayout();
+
+                const firstMatch = laidOutNodes.find((item) => matchesSearch(item.node));
+                if (firstMatch) {
+                    const rect = canvas.getBoundingClientRect();
+                    zoom = Math.max(zoom, 0.9);
+                    panX = rect.width / 2 - firstMatch.cx * zoom;
+                    panY = rect.height / 2 - firstMatch.cy * zoom;
+                    selectedId = firstMatch.node.id;
+                    openInspector(firstMatch.node);
+                    updateZoomLabel();
+                }
+            }
+            draw();
+        });
+
+        insClose?.addEventListener('click', () => {
+            selectedId = null;
+            inspector?.classList.add('hidden');
+            draw();
+        });
+
+        window.addEventListener('resize', draw);
+
+        rebuildLayout();
+        requestAnimationFrame(fitToView);
+    });
+}

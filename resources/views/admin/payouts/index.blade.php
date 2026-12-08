@@ -2,7 +2,7 @@
 
 @section('title', 'Payout Batches & Reversals — ' . config('app.name'))
 @section('page-title', 'Payout Batches, Deductions & Commission Reversals')
-@section('page-subtitle', 'Batch reconciliation (A15), configurable TDS & loan deductions, and non-destructive reversals (A14)')
+@section('page-subtitle', 'Batch reconciliation, TDS & loan deductions, and cancellation adjustments')
 
 @section('content')
     <div class="space-y-5 w-full">
@@ -249,8 +249,8 @@
         @if ($activeTab === 'reversals')
             <section class="rounded-2xl border border-rose-200 bg-white p-6 shadow-sm space-y-5">
                 <div>
-                    <h2 class="text-base font-bold text-slate-900">Non-Destructive Commission &amp; Business Volume Reversal (A14)</h2>
-                    <p class="text-xs text-slate-600">Posts auditable negative <code>REVERSAL</code> entries across Business Volume &amp; Commission Ledgers without ever deleting original history.</p>
+                    <h2 class="text-base font-bold text-slate-900">Commission &amp; Business Volume Reversal</h2>
+                    <p class="text-xs text-slate-600">Posts negative adjustment entries across Business Volume &amp; Commission Ledgers while preserving original records.</p>
                 </div>
 
                 @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::FinanceAdmin))

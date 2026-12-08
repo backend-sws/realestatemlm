@@ -142,4 +142,29 @@ class LandingCmsController extends Controller
 
         return $this->respondWithResult($request, $result, 'admin.landing-cms.index');
     }
+
+    public function updateBranding(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'company_name' => ['required', 'string', 'min:2', 'max:120'],
+            'brand_tagline' => ['nullable', 'string', 'max:160'],
+            'support_phone' => ['nullable', 'string', 'max:32'],
+            'support_email' => ['nullable', 'email', 'max:160'],
+            'office_address' => ['nullable', 'string', 'max:255'],
+            'advisory_hours' => ['nullable', 'string', 'max:120'],
+            'logo_file' => ['nullable', 'file', 'mimes:png,jpg,jpeg,webp,svg', 'max:4096'],
+            'favicon_file' => ['nullable', 'file', 'mimes:ico,png,jpg,jpeg,svg', 'max:1024'],
+            'remove_logo' => ['nullable', 'boolean'],
+            'remove_favicon' => ['nullable', 'boolean'],
+        ]);
+
+        $result = $this->landingCmsService->updateBranding(
+            $request->user(),
+            $validated,
+            $request->file('logo_file'),
+            $request->file('favicon_file'),
+        );
+
+        return $this->respondWithResult($request, $result, 'admin.landing-cms.index', ['tab' => 'branding']);
+    }
 }

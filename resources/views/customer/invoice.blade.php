@@ -1,6 +1,7 @@
-@extends('layouts.app')
+@extends('layouts.admin')
 
 @section('title', 'Invoice INV-' . $booking->booking_number . ' — ' . config('app.name'))
+@section('page-title', 'Booking Invoice: INV-' . $booking->booking_number)
 
 @section('content')
     @php
@@ -11,7 +12,7 @@
         $project = $plot?->project;
     @endphp
 
-    <div class="w-full max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-5">
+    <div class="w-full max-w-4xl mx-auto space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-3 print:hidden">
             <a href="{{ route('customer.dashboard', ['tab' => 'bookings']) }}" class="btn-secondary btn-sm">
                 ← Back to My Bookings
@@ -31,14 +32,26 @@
         <section class="rounded-2xl border border-slate-300 bg-white p-6 sm:p-10 shadow-sm space-y-6">
             {{-- Invoice Header --}}
             <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-6">
-                <div>
-                    <div class="text-xs font-bold uppercase tracking-[0.18em] text-emerald-900">
-                        {{ $settings?->company_name ?? config('app.name') }}
-                    </div>
-                    <h1 class="mt-1 text-2xl font-bold text-slate-900">Plot Booking Invoice &amp; Payment Statement</h1>
-                    @if ($project?->rera_number)
-                        <p class="mt-1 text-xs text-slate-600">Project RERA Registration: <strong class="font-mono">{{ $project->rera_number }}</strong></p>
+                <div class="flex items-start gap-3">
+                    @if (! empty($siteBrand['logo_url']))
+                        <img src="{{ $siteBrand['logo_url'] }}" alt="{{ $siteBrand['name'] }} Logo" class="h-11 w-auto max-w-[140px] object-contain">
                     @endif
+                    <div>
+                        <div class="text-xs font-bold uppercase tracking-[0.18em] text-emerald-900">
+                            {{ $siteBrand['name'] ?? ($settings?->company_name ?? config('app.name')) }}
+                        </div>
+                        <h1 class="mt-1 text-2xl font-bold text-slate-900">Plot Booking Invoice &amp; Payment Statement</h1>
+                        @if (! empty($siteBrand['phone']) || ! empty($siteBrand['email']))
+                            <p class="mt-0.5 text-xs text-slate-600">
+                                {{ $siteBrand['phone'] ?? '' }}
+                                @if (! empty($siteBrand['phone']) && ! empty($siteBrand['email'])) &middot; @endif
+                                {{ $siteBrand['email'] ?? '' }}
+                            </p>
+                        @endif
+                        @if ($project?->rera_number)
+                            <p class="mt-1 text-xs text-slate-600">Project RERA Registration: <strong class="font-mono">{{ $project->rera_number }}</strong></p>
+                        @endif
+                    </div>
                 </div>
 
                 <div class="text-left sm:text-right text-xs space-y-1">

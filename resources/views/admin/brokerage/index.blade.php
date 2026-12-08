@@ -2,7 +2,7 @@
 
 @section('title', 'Brokerage Receipts — ' . config('app.name'))
 @section('page-title', 'Company Brokerage Receipts & Commissionable Base')
-@section('page-subtitle', 'Finance confirmation & adjustments of cleared brokerage net of GST and external broker shares (A07)')
+@section('page-subtitle', 'Finance confirmation & adjustments of cleared brokerage net of GST and external broker shares')
 
 @section('content')
     <div class="space-y-5 w-full">

@@ -282,7 +282,7 @@
                 <div class="bg-white border border-black/10 p-7 space-y-3">
                     <div class="text-xs font-semibold tracking-[0.14em] text-[#8C6A43]">03 / ALLOTMENT</div>
                     <h3 class="font-display font-medium text-lg text-[#161616]">Lock-Safe Booking</h3>
-                    <p class="text-sm text-[#5F5A52] leading-relaxed">Server-side database transaction locking ensures two buyers can never double-book the same plot.</p>
+                    <p class="text-sm text-[#5F5A52] leading-relaxed">Instant booking protection ensures two buyers can never book the same plot at the same time.</p>
                 </div>
                 <div class="bg-white border border-black/10 p-7 space-y-3">
                     <div class="text-xs font-semibold tracking-[0.14em] text-[#8C6A43]">04 / REGISTRY</div>
@@ -422,12 +422,12 @@
                     <p class="text-xs sm:text-sm text-[#5F5A52] leading-relaxed">Calculated strictly on received brokerage after tax and external broker shares.</p>
                 </div>
                 <div class="bg-white border border-black/10 p-7 space-y-2">
-                    <h3 class="font-display font-medium text-base text-[#161616]">Immutable Snapshots</h3>
-                    <p class="text-xs sm:text-sm text-[#5F5A52] leading-relaxed">Past approved payouts never silently recalculate; cancellations post reversals.</p>
+                    <h3 class="font-display font-medium text-base text-[#161616]">Locked Payout Records</h3>
+                    <p class="text-xs sm:text-sm text-[#5F5A52] leading-relaxed">Past approved payouts never silently change; cancellations post transparent adjustment entries.</p>
                 </div>
                 <div class="bg-white border border-black/10 p-7 space-y-2">
-                    <h3 class="font-display font-medium text-base text-[#161616]">Masked KYC &amp; Audit</h3>
-                    <p class="text-xs sm:text-sm text-[#5F5A52] leading-relaxed">PAN, bank details, and buyer documents are encrypted and access-logged.</p>
+                    <h3 class="font-display font-medium text-base text-[#161616]">Masked KYC &amp; Privacy</h3>
+                    <p class="text-xs sm:text-sm text-[#5F5A52] leading-relaxed">PAN, bank details, and buyer documents are securely protected and access-tracked.</p>
                 </div>
             </div>
         </div>
@@ -450,7 +450,7 @@
                         ['02', 'Duplicate Check', 'Normalized mobile/email prevents conflicting associate claims.'],
                         ['03', 'Site Visit', 'Visit date, plot options, assigned associate & notes recorded.'],
                         ['04', 'Plot Hold', 'Time-limited reservation with automatic expiry tracking.'],
-                        ['05', 'Concurrency Booking', 'Database row lock blocks simultaneous double-booking.'],
+                        ['05', 'Verified Booking', 'Plot reservation lock blocks simultaneous double-booking.'],
                         ['06', 'Payment Collection', 'Installment schedule, bank references & verified receipts.'],
                         ['07', 'Registry Verification', 'Project & buyer docs, agreement & RERA checks verified.'],
                         ['08', 'Brokerage Receipt', 'Finance confirms cleared net commissionable brokerage.'],
@@ -596,7 +596,7 @@
                         ['Sales Admin', 'Leads, duplicate resolution, site visits, booking approvals and sale verification.'],
                         ['Finance Admin', 'Cleared brokerage receipts, commission review, TDS setup, payout batches & reversals.'],
                         ['Associate / Leader', 'Personal sales, leads, site visits, genealogy tree, rank progression & income statements.'],
-                        ['Auditor (Read-Only)', 'Read-only access to approved reports, payout reconciliations and full audit logs.'],
+                        ['Auditor (Read-Only)', 'Read-only access to approved reports, payout summaries and activity records.'],
                     ];
                 @endphp
                 @foreach ($rolesSummary as [$rTitle, $rDesc])

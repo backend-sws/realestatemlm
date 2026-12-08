@@ -53,6 +53,7 @@ class ReportController extends Controller
         return response()->streamDownload(function () use ($reportData): void {
             $handle = fopen('php://output', 'wb');
             if ($handle !== false) {
+                fwrite($handle, "\xEF\xBB\xBF");
                 fputcsv($handle, $reportData['columns']);
                 foreach ($reportData['rows'] as $row) {
                     fputcsv($handle, $row);

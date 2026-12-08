@@ -2,7 +2,7 @@
 
 @section('title', 'Bookings & Registry — ' . config('app.name'))
 @section('page-title', 'Plot Bookings, Installment Payments & Registry Verification')
-@section('page-subtitle', 'Concurrency-locked plot booking, edit/refund controls, and configurable sale eligibility milestones')
+@section('page-subtitle', 'Plot booking tracking, pricing/refund controls, and sale eligibility milestones')
 
 @section('content')
     <div class="space-y-5 w-full">
@@ -170,7 +170,7 @@
         </section>
 
         @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::SalesAdmin))
-            <x-ui.modal id="create-booking-modal" title="Create Concurrency-Locked Booking">
+            <x-ui.modal id="create-booking-modal" title="Create New Plot Booking">
                 <form method="POST" action="{{ route('admin.bookings.store') }}" class="space-y-4" data-validate>
                     @csrf
                     <div class="grid gap-4 sm:grid-cols-2">

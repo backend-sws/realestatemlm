@@ -2,7 +2,7 @@
 
 @section('title', 'Commissions & Volume — ' . config('app.name'))
 @section('page-title', 'Differential Commission Engine & Business Volume')
-@section('page-subtitle', 'Cleared-brokerage chain calculation (max 18% V1 cap), approvals, and Self vs Group Business ledgers')
+@section('page-subtitle', 'Cleared-brokerage chain calculation (max 18% cap), approvals, and Self vs Group Business ledgers')
 
 @section('content')
     <div class="space-y-5 w-full">
@@ -23,7 +23,7 @@
             <div class="flex items-center gap-2">
                 @if (! ($settings?->live_payout_enabled ?? false))
                     <a href="{{ route('admin.settings.index', ['tab' => 'policy']) }}" class="rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-[11px] font-bold text-amber-900 hover:bg-amber-100">
-                        NEEDS_CONFIGURATION • Preview &amp; Holding Mode
+                        Pending Owner Setup • Preview &amp; Holding Mode
                     </a>
                 @else
                     <span class="rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-bold text-emerald-900">
@@ -38,7 +38,7 @@
             <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
                 <div class="flex flex-wrap items-end justify-between gap-4 border-b border-slate-100 pb-4">
                     <div>
-                        <h2 class="text-base font-bold text-slate-900">Differential Payout Preview (A08–A13)</h2>
+                        <h2 class="text-base font-bold text-slate-900">Differential Payout Preview</h2>
                         <p class="text-xs text-slate-600">Select an eligible booking to inspect direct + upline chain spread on cleared brokerage (capped at {{ number_format((float) ($settings?->max_commission_cap ?? 18), 0) }}%).</p>
                     </div>
 

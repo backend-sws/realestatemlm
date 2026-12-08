@@ -12,6 +12,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
     'company_name',
+    'brand_tagline',
+    'support_phone',
+    'support_email',
+    'office_address',
+    'advisory_hours',
+    'logo_path',
+    'favicon_path',
     'currency',
     'timezone',
     'max_commission_cap',
