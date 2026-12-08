@@ -11,16 +11,20 @@
 }
 
 :root {
-    --ink: #161616;
-    --text: #1f1e1c;
-    --muted: #5f5a52;
+    --ink: #001935;
+    --text: #1f2937;
+    --muted: #52606d;
     --paper: #ffffff;
-    --ivory: #f7f5f1;
-    --sand: #efeae0;
-    --line: rgba(22, 22, 22, 0.1);
-    --bronze: #b8936a;
-    --bronze-dark: #8c6a43;
-    --forest: #1b4d3e;
+    --ivory: #eaf7f0;
+    --sand: #ffedd5;
+    --line: rgba(0, 25, 53, 0.11);
+    --bronze: #ec7308;
+    --bronze-dark: #c25500;
+    --forest: #034f2f;
+    --emerald: #009966;
+    --saffron: #ec7308;
+    --saffron-deep: #d95f02;
+    --mint-tint: #eaf7f0;
     --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
@@ -63,11 +67,41 @@ p, blockquote, li {
 
 .eyebrow {
     font-family: 'Montserrat', ui-sans-serif, system-ui, sans-serif;
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.18em;
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
     text-transform: uppercase;
     color: var(--bronze-dark);
+}
+
+.bg-mint-band {
+    background-color: #eaf7f0;
+}
+
+.amenity-card {
+    background: linear-gradient(135deg, #fffdf8 0%, #ffe8cf 100%);
+    border: 1px solid rgba(0, 25, 53, 0.12);
+    border-radius: 0.85rem;
+    transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease), border-color 0.2s var(--ease);
+}
+
+.amenity-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(236, 115, 8, 0.5);
+    box-shadow: 0 12px 24px rgba(0, 25, 53, 0.08);
+}
+
+.testimonials-band {
+    background: linear-gradient(135deg, #ecf7ff 0%, #eaf7f0 100%);
+}
+
+.saffron-cta-band {
+    background: linear-gradient(135deg, #ec7308 0%, #d95f02 100%);
+}
+
+.page-breadcrumb-banner {
+    background: linear-gradient(135deg, #034f2f 0%, #056841 60%, #0b8558 100%);
+    border-block-end: 4px solid #ec7308;
 }
 
 .more-link {
@@ -165,10 +199,12 @@ p, blockquote, li {
 }
 
 .site-header {
-    background-color: rgba(255, 255, 255, 0.96);
+    background-color: rgba(255, 255, 255, 0.98);
     backdrop-filter: blur(12px);
     color: var(--ink);
+    border-block-start: 4px solid #ec7308;
     border-block-end: 1px solid var(--line);
+    box-shadow: 0 4px 20px rgba(0, 25, 53, 0.06);
 }
 
 .header-inner {
@@ -258,49 +294,55 @@ p, blockquote, li {
 
 .site-menu a {
     display: block;
-    padding: 0.55rem 0.85rem;
-    border-radius: 0.375rem;
+    padding: 0.52rem 0.8rem;
+    border-radius: 0.45rem;
     text-decoration: none;
-    color: var(--text);
-    font-weight: 500;
+    color: #001935;
+    font-weight: 600;
     font-size: 0.84rem;
     transition: color 0.2s var(--ease), background-color 0.2s var(--ease);
 }
 
 .site-menu a[aria-current='page'] {
-    font-weight: 600;
-    text-decoration: underline;
-    text-underline-offset: 5px;
-    color: var(--bronze-dark);
+    font-weight: 700;
+    color: #034f2f;
+    background-color: #eaf7f0;
+    box-shadow: inset 0 -2px 0 #ec7308;
 }
 
 .site-menu a.nav-cta-outline {
-    border: 1px solid rgba(22, 22, 22, 0.22);
-    background-color: #ffffff;
-    color: #161616;
-    font-weight: 600;
+    background-color: #d95f02;
+    border: 1px solid #c25500;
+    color: #ffffff;
+    font-weight: 700;
     padding: 0.55rem 1.05rem;
+    border-radius: 0.45rem;
 }
 
 .site-menu a.nav-cta-solid {
-    background-color: #161616;
+    background-color: #034f2f;
+    border: 1px solid #023b23;
     color: #ffffff;
-    font-weight: 600;
-    padding: 0.58rem 1.2rem;
+    font-weight: 700;
+    padding: 0.55rem 1.15rem;
+    border-radius: 0.45rem;
 }
 
 @media (hover: hover) and (pointer: fine) {
     .site-menu a:not(.nav-cta-solid):not(.nav-cta-outline):hover {
-        color: var(--bronze-dark);
+        color: #ec7308;
+        background-color: #fff7ed;
     }
 
     .site-menu a.nav-cta-outline:hover {
-        background-color: var(--ivory);
-        border-color: var(--ink);
+        background-color: #c25500;
+        border-color: #9a4200;
+        color: #ffffff;
     }
 
     .site-menu a.nav-cta-solid:hover {
-        background-color: var(--bronze-dark);
+        background-color: #007a52;
+        border-color: #006644;
         color: #ffffff;
     }
 }

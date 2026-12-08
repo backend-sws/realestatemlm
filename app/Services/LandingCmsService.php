@@ -11,9 +11,9 @@ use App\Models\LandingContent;
 use App\Models\LandingFormOption;
 use App\Models\LandingInquiry;
 use App\Models\LandingMediaItem;
+use App\Models\Plot;
 use App\Models\PlotCorridor;
 use App\Models\Project;
-use App\Models\RankSlab;
 use App\Models\User;
 use App\Support\ServiceResult;
 use App\Traits\NormalizesContact;
@@ -26,17 +26,15 @@ class LandingCmsService extends BaseService
     use NormalizesContact;
 
     /**
-     * Load all dynamic public landing page data from database tables.
+     * Load all dynamic public plot-township website data from database tables.
+     * Excludes MLM compensation plans and internal commission rules from public pages.
      *
+     * @param  array{search?: string, project_id?: int|null, facing?: string}  $filters
      * @return array<string, mixed>
      */
-    public function getPublicLandingPayload(): array
+    public function getPublicLandingPayload(array $filters = []): array
     {
         $settings = CompanySettings::query()->latest('policy_version')->first();
-        $rankSlabs = RankSlab::query()
-            ->where('policy_version', $settings?->policy_version ?? 1)
-            ->orderBy('rank_level')
-            ->get();
 
         $plotCorridors = PlotCorridor::query()
             ->where('is_active', true)
@@ -65,26 +63,78 @@ class LandingCmsService extends BaseService
         $liveFeaturedProjects = Project::query()
             ->withCount([
                 'plots as available_plots_count' => fn ($q) => $q->where('status', PlotStatus::Available->value),
+                'plots as total_plots_count' => fn ($q) => $q->where('is_subdivided_parent', false),
             ])
-            ->where('is_featured_on_landing', true)
-            ->where('status', 'ACTIVE')
+            ->whereIn('status', ['ACTIVE', 'UPCOMING'])
+            ->orderByDesc('is_featured_on_landing')
             ->latest()
             ->limit(6)
             ->get();
 
+        $search = trim((string) ($filters['search'] ?? ''));
+        $projectId = $filters['project_id'] ?? null;
+        $facing = trim((string) ($filters['facing'] ?? ''));
+
+        $allProjects = Project::query()
+            ->withCount([
+                'plots as available_plots_count' => fn ($q) => $q->where('status', PlotStatus::Available->value),
+                'plots as total_plots_count' => fn ($q) => $q->where('is_subdivided_parent', false),
+            ])
+            ->whereIn('status', ['ACTIVE', 'UPCOMING'])
+            ->when($search !== '', function ($q) use ($search): void {
+                $term = '%'.$search.'%';
+                $q->where(function ($sub) use ($term): void {
+                    $sub->where('name', 'like', $term)
+                        ->orWhere('location', 'like', $term)
+                        ->orWhere('project_code', 'like', $term);
+                });
+            })
+            ->orderByDesc('is_featured_on_landing')
+            ->latest()
+            ->get();
+
+        $availablePlots = Plot::query()
+            ->with('project')
+            ->where('is_subdivided_parent', false)
+            ->where('status', PlotStatus::Available->value)
+            ->whereHas('project', fn ($q) => $q->whereIn('status', ['ACTIVE', 'UPCOMING']))
+            ->when($projectId !== null && $projectId > 0, fn ($q) => $q->where('project_id', $projectId))
+            ->when($facing !== '', fn ($q) => $q->where('facing', $facing))
+            ->when($search !== '', function ($q) use ($search): void {
+                $term = '%'.$search.'%';
+                $q->where(function ($sub) use ($term): void {
+                    $sub->where('plot_number', 'like', $term)
+                        ->orWhere('block_sector', 'like', $term)
+                        ->orWhere('facing', 'like', $term)
+                        ->orWhereHas('project', fn ($p) => $p->where('name', 'like', $term)->orWhere('location', 'like', $term));
+                });
+            })
+            ->orderBy('project_id')
+            ->orderBy('plot_number')
+            ->paginate(12)
+            ->withQueryString();
+
+        $inquiryTypes = $formOptions->get('inquiry_type', collect())
+            ->reject(fn ($opt): bool => $opt->value === 'associate_onboarding')
+            ->values();
+
         return [
             'settings' => $settings,
-            'rankSlabs' => $rankSlabs,
             'plotCorridors' => $plotCorridors,
             'plotDimensionOptions' => $formOptions->get('plot_dimension', collect()),
             'advisoryIntentOptions' => $formOptions->get('advisory_intent', collect()),
-            'inquiryTypeOptions' => $formOptions->get('inquiry_type', collect()),
+            'inquiryTypeOptions' => $inquiryTypes,
             'contents' => $contents,
             'liveFeaturedProjects' => $liveFeaturedProjects,
+            'allProjects' => $allProjects,
+            'availablePlots' => $availablePlots,
             'featuredProjects' => $mediaItems->get('featured_project', collect()),
             'galleryItems' => $mediaItems->get('gallery', collect()),
             'testimonials' => $mediaItems->get('testimonial', collect()),
             'faqs' => $mediaItems->get('faq', collect()),
+            'projectSearch' => $search,
+            'selectedProjectId' => $projectId,
+            'selectedFacing' => $facing,
         ];
     }
 

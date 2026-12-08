@@ -15,37 +15,43 @@
 </head>
 <body class="min-h-dvh bg-white text-[#1f1e1c] antialiased flex flex-col">
     <x-ui.impersonation-banner />
-    {{-- Top Minimalist Editorial Strip --}}
-    <div class="bg-[#F7F5F1] border-b border-black/10 text-[#5F5A52] text-[11px] tracking-wide">
+    {{-- Top Indian Emerald Contact & Hours Strip --}}
+    <div class="bg-[#034F2F] text-white text-xs">
         <div class="max-w-[84rem] mx-auto px-4 sm:px-8 py-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
-            <p class="font-normal">
-                Verified Plotted Developments <span class="mx-2 text-[#B8936A]">|</span> RERA Documented Workflow <span class="mx-2 text-[#B8936A]">|</span> Zero Recruitment Fees
-            </p>
-            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 font-medium">
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
                 @if (! empty($siteBrand['phone']))
-                    <a href="tel:{{ preg_replace('/\s+/', '', $siteBrand['phone']) }}" class="hover:text-[#161616] transition">{{ $siteBrand['phone'] }}</a>
+                    <a href="tel:{{ preg_replace('/\s+/', '', $siteBrand['phone']) }}" class="font-semibold text-[#FDE68A] hover:text-white transition">
+                        Call: {{ $siteBrand['phone'] }}
+                    </a>
                 @endif
                 @if (! empty($siteBrand['email']))
-                    <a href="mailto:{{ $siteBrand['email'] }}" class="hidden sm:inline hover:text-[#161616] transition">{{ $siteBrand['email'] }}</a>
+                    <a href="mailto:{{ $siteBrand['email'] }}" class="hidden sm:inline text-emerald-100 hover:text-white transition">
+                        {{ $siteBrand['email'] }}
+                    </a>
                 @endif
-                <a href="{{ route('policy.rera') }}" class="hover:text-[#161616] transition">RERA Disclosure</a>
-                <a href="{{ route('landing') }}#callback-inquiry" class="text-[#161616] hover:text-[#8C6A43] transition">Schedule Private Tour →</a>
+                <span class="hidden md:inline text-emerald-200/90">
+                    {{ $siteBrand['hours'] ?? 'Mon–Sat, 10:00 AM – 6:30 PM IST' }}
+                </span>
+            </div>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 font-medium">
+                <a href="{{ route('public.projects') }}" class="text-emerald-100 hover:text-white transition">Approved Layouts</a>
+                <a href="{{ route('public.contact') }}" class="font-bold text-[#FDE68A] hover:text-white transition">Schedule Site Visit →</a>
             </div>
         </div>
     </div>
 
-    {{-- Clean Editorial Light Sticky Header --}}
+    {{-- Crisp White Sticky Navbar with Saffron Top Stripe --}}
     <header class="site-header sticky top-0 z-30">
         <div class="header-inner">
-            <a class="text-stone-900 no-underline flex items-center gap-2.5 sm:gap-3 min-w-0" href="{{ route('landing') }}">
+            <a class="text-[#001935] no-underline flex items-center gap-2.5 sm:gap-3 min-w-0" href="{{ route('landing') }}">
                 @if (! empty($siteBrand['logo_url']))
-                    <img src="{{ $siteBrand['logo_url'] }}" alt="{{ $siteBrand['name'] }} Logo" class="h-9 sm:h-10 w-auto max-w-[120px] sm:max-w-[140px] shrink-0 object-contain rounded-sm">
+                    <img src="{{ $siteBrand['logo_url'] }}" alt="{{ $siteBrand['name'] }} Logo" class="h-10 sm:h-11 w-auto max-w-[130px] sm:max-w-[150px] shrink-0 object-contain rounded-sm">
                 @else
-                    <span class="inline-flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-sm bg-[#161616] text-[#F7F5F1] font-display font-medium tracking-wider text-xs sm:text-sm" aria-hidden="true">{{ $siteBrand['initials'] ?? 'RE' }}</span>
+                    <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#034F2F] to-[#009966] text-white font-display font-bold tracking-wider text-sm shadow-xs" aria-hidden="true">{{ $siteBrand['initials'] ?? 'RE' }}</span>
                 @endif
                 <span class="flex flex-col leading-tight min-w-0">
-                    <span class="font-display font-semibold tracking-wider text-xs sm:text-base uppercase text-[#161616] break-words">{{ $siteBrand['name'] ?? config('app.name', 'RealEstate Advisory') }}</span>
-                    <span class="text-[9px] sm:text-[10px] font-medium uppercase tracking-[0.16em] sm:tracking-[0.2em] text-[#8C6A43] mt-0.5 break-words">{{ $siteBrand['tagline'] ?? 'Plots & Associate Partners' }}</span>
+                    <span class="font-display font-bold tracking-wide text-xs sm:text-base uppercase text-[#001935] break-words">{{ $siteBrand['name'] ?? config('app.name', 'RealEstate Advisory') }}</span>
+                    <span class="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#009966] mt-0.5 break-words">{{ $siteBrand['tagline'] ?? 'Plots & Residential Townships' }}</span>
                 </span>
             </a>
 
@@ -57,7 +63,7 @@
                     popovertargetaction="toggle"
                     aria-controls="site-menu"
                 >
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                         <line x1="3" y1="6" x2="21" y2="6" />
                         <line x1="3" y1="12" x2="21" y2="12" />
                         <line x1="3" y1="18" x2="21" y2="18" />
@@ -71,11 +77,31 @@
                             Home
                         </a>
                     </li>
-                    <li><a href="{{ route('landing') }}#plot-areas">Locations</a></li>
-                    <li><a href="{{ route('landing') }}#featured-projects">Developments</a></li>
-                    <li><a href="{{ route('landing') }}#gallery">Gallery</a></li>
-                    <li><a href="{{ route('landing') }}#testimonials">Reviews</a></li>
-                    <li><a href="{{ route('landing') }}#faq">FAQ</a></li>
+                    <li>
+                        <a href="{{ route('public.about') }}" @if (request()->routeIs('public.about')) aria-current="page" @endif>
+                            About Us
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ route('public.projects') }}" @if (request()->routeIs('public.projects')) aria-current="page" @endif>
+                            Plots &amp; Projects
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ route('public.gallery') }}" @if (request()->routeIs('public.gallery')) aria-current="page" @endif>
+                            Gallery
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ route('public.faq') }}" @if (request()->routeIs('public.faq')) aria-current="page" @endif>
+                            FAQ &amp; Guide
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ route('public.contact') }}" @if (request()->routeIs('public.contact')) aria-current="page" @endif>
+                            Contact
+                        </a>
+                    </li>
                     @auth
                         @if (auth()->user()->canAccessAdminPanel())
                             <li>
@@ -92,14 +118,14 @@
                         @else
                             <li>
                                 <a href="{{ route('associate.dashboard') }}" class="nav-cta-solid sm:ml-2">
-                                    Associate Portal
+                                    My Portal
                                 </a>
                             </li>
                         @endif
                         <li>
-                            <form method="POST" action="{{ route('logout') }}" class="inline">
+                            <form method="POST" action="{{ route('logout') }}" class="block">
                                 @csrf
-                                <button type="submit" class="w-full text-start px-3 py-2 text-xs font-semibold uppercase tracking-wider text-red-700 hover:bg-red-50 cursor-pointer">
+                                <button type="submit" class="w-full text-start px-3 py-2 text-xs font-semibold uppercase tracking-wider text-red-700 hover:bg-red-50 rounded-md cursor-pointer">
                                     Logout
                                 </button>
                             </form>
@@ -107,12 +133,12 @@
                     @else
                         <li>
                             <a href="{{ route('login') }}" @if (request()->routeIs('login')) aria-current="page" @endif class="nav-cta-outline sm:ml-2">
-                                Sign In
+                                Login
                             </a>
                         </li>
                         <li>
-                            <a href="{{ route('register') }}" @if (request()->routeIs('register')) aria-current="page" @endif class="nav-cta-solid sm:ml-1">
-                                Join Network
+                            <a href="{{ route('public.contact') }}" class="nav-cta-solid sm:ml-1">
+                                Book Site Visit
                             </a>
                         </li>
                     @endauth
@@ -125,79 +151,71 @@
         @yield('content')
     </main>
 
-    {{-- Comprehensive Editorial Light Footer --}}
-    <footer class="bg-[#F7F5F1] border-t border-black/10 text-[#1F1E1C]">
-        <div class="max-w-[84rem] mx-auto px-4 sm:px-8 py-16 grid gap-12 sm:grid-cols-2 lg:grid-cols-12 text-sm">
-            <div class="lg:col-span-4 space-y-5">
+    {{-- Deep Forest Green Indian Footer --}}
+    <footer class="bg-[#034F2F] text-white border-t-4 border-[#EC7308]">
+        <div class="max-w-[84rem] mx-auto px-4 sm:px-8 py-14 grid gap-10 sm:grid-cols-2 lg:grid-cols-12 text-sm">
+            <div class="lg:col-span-4 space-y-4">
                 <div class="flex items-center gap-3">
                     @if (! empty($siteBrand['logo_url']))
-                        <img src="{{ $siteBrand['logo_url'] }}" alt="{{ $siteBrand['name'] }} Logo" class="h-10 w-auto max-w-[140px] object-contain rounded-sm">
+                        <img src="{{ $siteBrand['logo_url'] }}" alt="{{ $siteBrand['name'] }} Logo" class="h-11 w-auto max-w-[140px] object-contain rounded-sm bg-white p-1">
                     @else
-                        <span class="inline-flex h-10 w-10 items-center justify-center rounded-sm bg-[#161616] text-[#F7F5F1] font-display font-medium tracking-wider text-sm" aria-hidden="true">{{ $siteBrand['initials'] ?? 'RE' }}</span>
+                        <span class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#EC7308] text-white font-display font-bold tracking-wider text-sm" aria-hidden="true">{{ $siteBrand['initials'] ?? 'RE' }}</span>
                     @endif
                     <div>
-                        <div class="font-display font-semibold tracking-wider uppercase text-sm text-[#161616]">{{ $siteBrand['name'] ?? config('app.name', 'RealEstate Advisory') }}</div>
-                        <div class="text-[10px] uppercase tracking-[0.18em] text-[#8C6A43]">{{ $siteBrand['tagline'] ?? 'Your Compass in Plotted Real Estate' }}</div>
+                        <div class="font-display font-bold tracking-wider uppercase text-sm text-white">{{ $siteBrand['name'] ?? config('app.name', 'RealEstate Advisory') }}</div>
+                        <div class="text-[11px] font-medium uppercase tracking-[0.14em] text-[#6EE7B7]">{{ $siteBrand['tagline'] ?? 'Verified Residential & Farmhouse Plots' }}</div>
                     </div>
                 </div>
-                <p class="text-xs leading-relaxed text-[#5F5A52] max-w-sm">
-                    Dedicated residential &amp; commercial plot advisory with protected inventory, title verification, and a transparent associate commission plan backed strictly by verified sales.
+                <p class="text-xs leading-relaxed text-emerald-100/90 max-w-sm">
+                    Trusted residential, villa, and farmhouse plot developments featuring clear legal titles, wide paved boulevards, green parks, and transparent buyer documentation.
                 </p>
-                <div class="text-xs text-[#5F5A52] space-y-1 pt-1">
-                    <div><strong class="text-[#161616] font-medium">Advisory Hours:</strong> {{ $siteBrand['hours'] ?? 'Mon–Sat, 10:00 AM – 6:30 PM IST' }}</div>
-                    @if (! empty($siteBrand['phone']))
-                        <div><strong class="text-[#161616] font-medium">Phone:</strong> {{ $siteBrand['phone'] }}</div>
-                    @endif
-                    @if (! empty($siteBrand['email']))
-                        <div><strong class="text-[#161616] font-medium">Email:</strong> {{ $siteBrand['email'] }}</div>
-                    @endif
-                    @if (! empty($siteBrand['address']))
-                        <div><strong class="text-[#161616] font-medium">Office:</strong> {{ $siteBrand['address'] }}</div>
-                    @endif
-                    <div><strong class="text-[#161616] font-medium">Policy Mode:</strong> Cleared Brokerage Only (5%–18% Cap)</div>
-                </div>
+            </div>
+
+            <div class="lg:col-span-3 space-y-4">
+                <h2 class="font-display font-bold text-sm uppercase tracking-wider text-[#6EE7B7]">Quick Links</h2>
+                <ul class="grid grid-cols-2 gap-x-4 gap-y-2.5 text-xs text-emerald-50">
+                    <li><a href="{{ route('landing') }}" class="hover:text-[#FDE68A] transition">Home</a></li>
+                    <li><a href="{{ route('public.about') }}" class="hover:text-[#FDE68A] transition">About Us</a></li>
+                    <li><a href="{{ route('public.projects') }}" class="hover:text-[#FDE68A] transition">Plots &amp; Projects</a></li>
+                    <li><a href="{{ route('public.gallery') }}" class="hover:text-[#FDE68A] transition">Gallery</a></li>
+                    <li><a href="{{ route('public.faq') }}" class="hover:text-[#FDE68A] transition">FAQ &amp; Guide</a></li>
+                    <li><a href="{{ route('public.contact') }}" class="hover:text-[#FDE68A] transition">Contact Us</a></li>
+                    <li><a href="{{ route('login') }}" class="hover:text-[#FDE68A] transition">Customer / Login</a></li>
+                    <li><a href="{{ route('customer.register') }}" class="hover:text-[#FDE68A] transition">Buyer Sign Up</a></li>
+                </ul>
             </div>
 
             <div class="lg:col-span-2 space-y-4">
-                <h2 class="eyebrow">Explore</h2>
-                <ul class="space-y-2.5 text-xs text-[#5F5A52]">
-                    <li><a href="{{ route('landing') }}#plot-areas" class="hover:text-[#161616] transition">Plot Corridors</a></li>
-                    <li><a href="{{ route('landing') }}#featured-projects" class="hover:text-[#161616] transition">Featured Plots</a></li>
-                    <li><a href="{{ route('landing') }}#upcoming-launches" class="hover:text-[#161616] transition">New Launches</a></li>
-                    <li><a href="{{ route('landing') }}#gallery" class="hover:text-[#161616] transition">Photo Gallery</a></li>
-                    <li><a href="{{ route('landing') }}#testimonials" class="hover:text-[#161616] transition">Client Reviews</a></li>
-                    <li><a href="{{ route('landing') }}#callback-inquiry" class="hover:text-[#161616] transition">Book Site Visit</a></li>
+                <h2 class="font-display font-bold text-sm uppercase tracking-wider text-[#6EE7B7]">Buyer Policies</h2>
+                <ul class="space-y-2.5 text-xs text-emerald-50">
+                    <li><a href="{{ route('policy.privacy') }}" class="hover:text-[#FDE68A] transition">Privacy Policy</a></li>
+                    <li><a href="{{ route('policy.terms') }}" class="hover:text-[#FDE68A] transition">Terms of Service</a></li>
+                    <li><a href="{{ route('policy.refund') }}" class="hover:text-[#FDE68A] transition">Refund &amp; Cancellation</a></li>
+                    <li><a href="{{ route('public.faq') }}" class="hover:text-[#FDE68A] transition">Buyer Guide &amp; FAQs</a></li>
                 </ul>
             </div>
 
             <div class="lg:col-span-3 space-y-4">
-                <h2 class="eyebrow">Associate Network</h2>
-                <ul class="space-y-2.5 text-xs text-[#5F5A52]">
-                    <li><a href="{{ route('login') }}" class="hover:text-[#161616] transition">Staff &amp; Super Admin Login</a></li>
-                    <li><a href="{{ route('register') }}" class="hover:text-[#161616] transition">Associate Registration</a></li>
-                    <li><a href="{{ route('landing') }}#sale-workflow" class="hover:text-[#161616] transition">12-Step Sale Lifecycle</a></li>
-                    <li><a href="{{ route('landing') }}#differential-model" class="hover:text-[#161616] transition">Differential Payout Math</a></li>
-                    <li><a href="{{ route('landing') }}#slabs" class="hover:text-[#161616] transition">Rank Slabs (Draft)</a></li>
-                    <li><a href="{{ route('landing') }}#rewards" class="hover:text-[#161616] transition">Milestone Rewards</a></li>
-                </ul>
-            </div>
-
-            <div class="lg:col-span-3 space-y-4">
-                <h2 class="eyebrow">Legal &amp; Governance</h2>
-                <ul class="space-y-2.5 text-xs text-[#5F5A52]">
-                    <li><a href="{{ route('policy.privacy') }}" class="hover:text-[#161616] transition">Privacy Policy &amp; Data Masking</a></li>
-                    <li><a href="{{ route('policy.terms') }}" class="hover:text-[#161616] transition">Terms of Service &amp; Associate Policy</a></li>
-                    <li><a href="{{ route('policy.refund') }}" class="hover:text-[#161616] transition">Refund &amp; Cancellation Policy</a></li>
-                    <li><a href="{{ route('policy.rera') }}" class="hover:text-[#161616] transition">RERA &amp; Direct-Selling Disclosure</a></li>
-                    <li><a href="{{ route('landing') }}#faq" class="hover:text-[#161616] transition">Frequently Asked Questions</a></li>
-                </ul>
+                <h2 class="font-display font-bold text-sm uppercase tracking-wider text-[#6EE7B7]">Office &amp; Helpline</h2>
+                <div class="text-xs text-emerald-50 space-y-2 leading-relaxed">
+                    @if (! empty($siteBrand['address']))
+                        <div><strong class="text-white">Office:</strong> {{ $siteBrand['address'] }}</div>
+                    @endif
+                    @if (! empty($siteBrand['phone']))
+                        <div><strong class="text-white">Phone:</strong> <a href="tel:{{ preg_replace('/\s+/', '', $siteBrand['phone']) }}" class="text-[#FDE68A] hover:underline">{{ $siteBrand['phone'] }}</a></div>
+                    @endif
+                    @if (! empty($siteBrand['email']))
+                        <div><strong class="text-white">Email:</strong> <a href="mailto:{{ $siteBrand['email'] }}" class="hover:underline">{{ $siteBrand['email'] }}</a></div>
+                    @endif
+                    <div><strong class="text-white">Hours:</strong> {{ $siteBrand['hours'] ?? 'Mon–Sat, 10:00 AM – 6:30 PM IST' }}</div>
+                </div>
             </div>
         </div>
 
-        <div class="border-t border-black/10 bg-[#EFEAE0]">
-            <div class="max-w-[84rem] mx-auto px-4 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-3 text-[11px] text-[#5F5A52]">
+        <div class="border-t border-white/15 bg-[#023B23]">
+            <div class="max-w-[84rem] mx-auto px-4 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-3 text-xs text-emerald-100/90">
                 <span>© {{ date('Y') }} {{ $siteBrand['name'] ?? config('app.name', 'RealEstate Advisory') }}. All rights reserved.</span>
-                <span>Verified plot sales &amp; cleared brokerage only • ₹0 joining or recruitment commission.</span>
+                <span>Clear Title Plotted Townships • Transparent Allotment &amp; Registry</span>
             </div>
         </div>
     </footer>

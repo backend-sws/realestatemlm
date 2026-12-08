@@ -24,6 +24,11 @@ use App\Http\Controllers\LandingController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [LandingController::class, 'index'])->name('landing');
+Route::get('/about', [LandingController::class, 'about'])->name('public.about');
+Route::get('/projects', [LandingController::class, 'projects'])->name('public.projects');
+Route::get('/gallery', [LandingController::class, 'gallery'])->name('public.gallery');
+Route::get('/faqs', [LandingController::class, 'faq'])->name('public.faq');
+Route::get('/contact', [LandingController::class, 'contact'])->name('public.contact');
 Route::get('/brand-asset/{type}', [LandingController::class, 'brandAsset'])
     ->whereIn('type', ['logo', 'favicon'])
     ->name('brand.asset');

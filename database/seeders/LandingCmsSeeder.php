@@ -49,7 +49,7 @@ class LandingCmsSeeder extends Seeder
 
             ['group_key' => 'inquiry_type', 'label' => 'Schedule Guided Site Visit', 'value' => 'site_visit', 'sort_order' => 1],
             ['group_key' => 'inquiry_type', 'label' => 'Plot Availability & Pricing', 'value' => 'plot_pricing', 'sort_order' => 2],
-            ['group_key' => 'inquiry_type', 'label' => 'Associate Network Onboarding', 'value' => 'associate_onboarding', 'sort_order' => 3],
+            ['group_key' => 'inquiry_type', 'label' => 'Farmhouse & Villa Plot Inquiry', 'value' => 'farmhouse_plot', 'sort_order' => 3],
         ];
 
         foreach ($formOptions as $option) {
@@ -66,48 +66,48 @@ class LandingCmsSeeder extends Seeder
         $contents = [
             [
                 'section_key' => 'hero',
-                'eyebrow' => 'Plotted Townships • Advisory • Associate Network',
-                'title' => 'Your compass in verified plotted real estate',
+                'eyebrow' => 'Approved Townships • Clear Title Plots',
+                'title' => 'Realise Your Dream of Owning a Verified Plot',
                 'subtitle' => null,
-                'body' => 'Discover RERA-documented residential and commercial plot corridors backed by clear title verification, concurrency-locked allotment, and an auditable associate network built strictly on real plot sales.',
-                'cta_label' => 'Explore Developments',
-                'cta_url' => '#featured-projects',
+                'body' => 'Explore well-planned residential, villa, and farmhouse plot townships with 40ft & 30ft wide paved roads, lush parks, clear legal titles, and hassle-free registry assistance.',
+                'cta_label' => 'Explore Plots & Projects',
+                'cta_url' => '/projects',
                 'meta' => ['hero_image' => 'images/hero-township.jpg'],
             ],
             [
                 'section_key' => 'advisory',
-                'eyebrow' => 'Private Advisory Desk',
-                'title' => 'Not found what you are looking for?',
+                'eyebrow' => 'Plot Advisory Desk',
+                'title' => 'Looking for the right plot size or corner facing?',
                 'subtitle' => null,
-                'body' => 'Some of the finest corner, park-facing, and contiguous family plots are reserved through direct advisory requests rather than open listings. Tell us your preferred corridor, dimension, and timeline — our Sales Admin desk handles it discreetly with time-limited hold protection.',
-                'cta_label' => 'Request a Private Callback',
-                'cta_url' => '#callback-inquiry',
+                'body' => 'Whether you want an East-facing family residential plot, a highway commercial corner plot, or a weekend farmhouse layout, our property advisors guide you on site with complete paperwork clarity.',
+                'cta_label' => 'Book a Free Site Visit',
+                'cta_url' => '/contact',
                 'meta' => null,
             ],
             [
                 'section_key' => 'launch_spotlight',
-                'eyebrow' => 'New Development',
+                'eyebrow' => 'Featured Township Launch',
                 'title' => 'Emerald Heights Phase II',
                 'subtitle' => null,
-                'body' => 'Anchored by a limestone & glass resident clubhouse, infinity water court, underground power distribution, and 24x7 gated security. Priority site visits are now open.',
-                'cta_label' => 'Register priority site visit',
-                'cta_url' => '#callback-inquiry',
+                'body' => 'Gated plotted township featuring a grand entrance gate, landscaped green parks, underground utilities, meditation lawn, and 24×7 security. Family site visits open daily.',
+                'cta_label' => 'Schedule Priority Site Visit',
+                'cta_url' => '/contact',
                 'meta' => [
                     'image' => 'images/plot-emerald-heights.jpg',
                     'highlights' => [
                         '40ft & 30ft Paved Boulevards',
-                        'Clubhouse & Reflecting Pool',
+                        'Clubhouse & Landscaped Parks',
                         'Underground Utilities & Drainage',
-                        'Stone-Demarcated Villa Plots',
+                        'Stone-Demarcated Corner Plots',
                     ],
                 ],
             ],
             [
                 'section_key' => 'footer',
-                'eyebrow' => 'Your Compass in Plotted Real Estate',
-                'title' => 'Advisory Hours & Compliance',
+                'eyebrow' => 'Trusted Indian Plotted Developments',
+                'title' => 'Site Visit Hours & Office Desk',
                 'subtitle' => 'Mon–Sat, 10:00 AM – 6:30 PM IST',
-                'body' => 'Dedicated residential & commercial plot advisory with concurrency-locked inventory, title verification, and a transparent differential associate commission plan backed strictly by verified sales.',
+                'body' => 'Dedicated residential, commercial & farmhouse plot advisory with verified title documentation, transparent installment receipts, and complete registry support.',
                 'cta_label' => null,
                 'cta_url' => null,
                 'meta' => ['helpline' => '+91 90000 00000', 'office_city' => 'Patna, Bihar'],
@@ -124,7 +124,7 @@ class LandingCmsSeeder extends Seeder
         if (LandingMediaItem::query()->count() === 0) {
             $mediaItems = [
                 ['type' => 'featured_project', 'title' => 'Green Valley Enclave', 'subtitle' => 'East Bypass Corridor • Available', 'body' => '1,000 – 1,800 sq.ft • East & North Corner Plots', 'image_path' => 'images/plot-green-valley.jpg', 'rating' => null, 'sort_order' => 1],
-                ['type' => 'featured_project', 'title' => 'Emerald Heights Township', 'subtitle' => 'Ring Road Sector • RERA Review', 'body' => '1,200 – 2,400 sq.ft • Park-Facing Villa Plots', 'image_path' => 'images/plot-emerald-heights.jpg', 'rating' => null, 'sort_order' => 2],
+                ['type' => 'featured_project', 'title' => 'Emerald Heights Township', 'subtitle' => 'Ring Road Sector • Ready for Visit', 'body' => '1,200 – 2,400 sq.ft • Park-Facing Villa Plots', 'image_path' => 'images/plot-emerald-heights.jpg', 'rating' => null, 'sort_order' => 2],
                 ['type' => 'featured_project', 'title' => 'Royal Gateway Estates', 'subtitle' => 'Highway Commercial Belt • Available', 'body' => '1,500 – 3,000 sq.ft • Main Boulevard Facing', 'image_path' => 'images/hero-township.jpg', 'rating' => null, 'sort_order' => 3],
 
                 ['type' => 'gallery', 'title' => 'Grand Limestone Entrance Gateway', 'subtitle' => 'Royal Gateway Estates • Morning Light', 'body' => null, 'image_path' => 'images/hero-township.jpg', 'rating' => null, 'sort_order' => 1],
@@ -132,19 +132,62 @@ class LandingCmsSeeder extends Seeder
                 ['type' => 'gallery', 'title' => 'Clubhouse & Infinity Reflecting Pool', 'subtitle' => 'Emerald Heights • Resident Amenities', 'body' => null, 'image_path' => 'images/plot-emerald-heights.jpg', 'rating' => null, 'sort_order' => 3],
 
                 ['type' => 'testimonial', 'title' => 'Rajesh & Sunita Verma', 'subtitle' => 'Plot Owners • East Bypass Corridor', 'body' => 'From our first site visit to registry verification, every installment receipt and plot boundary document was crystal clear. Zero confusion on allotment.', 'image_path' => null, 'rating' => 5, 'sort_order' => 1],
-                ['type' => 'testimonial', 'title' => 'Ankit Sharma', 'subtitle' => 'Senior Associate • Team Leader', 'body' => 'Duplicate-lead protection and transparent differential statements build genuine confidence in the field. Every rupee traces directly to verified plot sales.', 'image_path' => null, 'rating' => 5, 'sort_order' => 2],
-                ['type' => 'testimonial', 'title' => 'CA Meera Kulkarni', 'subtitle' => 'Advisory & Audit Consultant', 'body' => 'Separating booking tokens from cleared brokerage confirmation and keeping immutable reversal trails makes financial audit effortless.', 'image_path' => null, 'rating' => 5, 'sort_order' => 3],
+                ['type' => 'testimonial', 'title' => 'Manjit Kumar', 'subtitle' => 'Home Buyer • Green Valley Enclave', 'body' => 'Wide paved roads, clean boundary marking, and immediate registry papers gave our family full peace of mind.', 'image_path' => null, 'rating' => 5, 'sort_order' => 2],
+                ['type' => 'testimonial', 'title' => 'Gautam Sharma', 'subtitle' => 'Villa Plot Owner • Ring Road Sector', 'body' => 'Our customer portal shows every installment receipt and plot invoice clearly. Truly transparent Indian developer experience.', 'image_path' => null, 'rating' => 5, 'sort_order' => 3],
 
-                ['type' => 'faq', 'title' => 'Is any commission paid just for registering or recruiting Associates?', 'subtitle' => null, 'body' => 'No. Commission is earned strictly on verified, completed plot sales and cleared brokerage received by the company. Joining, ID creation, or downline headcount generates ₹0 payout.', 'image_path' => null, 'rating' => null, 'sort_order' => 1],
-                ['type' => 'faq', 'title' => 'How is double-booking of the same plot prevented?', 'subtitle' => null, 'body' => 'Plot holds and bookings execute inside database transactions with row-level locking and unique availability constraints, preventing concurrent booking of the same plot.', 'image_path' => null, 'rating' => null, 'sort_order' => 2],
-                ['type' => 'faq', 'title' => 'What is the maximum commission cap in V1?', 'subtitle' => null, 'body' => 'The V1 commission cap is strictly 18% of cleared commissionable brokerage across the seller and their actual upline chain. Rates above 18% remain disabled without written owner policy sign-off.', 'image_path' => null, 'rating' => null, 'sort_order' => 3],
-                ['type' => 'faq', 'title' => 'What happens if a plot booking is cancelled or refunded?', 'subtitle' => null, 'body' => 'If cancelled before eligibility, zero commission is created. If cancelled or refunded after approval or payout, original financial rows are preserved and an auditable reversal entry adjusts commission and business totals.', 'image_path' => null, 'rating' => null, 'sort_order' => 4],
-                ['type' => 'faq', 'title' => 'Can another Associate view my PAN, bank account, or payout details?', 'subtitle' => null, 'body' => 'No. KYC, PAN, and bank details are encrypted, masked by default, and restricted strictly by server-side RBAC policies with audit logging.', 'image_path' => null, 'rating' => null, 'sort_order' => 5],
+                ['type' => 'faq', 'title' => 'Are the residential & farmhouse plots verified with clear legal title?', 'subtitle' => null, 'body' => 'Yes. Every project displays its verified layout plan, boundary dimensions, and legal title registers prior to booking.', 'image_path' => null, 'rating' => null, 'sort_order' => 1],
+                ['type' => 'faq', 'title' => 'How is double-booking of the same plot prevented?', 'subtitle' => null, 'body' => 'Every plot reservation locks the exact plot number immediately during booking so no two buyers can ever book the same plot.', 'image_path' => null, 'rating' => null, 'sort_order' => 2],
+                ['type' => 'faq', 'title' => 'Can I schedule a guided family site visit before booking?', 'subtitle' => null, 'body' => 'Yes! Use the Contact / Book Site Visit page to request a complimentary guided site visit with road, facing, and corner plot inspection.', 'image_path' => null, 'rating' => null, 'sort_order' => 3],
+                ['type' => 'faq', 'title' => 'How do plot buyers receive payment receipts and registry papers?', 'subtitle' => null, 'body' => 'All registered buyers get a Customer Portal login where official booking invoices, installment payment slips, and verified registry documents are available 24×7.', 'image_path' => null, 'rating' => null, 'sort_order' => 4],
+                ['type' => 'faq', 'title' => 'What sizes and facings are available in active townships?', 'subtitle' => null, 'body' => 'We offer 1,000 sq.ft to 3,200+ sq.ft residential, park-facing, commercial boulevard, and East/North/West facing corner plots across multiple growth corridors.', 'image_path' => null, 'rating' => null, 'sort_order' => 5],
             ];
 
             foreach ($mediaItems as $item) {
                 LandingMediaItem::query()->create($item);
             }
+        } else {
+            $replacements = [
+                'Is any commission paid just for registering or recruiting Associates?' => [
+                    'title' => 'Are the residential & farmhouse plots verified with clear legal title?',
+                    'body' => 'Yes. Every project displays its verified layout plan, boundary dimensions, and legal title registers prior to booking.',
+                ],
+                'Are the residential & farmhouse plots RERA documented with clear title?' => [
+                    'title' => 'Are the residential & farmhouse plots verified with clear legal title?',
+                    'body' => 'Yes. Every project displays its verified layout plan, boundary dimensions, and legal title registers prior to booking.',
+                ],
+                'What is the maximum commission cap in V1?' => [
+                    'title' => 'Can I schedule a guided family site visit before booking?',
+                    'body' => 'Yes! Use the Contact / Book Site Visit page to request a complimentary guided site visit with road, facing, and corner plot inspection.',
+                ],
+                'What happens if a plot booking is cancelled or refunded?' => [
+                    'title' => 'How do plot buyers receive payment receipts and registry papers?',
+                    'body' => 'All registered buyers get a Customer Portal login where official booking invoices, installment payment slips, and verified registry documents are available 24×7.',
+                ],
+                'Can another Associate view my PAN, bank account, or payout details?' => [
+                    'title' => 'What sizes and facings are available in active townships?',
+                    'body' => 'We offer 1,000 sq.ft to 3,200+ sq.ft residential, park-facing, commercial boulevard, and East/North/West facing corner plots across multiple growth corridors.',
+                ],
+                'Ankit Sharma' => [
+                    'title' => 'Manjit Kumar',
+                    'subtitle' => 'Home Buyer • Green Valley Enclave',
+                    'body' => 'Wide paved roads, clean boundary marking, and immediate registry papers gave our family full peace of mind.',
+                ],
+                'CA Meera Kulkarni' => [
+                    'title' => 'Gautam Sharma',
+                    'subtitle' => 'Villa Plot Owner • Ring Road Sector',
+                    'body' => 'Our customer portal shows every installment receipt and plot invoice clearly. Truly transparent Indian developer experience.',
+                ],
+            ];
+
+            foreach ($replacements as $legacyTitle => $updatedValues) {
+                LandingMediaItem::query()->where('title', $legacyTitle)->update($updatedValues);
+            }
+
+            LandingMediaItem::query()
+                ->where('subtitle', 'Ring Road Sector • RERA Review')
+                ->update(['subtitle' => 'Ring Road Sector • Ready for Visit']);
         }
+
+        LandingFormOption::query()->where('value', 'associate_onboarding')->update(['is_active' => false]);
     }
 }
