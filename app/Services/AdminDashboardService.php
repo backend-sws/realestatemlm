@@ -5,19 +5,22 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Enums\KycStatus;
+use App\Enums\PlotStatus;
 use App\Enums\UserRole;
 use App\Models\Associate;
-use App\Models\AuditLog;
+use App\Models\Booking;
 use App\Models\CompanySettings;
-use App\Models\RankSlab;
+use App\Models\LandingInquiry;
+use App\Models\Plot;
 use App\Models\User;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 class AdminDashboardService extends BaseService
 {
     /**
-     * Compile overview metrics, role module summaries, owner configuration status, and recent audit activity.
+     * Compile executive KPI counts, financial metrics, chart series, and recent records.
      *
      * @return array<string, mixed>
      */
@@ -29,18 +32,83 @@ class AdminDashboardService extends BaseService
         $activeAssociates = Associate::query()->where('status', 'ACTIVE')->count();
         $pendingKyc = Associate::query()->where('kyc_status', KycStatus::Pending->value)->count();
         $verifiedKyc = Associate::query()->where('kyc_status', KycStatus::Verified->value)->count();
+        $totalCustomers = User::query()->where('role', UserRole::Customer->value)->count();
 
         $projectsCount = Schema::hasTable('projects') ? (int) DB::table('projects')->count() : 0;
-        $plotsCount = Schema::hasTable('plots') ? (int) DB::table('plots')->count() : 0;
-        $availablePlotsCount = Schema::hasTable('plots') ? (int) DB::table('plots')->where('status', 'AVAILABLE')->count() : 0;
-        $leadsCount = Schema::hasTable('leads') ? (int) DB::table('leads')->count() : 0;
-        $bookingsCount = Schema::hasTable('bookings') ? (int) DB::table('bookings')->count() : 0;
-        $eligibleBookingsCount = Schema::hasTable('bookings') ? (int) DB::table('bookings')->whereNotNull('eligible_at')->whereNull('cancelled_at')->count() : 0;
 
-        $rankSlabs = RankSlab::query()
-            ->where('policy_version', $settings?->policy_version ?? 1)
-            ->orderBy('rank_level')
-            ->get();
+        $plotBaseQuery = Schema::hasTable('plots')
+            ? Plot::query()->where('is_subdivided_parent', false)
+            : null;
+
+        $plotsCount = $plotBaseQuery ? (clone $plotBaseQuery)->count() : 0;
+        $availablePlotsCount = $plotBaseQuery ? (clone $plotBaseQuery)->where('status', PlotStatus::Available->value)->count() : 0;
+        $heldPlotsCount = $plotBaseQuery ? (clone $plotBaseQuery)->where('status', PlotStatus::Held->value)->count() : 0;
+        $bookedPlotsCount = $plotBaseQuery ? (clone $plotBaseQuery)->whereIn('status', [
+            PlotStatus::Booked->value,
+            PlotStatus::PartiallyPaid->value,
+            PlotStatus::FullyPaid->value,
+            PlotStatus::RegistryPending->value,
+        ])->count() : 0;
+        $soldPlotsCount = $plotBaseQuery ? (clone $plotBaseQuery)->where('status', PlotStatus::SoldRegistered->value)->count() : 0;
+
+        $leadsCount = Schema::hasTable('leads') ? (int) DB::table('leads')->count() : 0;
+        $scheduledVisitsCount = Schema::hasTable('site_visits') ? (int) DB::table('site_visits')->count() : 0;
+        $openInquiriesCount = Schema::hasTable('landing_inquiries')
+            ? LandingInquiry::query()->where('status', 'NEW')->count()
+            : 0;
+
+        $bookingsCount = Schema::hasTable('bookings')
+            ? Booking::query()->whereNull('cancelled_at')->count()
+            : 0;
+        $eligibleBookingsCount = Schema::hasTable('bookings')
+            ? Booking::query()->whereNotNull('eligible_at')->whereNull('cancelled_at')->count()
+            : 0;
+
+        $totalBookingValue = Schema::hasTable('bookings')
+            ? (float) DB::table('bookings')
+                ->whereNull('cancelled_at')
+                ->selectRaw('COALESCE(SUM(GREATEST(agreed_price - discount_amount, 0)), 0) as total')
+                ->value('total')
+            : 0.0;
+
+        $totalRevenueCollected = Schema::hasTable('payments')
+            ? (float) DB::table('payments')
+                ->join('bookings', 'bookings.id', '=', 'payments.booking_id')
+                ->whereNull('bookings.cancelled_at')
+                ->sum('payments.paid_amount')
+            : 0.0;
+
+        $totalClearedBrokerage = Schema::hasTable('brokerage_receipts')
+            ? (float) DB::table('brokerage_receipts')
+                ->join('bookings', 'bookings.id', '=', 'brokerage_receipts.booking_id')
+                ->whereNull('bookings.cancelled_at')
+                ->whereNotNull('brokerage_receipts.cleared_date')
+                ->sum('brokerage_receipts.commissionable_brokerage')
+            : 0.0;
+
+        $totalCommission = Schema::hasTable('commission_ledgers')
+            ? (float) DB::table('commission_ledgers')
+                ->where('status', '!=', 'CANCELLED')
+                ->sum('amount')
+            : 0.0;
+
+        $approvedPaidCommission = Schema::hasTable('commission_ledgers')
+            ? (float) DB::table('commission_ledgers')
+                ->whereIn('status', ['APPROVED', 'PAID'])
+                ->sum('amount')
+            : 0.0;
+
+        $pendingCommission = Schema::hasTable('commission_ledgers')
+            ? (float) DB::table('commission_ledgers')
+                ->whereIn('status', ['PENDING', 'ELIGIBLE'])
+                ->sum('amount')
+            : 0.0;
+
+        $netCompanyProfit = round($totalClearedBrokerage - $totalCommission, 2);
+
+        $pendingPayoutBatches = Schema::hasTable('payout_batches')
+            ? (int) DB::table('payout_batches')->where('status', '!=', 'RELEASED')->count()
+            : 0;
 
         $recentAssociates = Associate::query()
             ->with(['user', 'sponsor.user'])
@@ -48,39 +116,16 @@ class AdminDashboardService extends BaseService
             ->limit(6)
             ->get();
 
-        $recentAudits = AuditLog::query()
-            ->with('actor')
-            ->latest()
-            ->limit(8)
-            ->get();
+        $recentBookings = Schema::hasTable('bookings')
+            ? Booking::query()
+                ->with(['lead', 'plot.project', 'seller.user'])
+                ->whereNull('cancelled_at')
+                ->latest()
+                ->limit(6)
+                ->get()
+            : collect();
 
-        $ownerChecklist = [
-            [
-                'label' => 'Qualification Period',
-                'value' => $settings?->qualification_period?->label() ?? 'NEEDS_APPROVAL',
-                'ready' => $settings?->qualification_period !== null,
-            ],
-            [
-                'label' => 'Self Business Target Mode',
-                'value' => $settings?->self_target_mode?->label() ?? 'NEEDS_APPROVAL',
-                'ready' => $settings?->self_target_mode !== null,
-            ],
-            [
-                'label' => 'Entry 5% Rule Approval',
-                'value' => ($settings?->entry_rank_enabled ?? false) ? 'Enabled' : 'Disabled (Pending Approval)',
-                'ready' => (bool) ($settings?->entry_rank_enabled ?? false),
-            ],
-            [
-                'label' => 'Rank Slabs (5%–18% Cap)',
-                'value' => $rankSlabs->where('is_draft', false)->isNotEmpty() ? 'Approved' : 'DRAFT (RSC Reference)',
-                'ready' => $rankSlabs->where('is_draft', false)->isNotEmpty(),
-            ],
-            [
-                'label' => 'Live Payout Switch',
-                'value' => ($settings?->live_payout_enabled ?? false) ? 'Enabled' : 'Disabled (NEEDS_CONFIGURATION)',
-                'ready' => (bool) ($settings?->live_payout_enabled ?? false),
-            ],
-        ];
+        $monthlySeries = $this->buildMonthlyChartSeries();
 
         $moduleAccess = [
             'projects' => $viewer->hasRole(UserRole::SuperAdmin, UserRole::ProjectManager, UserRole::Auditor),
@@ -99,20 +144,81 @@ class AdminDashboardService extends BaseService
                 'total_projects' => $projectsCount,
                 'total_plots' => $plotsCount,
                 'available_plots' => $availablePlotsCount,
+                'held_plots' => $heldPlotsCount,
+                'booked_plots' => $bookedPlotsCount,
+                'sold_plots' => $soldPlotsCount,
                 'total_associates' => $totalAssociates,
                 'active_associates' => $activeAssociates,
                 'pending_kyc' => $pendingKyc,
                 'verified_kyc' => $verifiedKyc,
+                'total_customers' => $totalCustomers,
                 'total_leads' => $leadsCount,
+                'scheduled_visits' => $scheduledVisitsCount,
+                'open_inquiries' => $openInquiriesCount,
                 'total_bookings' => $bookingsCount,
                 'eligible_bookings' => $eligibleBookingsCount,
-                'staff_users' => User::query()->where('role', '!=', UserRole::Associate->value)->count(),
+                'total_booking_value' => round($totalBookingValue, 2),
+                'total_revenue_collected' => round($totalRevenueCollected, 2),
+                'total_cleared_brokerage' => round($totalClearedBrokerage, 2),
+                'total_commission' => round($totalCommission, 2),
+                'approved_paid_commission' => round($approvedPaidCommission, 2),
+                'pending_commission' => round($pendingCommission, 2),
+                'net_company_profit' => $netCompanyProfit,
+                'pending_payout_batches' => $pendingPayoutBatches,
             ],
-            'rankSlabs' => $rankSlabs,
+            'monthlySeries' => $monthlySeries,
             'recentAssociates' => $recentAssociates,
-            'recentAudits' => $recentAudits,
-            'ownerChecklist' => $ownerChecklist,
+            'recentBookings' => $recentBookings,
             'moduleAccess' => $moduleAccess,
         ];
+    }
+
+    /**
+     * Build a 6-month series of Collections, Brokerage, Commission, and Net Profit.
+     *
+     * @return array<int, array{label: string, revenue: float, brokerage: float, commission: float, profit: float}>
+     */
+    private function buildMonthlyChartSeries(): array
+    {
+        $series = [];
+        $now = Carbon::now()->startOfMonth();
+
+        for ($i = 5; $i >= 0; $i--) {
+            $monthStart = $now->copy()->subMonths($i);
+            $monthEnd = $monthStart->copy()->endOfMonth();
+
+            $revenue = Schema::hasTable('payments')
+                ? (float) DB::table('payments')
+                    ->join('bookings', 'bookings.id', '=', 'payments.booking_id')
+                    ->whereNull('bookings.cancelled_at')
+                    ->whereBetween('payments.paid_at', [$monthStart->toDateString(), $monthEnd->toDateString()])
+                    ->sum('payments.paid_amount')
+                : 0.0;
+
+            $brokerage = Schema::hasTable('brokerage_receipts')
+                ? (float) DB::table('brokerage_receipts')
+                    ->join('bookings', 'bookings.id', '=', 'brokerage_receipts.booking_id')
+                    ->whereNull('bookings.cancelled_at')
+                    ->whereBetween('brokerage_receipts.cleared_date', [$monthStart->toDateString(), $monthEnd->toDateString()])
+                    ->sum('brokerage_receipts.commissionable_brokerage')
+                : 0.0;
+
+            $commission = Schema::hasTable('commission_ledgers')
+                ? (float) DB::table('commission_ledgers')
+                    ->where('status', '!=', 'CANCELLED')
+                    ->whereBetween('created_at', [$monthStart->toDateTimeString(), $monthEnd->toDateTimeString()])
+                    ->sum('amount')
+                : 0.0;
+
+            $series[] = [
+                'label' => $monthStart->format('M Y'),
+                'revenue' => round($revenue, 2),
+                'brokerage' => round($brokerage, 2),
+                'commission' => round($commission, 2),
+                'profit' => round($brokerage - $commission, 2),
+            ];
+        }
+
+        return $series;
     }
 }

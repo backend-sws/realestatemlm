@@ -80,11 +80,17 @@ class AuthAndAdminDashboardTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee('Super Admin Dashboard');
-        $response->assertSee('Project Manager');
-        $response->assertSee('Sales Admin');
-        $response->assertSee('Finance Admin');
-        $response->assertSee('Owner Configuration Checklist');
-        $response->assertSee('NEEDS_CONFIGURATION');
+        $response->assertSee('Total Plots');
+        $response->assertSee('Revenue Collected');
+        $response->assertSee('Net Company Profit');
+        $response->assertSee('Total Commission');
+        $response->assertSee('Associates');
+        $response->assertSee('Customer Buyers');
+        $response->assertSee('CRM Leads &amp; Visits', false);
+        $response->assertSee('6-Month Revenue, Brokerage &amp; Commission Trend', false);
+        $response->assertSee('Plot Inventory Chart');
+        $response->assertDontSee('Owner Configuration Checklist');
+        $response->assertDontSee('Recent Activity');
     }
 
     public function test_project_manager_sees_projects_module_but_not_finance_or_owner_settings(): void
@@ -96,9 +102,11 @@ class AuthAndAdminDashboardTest extends TestCase
         $response = $this->actingAs($projectManager)->get('/admin/dashboard');
 
         $response->assertStatus(200);
-        $response->assertSee('Projects &amp; Plot Inventory', false);
+        $response->assertSee('Total Plots');
+        $response->assertSee('Plot Inventory Chart');
         $response->assertDontSee('Owner Configuration Checklist');
-        $response->assertDontSee('Brokerage &amp; Payout Ledger', false);
+        $response->assertDontSee('Total Commission');
+        $response->assertDontSee('Net Company Profit');
     }
 
     public function test_associate_is_blocked_from_admin_dashboard_with_403(): void
