@@ -53,11 +53,13 @@
                     <div>
                         <label for="s-name" class="block text-xs font-semibold text-slate-700 mb-1">Company Name *</label>
                         <input id="s-name" name="company_name" type="text" value="{{ old('company_name', $settings->company_name) }}" required class="form-control">
+                        <p class="text-[11px] text-slate-500 mt-1">Shown on invoices, statements, and headers.</p>
                     </div>
 
                     <div>
                         <label for="s-cap" class="block text-xs font-semibold text-slate-700 mb-1">Max Commission Cap (% — V1 Max 18%) *</label>
                         <input id="s-cap" name="max_commission_cap" type="number" step="0.01" min="1" max="18" value="{{ old('max_commission_cap', $settings->max_commission_cap) }}" required class="form-control">
+                        <p class="text-[11px] text-slate-500 mt-1">Total direct + upline commission on any payment cannot exceed this %.</p>
                     </div>
 
                     <div>
@@ -70,6 +72,7 @@
                                 </option>
                             @endforeach
                         </select>
+                        <p class="text-[11px] text-slate-500 mt-1">Time window for counting Self &amp; Group Business (Lifetime = cumulative).</p>
                     </div>
 
                     <div>
@@ -82,6 +85,7 @@
                                 </option>
                             @endforeach
                         </select>
+                        <p class="text-[11px] text-slate-500 mt-1">Controls if Self Target is required for Rank Upgrade, Reward Claim, or Both.</p>
                     </div>
 
                     <div>
@@ -90,21 +94,29 @@
                             <option value="MONTHLY" @selected(old('payout_cycle', $settings->payout_cycle) === 'MONTHLY')>Monthly Batch</option>
                             <option value="MANUAL" @selected(old('payout_cycle', $settings->payout_cycle) === 'MANUAL')>Manual Release</option>
                         </select>
+                        <p class="text-[11px] text-slate-500 mt-1">Monthly batch schedule or manual payout generation by Finance.</p>
                     </div>
 
                     <div>
                         <label for="s-min" class="block text-xs font-semibold text-slate-700 mb-1">Min Payout Threshold (₹) *</label>
                         <input id="s-min" name="min_payout_threshold" type="number" step="0.01" min="0" value="{{ old('min_payout_threshold', $settings->min_payout_threshold) }}" required class="form-control">
+                        <p class="text-[11px] text-slate-500 mt-1">Amounts below this threshold roll into Carry Forward for next batch.</p>
                     </div>
 
-                    <div class="flex items-center gap-3 pt-2">
-                        <input id="s-entry" name="entry_rank_enabled" type="checkbox" value="1" @checked(old('entry_rank_enabled', $settings->entry_rank_enabled)) class="h-4 w-4 accent-emerald-800">
-                        <label for="s-entry" class="text-xs font-semibold text-slate-800">Approve Entry 5% Rule (Active KYC Associates)</label>
+                    <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-1">
+                        <label for="s-entry" class="flex items-center gap-2.5 text-xs font-semibold text-slate-800 cursor-pointer">
+                            <input id="s-entry" name="entry_rank_enabled" type="checkbox" value="1" @checked(old('entry_rank_enabled', $settings->entry_rank_enabled)) class="h-4 w-4 accent-emerald-800">
+                            <span>Approve Entry 5% Rule (Active KYC Associates)</span>
+                        </label>
+                        <p class="text-[11px] text-slate-500 pl-6">Allows active KYC-verified Rank 1 associates to earn 5% direct commission.</p>
                     </div>
 
-                    <div class="flex items-center gap-3 pt-2">
-                        <input id="s-live" name="live_payout_enabled" type="checkbox" value="1" @checked(old('live_payout_enabled', $settings->live_payout_enabled)) class="h-4 w-4 accent-emerald-800">
-                        <label for="s-live" class="text-xs font-semibold text-slate-800">Enable Live Payouts (Requires Owner Settings)</label>
+                    <div class="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3 space-y-1 sm:col-span-2">
+                        <label for="s-live" class="flex items-center gap-2.5 text-xs font-semibold text-emerald-950 cursor-pointer">
+                            <input id="s-live" name="live_payout_enabled" type="checkbox" value="1" @checked(old('live_payout_enabled', $settings->live_payout_enabled)) class="h-4 w-4 accent-emerald-800">
+                            <span>Enable Live Payouts (Master Switch)</span>
+                        </label>
+                        <p class="text-[11px] text-emerald-800 pl-6">Keep checked so commissions become Eligible and Finance can approve &amp; release payouts.</p>
                     </div>
 
                     <div class="sm:col-span-2 lg:col-span-3">
@@ -136,53 +148,72 @@
         @endif
 
         @if ($activeTab === 'slabs')
-            <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
-                <div>
-                    <h2 class="text-base font-bold text-slate-900">Rank Slabs (Policy v{{ $settings->policy_version }})</h2>
-                    <p class="text-xs text-slate-600">Non-overlapping business ranges with a maximum commission cap of 18%.</p>
+            <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900">Rank Slabs (Policy v{{ $settings->policy_version }})</h2>
+                        <p class="text-xs text-slate-600">Non-overlapping business ranges with a maximum commission cap of 18%.</p>
+                    </div>
+                </div>
+
+                <div class="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs text-amber-950">
+                    <strong>How Active Slab works:</strong> New slabs start as <strong>Draft</strong> (unchecked). Tick <strong>Active Slab</strong> and click <strong>Save</strong> to enable a slab for live rank upgrades &amp; commissions, or use <strong>Publish Policy v{{ $settings->policy_version + 1 }}</strong> on the Policy tab to activate all slabs at once.
                 </div>
 
                 <div class="space-y-3">
                     @foreach ($rankSlabs as $slab)
-                        <form method="POST" action="{{ route('admin.settings.slabs.update', $slab) }}" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-8 items-end rounded-xl border border-slate-200 bg-slate-50 p-4">
+                        <form method="POST" action="{{ route('admin.settings.slabs.update', $slab) }}" class="rounded-xl border border-slate-200 bg-slate-50/80 p-4 space-y-3">
                             @csrf
                             @method('PUT')
                             <input type="hidden" name="redirect_tab" value="slabs">
-                            <div>
-                                <div class="text-[11px] font-bold text-slate-500">Rank {{ $slab->rank_level }}</div>
-                                <input name="name" type="text" value="{{ $slab->name }}" required class="form-control mt-1">
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Group Min (₹)</label>
-                                <input name="group_business_min" type="number" step="0.01" value="{{ $slab->group_business_min }}" required class="form-control">
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Group Max (₹)</label>
-                                <input name="group_business_max" type="number" step="0.01" value="{{ $slab->group_business_max }}" required class="form-control">
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Rate (% ≤ 18)</label>
-                                <input name="commission_rate" type="number" step="0.01" max="18" value="{{ $slab->commission_rate }}" required class="form-control">
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Self Target (₹)</label>
-                                <input name="self_business_target" type="number" step="0.01" value="{{ $slab->self_business_target }}" required class="form-control">
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Reward</label>
-                                <input name="reward_name" type="text" value="{{ $slab->reward_name }}" class="form-control">
-                                <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-800 mt-1.5">
+
+                            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 pb-2.5">
+                                <div class="flex items-center gap-2">
+                                    <span class="rounded-md bg-[#034F2F] px-2.5 py-0.5 text-[11px] font-bold text-white">Rank {{ $slab->rank_level }}</span>
+                                    <span class="text-xs font-bold text-slate-800">{{ $slab->name }}</span>
+                                    <span class="rounded-full px-2 py-0.5 text-[10px] font-bold {{ $slab->enabled ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800' }}">
+                                        {{ $slab->enabled ? 'ACTIVE' : 'DRAFT' }}
+                                    </span>
+                                </div>
+                                <label class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-emerald-900 cursor-pointer">
                                     <input type="checkbox" name="enabled" value="1" @checked($slab->enabled) class="h-3.5 w-3.5 accent-emerald-700">
                                     <span>Active Slab</span>
                                 </label>
                             </div>
-                            <div>
-                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Audit Reason *</label>
-                                <input name="reason" type="text" required placeholder="Reason" class="form-control">
+
+                            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-8 items-end">
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Rank Name *</label>
+                                    <input name="name" type="text" value="{{ $slab->name }}" required class="form-control">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Group Min (₹)</label>
+                                    <input name="group_business_min" type="number" step="0.01" value="{{ $slab->group_business_min }}" required class="form-control">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Group Max (₹)</label>
+                                    <input name="group_business_max" type="number" step="0.01" value="{{ $slab->group_business_max }}" required class="form-control">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Rate (% ≤ 18)</label>
+                                    <input name="commission_rate" type="number" step="0.01" max="18" value="{{ $slab->commission_rate }}" required class="form-control">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Self Target (₹)</label>
+                                    <input name="self_business_target" type="number" step="0.01" value="{{ $slab->self_business_target }}" required class="form-control">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Reward</label>
+                                    <input name="reward_name" type="text" value="{{ $slab->reward_name }}" class="form-control">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Audit Reason *</label>
+                                    <input name="reason" type="text" required placeholder="Reason for update" class="form-control">
+                                </div>
+                                <div>
+                                    <button type="submit" class="btn-primary w-full">Save</button>
+                                </div>
                             </div>
-                            <button type="submit" class="btn-primary">
-                                Save
-                            </button>
                         </form>
                     @endforeach
                 </div>

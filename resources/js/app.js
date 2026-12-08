@@ -294,6 +294,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initPlotFinder();
     initLandSubdivisionTools();
     initGenealogyCanvases();
+    initSmartTables();
 });
 
 /**
@@ -1694,5 +1695,216 @@ function initGenealogyCanvases() {
 
         rebuildLayout();
         requestAnimationFrame(fitToView);
+    });
+}
+
+/**
+ * Global table enhancement: clickable column sorting (text, currency, dates)
+ * and automatic client-side pagination on tables without server-side pagination links.
+ */
+function initSmartTables() {
+    const tables = document.querySelectorAll('main table:not([data-no-smart])');
+
+    tables.forEach((table) => {
+        const thead = table.querySelector('thead');
+        const tbody = table.querySelector('tbody');
+        if (!thead || !tbody) {
+            return;
+        }
+
+        const headerRow = thead.querySelector('tr');
+        if (!headerRow) {
+            return;
+        }
+
+        const dataRows = Array.from(tbody.querySelectorAll('tr')).filter(
+            (row) => !row.querySelector('td[colspan], th[colspan]'),
+        );
+        if (dataRows.length === 0) {
+            return;
+        }
+
+        const skipLabels = ['actions', 'action', 'details', 'slip', 'document', 'documents', 'edit', 'delete'];
+        const headers = Array.from(headerRow.querySelectorAll('th'));
+        let sortState = { col: -1, dir: 'asc' };
+
+        const parseCellValue = (raw) => {
+            const text = (raw || '').replace(/\s+/g, ' ').trim();
+            if (!text || text === '—' || text === '-') {
+                return { type: 'text', val: '' };
+            }
+
+            // DD-MM-YYYY or YYYY-MM-DD
+            const dmy = text.match(/^(\d{2})-(\d{2})-(\d{4})(?:\s+(\d{2}):(\d{2}))?/);
+            if (dmy) {
+                const ts = new Date(`${dmy[3]}-${dmy[2]}-${dmy[1]}T${dmy[4] || '00'}:${dmy[5] || '00'}:00`).getTime();
+                if (!Number.isNaN(ts)) {
+                    return { type: 'num', val: ts };
+                }
+            }
+            const ymd = text.match(/^(\d{4})-(\d{2})-(\d{2})/);
+            if (ymd) {
+                const ts = new Date(text).getTime();
+                if (!Number.isNaN(ts)) {
+                    return { type: 'num', val: ts };
+                }
+            }
+
+            // Currency / Numeric (e.g. ₹1,800,000.00 or 12.5% or #3)
+            const cleaned = text.replace(/[₹,%#\s]/g, '').replace(/,/g, '');
+            if (/^-?\d+(\.\d+)?$/.test(cleaned)) {
+                return { type: 'num', val: parseFloat(cleaned) };
+            }
+
+            return { type: 'text', val: text.toLowerCase() };
+        };
+
+        // Check if server-side pagination already exists nearby
+        const container = table.closest('.table-wrapper, .overflow-x-auto') || table.parentElement;
+        const parentScope = container?.parentElement || table.parentElement;
+        const hasServerPagination = Boolean(
+            parentScope?.querySelector('nav[role="navigation"], nav[aria-label*="Pagination"], .pagination'),
+        );
+
+        let pageSize = 10;
+        let currentPage = 1;
+        let pagerBar = null;
+
+        const renderPage = () => {
+            const currentRows = Array.from(tbody.querySelectorAll('tr')).filter(
+                (row) => !row.querySelector('td[colspan], th[colspan]'),
+            );
+
+            if (!pagerBar) {
+                currentRows.forEach((r) => {
+                    r.style.display = '';
+                });
+                return;
+            }
+
+            const total = currentRows.length;
+            const totalPages = Math.max(1, Math.ceil(total / pageSize));
+            if (currentPage > totalPages) {
+                currentPage = totalPages;
+            }
+            const startIdx = (currentPage - 1) * pageSize;
+            const endIdx = startIdx + pageSize;
+
+            currentRows.forEach((row, idx) => {
+                row.style.display = idx >= startIdx && idx < endIdx ? '' : 'none';
+            });
+
+            const infoEl = pagerBar.querySelector('[data-pager-info]');
+            const btnsEl = pagerBar.querySelector('[data-pager-buttons]');
+            if (infoEl) {
+                const from = total === 0 ? 0 : startIdx + 1;
+                const to = Math.min(endIdx, total);
+                infoEl.textContent = `Showing ${from}–${to} of ${total}`;
+            }
+
+            if (btnsEl) {
+                btnsEl.innerHTML = '';
+                const mkBtn = (label, page, disabled, active) => {
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.textContent = label;
+                    b.disabled = disabled;
+                    b.className = active
+                        ? 'px-2.5 py-1 rounded-md text-xs font-bold bg-[#034F2F] text-white'
+                        : 'px-2.5 py-1 rounded-md text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-40 cursor-pointer';
+                    b.addEventListener('click', () => {
+                        currentPage = page;
+                        renderPage();
+                    });
+                    return b;
+                };
+
+                btnsEl.appendChild(mkBtn('Prev', Math.max(1, currentPage - 1), currentPage <= 1, false));
+                const maxButtons = 5;
+                let pStart = Math.max(1, currentPage - 2);
+                const pEnd = Math.min(totalPages, pStart + maxButtons - 1);
+                pStart = Math.max(1, pEnd - maxButtons + 1);
+                for (let p = pStart; p <= pEnd; p++) {
+                    btnsEl.appendChild(mkBtn(String(p), p, false, p === currentPage));
+                }
+                btnsEl.appendChild(mkBtn('Next', Math.min(totalPages, currentPage + 1), currentPage >= totalPages, false));
+            }
+        };
+
+        if (!hasServerPagination && dataRows.length > 10 && container && container.parentElement) {
+            pagerBar = document.createElement('div');
+            pagerBar.className = 'mt-3 flex flex-wrap items-center justify-between gap-3 px-1 text-xs text-slate-600 print:hidden';
+            pagerBar.innerHTML = `
+                <div class="flex items-center gap-2">
+                    <span data-pager-info class="font-medium"></span>
+                    <select data-pager-size class="rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700">
+                        <option value="10" selected>10 / page</option>
+                        <option value="25">25 / page</option>
+                        <option value="50">50 / page</option>
+                        <option value="9999">All</option>
+                    </select>
+                </div>
+                <div data-pager-buttons class="flex flex-wrap items-center gap-1"></div>
+            `;
+            container.insertAdjacentElement('afterend', pagerBar);
+            pagerBar.querySelector('[data-pager-size]')?.addEventListener('change', (e) => {
+                pageSize = parseInt(e.target.value, 10) || 10;
+                currentPage = 1;
+                renderPage();
+            });
+            renderPage();
+        }
+
+        headers.forEach((th, colIdx) => {
+            const label = th.textContent.trim().toLowerCase();
+            if (!label || skipLabels.some((s) => label.includes(s))) {
+                return;
+            }
+
+            th.style.cursor = 'pointer';
+            th.title = 'Click to sort';
+            const indicator = document.createElement('span');
+            indicator.className = 'ml-1 inline-block text-[10px] text-slate-400 select-none';
+            indicator.textContent = '⇅';
+            th.appendChild(indicator);
+
+            th.addEventListener('click', () => {
+                const dir = sortState.col === colIdx && sortState.dir === 'asc' ? 'desc' : 'asc';
+                sortState = { col: colIdx, dir };
+
+                headers.forEach((h) => {
+                    const ind = h.querySelector('span.select-none');
+                    if (ind) {
+                        ind.textContent = '⇅';
+                        ind.className = 'ml-1 inline-block text-[10px] text-slate-400 select-none';
+                    }
+                });
+                indicator.textContent = dir === 'asc' ? '▲' : '▼';
+                indicator.className = 'ml-1 inline-block text-[10px] text-[#034F2F] font-bold select-none';
+
+                const rowsToSort = Array.from(tbody.querySelectorAll('tr')).filter(
+                    (row) => !row.querySelector('td[colspan], th[colspan]'),
+                );
+
+                rowsToSort.sort((a, b) => {
+                    const cellA = a.children[colIdx]?.textContent ?? '';
+                    const cellB = b.children[colIdx]?.textContent ?? '';
+                    const parsedA = parseCellValue(cellA);
+                    const parsedB = parseCellValue(cellB);
+
+                    let cmp = 0;
+                    if (parsedA.type === 'num' && parsedB.type === 'num') {
+                        cmp = parsedA.val - parsedB.val;
+                    } else {
+                        cmp = String(parsedA.val).localeCompare(String(parsedB.val), undefined, { numeric: true });
+                    }
+                    return dir === 'asc' ? cmp : -cmp;
+                });
+
+                rowsToSort.forEach((row) => tbody.appendChild(row));
+                currentPage = 1;
+                renderPage();
+            });
+        });
     });
 }
