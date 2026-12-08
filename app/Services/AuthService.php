@@ -14,7 +14,6 @@ use App\Support\ServiceResult;
 use App\Traits\NormalizesContact;
 use App\Traits\PreventsCircularHierarchy;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Str;
 
 class AuthService extends BaseService
 {
@@ -277,19 +276,17 @@ class AuthService extends BaseService
 
     private function generateUniqueAssociateCode(): string
     {
-        do {
-            $code = 'RE-'.random_int(10000, 99999);
-        } while (Associate::query()->where('associate_code', $code)->exists());
-
-        return $code;
+        return app(IdFormatService::class)->generate(
+            'associate',
+            fn (string $code): bool => Associate::query()->where('associate_code', $code)->exists(),
+        );
     }
 
     private function generateUniqueReferralCode(): string
     {
-        do {
-            $code = 'SPON-'.strtoupper(Str::random(6));
-        } while (Associate::query()->where('referral_code', $code)->exists());
-
-        return $code;
+        return app(IdFormatService::class)->generate(
+            'referral',
+            fn (string $code): bool => Associate::query()->where('referral_code', $code)->exists(),
+        );
     }
 }

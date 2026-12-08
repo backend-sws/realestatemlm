@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Enums\PlotStatus;
+use App\Models\Plot;
+use App\Models\Project;
 use Database\Seeders\CompanySettingsSeeder;
 use Database\Seeders\LandingCmsSeeder;
 use Database\Seeders\RankSlabSeeder;
@@ -88,5 +91,46 @@ class SetupOverviewTest extends TestCase
 
         $contactInquiry->assertRedirect(route('public.contact').'#callback-inquiry');
         $contactInquiry->assertSessionHas('toast.type', 'success');
+    }
+
+    public function test_public_plot_search_filters_by_corridor_size_and_facing(): void
+    {
+        $this->seed([
+            CompanySettingsSeeder::class,
+            LandingCmsSeeder::class,
+        ]);
+
+        $project = Project::query()->create([
+            'project_code' => 'PRJ-SRCH',
+            'name' => 'Bypass Green Enclave',
+            'location' => 'East Bypass Road',
+            'rera_status' => 'REGISTERED',
+            'status' => 'ACTIVE',
+        ]);
+
+        Plot::query()->create([
+            'project_id' => $project->id,
+            'plot_number' => 'E-1200',
+            'area' => 1200,
+            'unit' => 'sq.ft',
+            'facing' => 'East',
+            'base_price' => 1800000,
+            'status' => PlotStatus::Available,
+        ]);
+
+        Plot::query()->create([
+            'project_id' => $project->id,
+            'plot_number' => 'N-2500',
+            'area' => 2500,
+            'unit' => 'sq.ft',
+            'facing' => 'North',
+            'base_price' => 3500000,
+            'status' => PlotStatus::Available,
+        ]);
+
+        $this->get('/projects?search=East+Bypass+Corridor&size=1000-1400&facing=East')
+            ->assertOk()
+            ->assertSee('E-1200')
+            ->assertDontSee('N-2500');
     }
 }

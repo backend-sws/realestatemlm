@@ -76,6 +76,7 @@
                     <div>
                         <label for="home-finder-size" class="block text-[11px] font-display font-bold uppercase tracking-wider text-[#034F2F] mb-1.5">Plot Size</label>
                         <select id="home-finder-size" name="size" class="form-control">
+                            <option value="">Any Plot Size</option>
                             @foreach ($plotDimensionOptions as $opt)
                                 <option value="{{ $opt->value }}">{{ $opt->label }}</option>
                             @endforeach

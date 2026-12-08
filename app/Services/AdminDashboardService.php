@@ -60,6 +60,22 @@ class AdminDashboardService extends BaseService
         $bookingsCount = Schema::hasTable('bookings')
             ? Booking::query()->whereNull('cancelled_at')->count()
             : 0;
+        $installmentBookingsCount = Schema::hasTable('bookings')
+            ? Booking::query()->whereNull('cancelled_at')->whereIn('status', [PlotStatus::Booked->value, PlotStatus::PartiallyPaid->value])->count()
+            : 0;
+        $fullPaymentBookingsCount = Schema::hasTable('bookings')
+            ? Booking::query()->whereNull('cancelled_at')->whereIn('status', [PlotStatus::FullyPaid->value, PlotStatus::RegistryPending->value, PlotStatus::SoldRegistered->value])->count()
+            : 0;
+        $totalTds = Schema::hasTable('payout_lines')
+            ? (float) DB::table('payout_lines')->sum('tds_amount')
+            : 0.0;
+        $totalEmployees = User::query()->whereIn('role', [
+            UserRole::SuperAdmin->value,
+            UserRole::ProjectManager->value,
+            UserRole::SalesAdmin->value,
+            UserRole::FinanceAdmin->value,
+            UserRole::Auditor->value,
+        ])->count();
         $eligibleBookingsCount = Schema::hasTable('bookings')
             ? Booking::query()->whereNotNull('eligible_at')->whereNull('cancelled_at')->count()
             : 0;
@@ -156,6 +172,10 @@ class AdminDashboardService extends BaseService
                 'scheduled_visits' => $scheduledVisitsCount,
                 'open_inquiries' => $openInquiriesCount,
                 'total_bookings' => $bookingsCount,
+                'installment_bookings' => $installmentBookingsCount,
+                'full_payment_bookings' => $fullPaymentBookingsCount,
+                'total_tds' => round($totalTds, 2),
+                'total_employees' => $totalEmployees,
                 'eligible_bookings' => $eligibleBookingsCount,
                 'total_booking_value' => round($totalBookingValue, 2),
                 'total_revenue_collected' => round($totalRevenueCollected, 2),

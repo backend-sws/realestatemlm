@@ -14,7 +14,6 @@ use App\Models\User;
 use App\Support\ServiceResult;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 
 class PaymentService extends BaseService
 {
@@ -55,7 +54,10 @@ class PaymentService extends BaseService
                 'paid_amount' => $paidAmount,
                 'payment_mode' => $data['payment_mode'],
                 'bank_reference' => $data['bank_reference'] ?? null,
-                'receipt_number' => 'RCPT-'.strtoupper(Str::random(8)),
+                'receipt_number' => app(IdFormatService::class)->generate(
+                    'receipt',
+                    fn (string $code): bool => SalePayment::query()->where('receipt_number', $code)->exists(),
+                ),
                 'payment_slip_path' => $slipPath,
                 'paid_at' => $data['paid_at'] ?? now(),
                 'verified_by' => $actor->id,

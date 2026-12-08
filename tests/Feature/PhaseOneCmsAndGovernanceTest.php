@@ -140,4 +140,84 @@ class PhaseOneCmsAndGovernanceTest extends TestCase
         $this->assertSame(10, RankSlab::query()->where('policy_version', 1)->where('is_draft', true)->count());
         $this->assertSame(10, RankSlab::query()->where('policy_version', 2)->where('is_draft', false)->count());
     }
+
+    public function test_super_admin_can_configure_id_prefixes_and_sequential_generation(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $superAdmin = User::query()->where('email', 'superadmin@realestatemlm.test')->firstOrFail();
+
+        $this->actingAs($superAdmin)->get('/admin/settings?tab=ids')
+            ->assertOk()
+            ->assertSee('ID & Code Series Configuration')
+            ->assertSee('Associate ID')
+            ->assertSee('Booking Number');
+
+        $this->actingAs($superAdmin)->put('/admin/settings/id-formats', [
+            'formats' => [
+                'associate' => ['prefix' => 'RSC-', 'mode' => 'sequential', 'next_number' => 5001, 'padding' => 4],
+                'referral' => ['prefix' => 'REF-', 'mode' => 'sequential', 'next_number' => 101, 'padding' => 4],
+                'project' => ['prefix' => 'PRJ-', 'mode' => 'sequential', 'next_number' => 201, 'padding' => 3],
+                'booking' => ['prefix' => 'BK-', 'mode' => 'sequential', 'next_number' => 3001, 'padding' => 4],
+                'receipt' => ['prefix' => 'RCPT-', 'mode' => 'sequential', 'next_number' => 4001, 'padding' => 4],
+                'payout' => ['prefix' => 'PB-', 'mode' => 'sequential', 'next_number' => 6001, 'padding' => 4],
+            ],
+            'reason' => 'Configure custom RSC sequential prefixes',
+        ])->assertRedirect(route('admin.settings.index', ['tab' => 'ids']));
+
+        $this->post('/logout');
+
+        $this->post('/register', [
+            'name' => 'First Sequential Member',
+            'email' => 'seq1@realestatemlm.test',
+            'mobile' => '9811112233',
+            'sponsor_code' => 'SPON-ROOT',
+            'password' => 'Secret@1234',
+            'password_confirmation' => 'Secret@1234',
+            'agreement_accepted' => '1',
+        ])->assertRedirect(route('associate.dashboard'));
+
+        $this->post('/logout');
+
+        $this->post('/register', [
+            'name' => 'Second Sequential Member',
+            'email' => 'seq2@realestatemlm.test',
+            'mobile' => '9811112244',
+            'sponsor_code' => 'SPON-ROOT',
+            'password' => 'Secret@1234',
+            'password_confirmation' => 'Secret@1234',
+            'agreement_accepted' => '1',
+        ])->assertRedirect(route('associate.dashboard'));
+
+        $first = User::query()->where('email', 'seq1@realestatemlm.test')->firstOrFail()->associate;
+        $second = User::query()->where('email', 'seq2@realestatemlm.test')->firstOrFail()->associate;
+
+        $this->assertSame('RSC-5001', $first->associate_code);
+        $this->assertSame('REF-0101', $first->referral_code);
+        $this->assertSame('RSC-5002', $second->associate_code);
+        $this->assertSame('REF-0102', $second->referral_code);
+    }
+
+    public function test_super_admin_can_customize_sidebar_color_palette(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $superAdmin = User::query()->where('email', 'superadmin@realestatemlm.test')->firstOrFail();
+
+        $this->actingAs($superAdmin)->get('/admin/settings?tab=theme')
+            ->assertOk()
+            ->assertSee('Panel Sidebar Color Palette')
+            ->assertSee('Ocean Slate Blue')
+            ->assertSee('Emerald Forest');
+
+        $this->actingAs($superAdmin)->put('/admin/settings/theme', [
+            'preset' => 'emerald_forest',
+            'bg_start' => '#065f46',
+            'bg_end' => '#064e3b',
+            'accent' => '#EC7308',
+            'text_mode' => 'dark',
+        ])->assertRedirect(route('admin.settings.index', ['tab' => 'theme']));
+
+        $this->actingAs($superAdmin)->get('/admin/dashboard')
+            ->assertOk()
+            ->assertSee('--sb-bg-start: #065f46', false);
+    }
 }

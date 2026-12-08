@@ -40,22 +40,26 @@
             \App\Enums\UserRole::Customer => 'customer.partials.sidebar-links',
             default => 'admin.partials.sidebar-links',
         };
+        $sbSettings = \App\Models\CompanySettings::query()->latest('policy_version')->first();
+        $sbTheme = $sbSettings ? $sbSettings->resolvedSidebarTheme() : \App\Models\CompanySettings::sidebarPresets()['ocean_blue'];
+        $sbStyle = "--sb-bg-start: {$sbTheme['bg_start']}; --sb-bg-end: {$sbTheme['bg_end']}; --sb-accent: {$sbTheme['accent']};";
+        $sbThemeClass = $sbTheme['text_mode'] === 'light' ? 'sidebar-theme-light' : 'sidebar-theme-dark';
     @endphp
 
     {{-- Mobile Navigation Drawer (modern-web-guidance: navigation-drawer) --}}
     <dialog class="Drawer lg:hidden print:hidden" id="admin-drawer" aria-label="Workspace Navigation Drawer">
         <div class="Drawer-scroller">
-            <nav class="Drawer-sheet p-4 sm:p-5 bg-white" aria-label="Mobile Staff Navigation">
-                <div class="flex items-center justify-between gap-2 border-b border-slate-200 pb-4 mb-4">
+            <nav class="Drawer-sheet {{ $sbThemeClass }} p-4 sm:p-5" style="{{ $sbStyle }}" aria-label="Mobile Staff Navigation">
+                <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-4 mb-4">
                     <div class="flex items-center gap-2.5 min-w-0">
                         @if (! empty($siteBrand['logo_url']))
-                            <img src="{{ $siteBrand['logo_url'] }}" alt="{{ $siteBrand['name'] }} Logo" class="h-8 w-8 shrink-0 rounded-lg object-contain bg-white border border-slate-200 p-0.5">
+                            <img src="{{ $siteBrand['logo_url'] }}" alt="{{ $siteBrand['name'] }} Logo" class="h-8 w-8 shrink-0 rounded-lg object-contain bg-white border border-white/20 p-0.5">
                         @else
                             <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#034F2F] to-[#009966] text-white font-display font-bold text-xs shadow-sm" aria-hidden="true">{{ $siteBrand['initials'] ?? 'RE' }}</span>
                         @endif
                         <div class="min-w-0">
-                            <div class="font-display font-semibold text-sm text-slate-900 truncate">{{ $siteBrand['name'] ?? config('app.name') }}</div>
-                            <div class="text-[11px] font-medium text-[#EC7308] truncate">{{ $role?->label() }}</div>
+                            <div class="font-display font-semibold text-sm text-white truncate">{{ $siteBrand['name'] ?? config('app.name') }}</div>
+                            <div class="text-[11px] font-medium text-amber-300 truncate">{{ $role?->label() }}</div>
                         </div>
                     </div>
                     <button
@@ -63,7 +67,7 @@
                         type="button"
                         autofocus
                         aria-label="Close menu"
-                        class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                        class="rounded-lg border border-white/20 bg-white/10 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-white/20"
                     >
                         Close
                     </button>
@@ -74,18 +78,18 @@
     </dialog>
 
     <div id="admin-shell" data-sidebar-collapsed="false" class="admin-shell min-h-dvh flex">
-        {{-- Clean White Sidebar with Landing Emerald & Saffron Accents --}}
-        <aside id="admin-sidebar" class="admin-desktop-sidebar hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 bg-white/95 backdrop-blur text-slate-800 border-r border-slate-200/90 shadow-xs transition-all duration-200 print:hidden">
-            <div class="sidebar-brand-wrap h-16 px-4 flex items-center gap-3 border-b border-slate-200/80 border-t-3 border-t-[#EC7308] shrink-0">
-                <a href="{{ $homeRoute }}" class="flex items-center gap-3 text-slate-900 no-underline min-w-0" data-tooltip="Dashboard Overview">
+        {{-- Configurable Sidebar Theme --}}
+        <aside id="admin-sidebar" style="{{ $sbStyle }}" class="admin-desktop-sidebar {{ $sbThemeClass }} hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 border-r border-slate-200/30 shadow-md transition-all duration-200 print:hidden">
+            <div class="sidebar-brand-wrap h-16 px-4 flex items-center gap-3 border-b border-white/10 border-t-3 border-t-[#EC7308] shrink-0">
+                <a href="{{ $homeRoute }}" class="flex items-center gap-3 text-white no-underline min-w-0" data-tooltip="Dashboard Overview">
                     @if (! empty($siteBrand['logo_url']))
-                        <img src="{{ $siteBrand['logo_url'] }}" alt="{{ $siteBrand['name'] }} Logo" class="h-9 w-9 shrink-0 rounded-xl object-contain bg-white border border-slate-200 p-0.5 shadow-2xs">
+                        <img src="{{ $siteBrand['logo_url'] }}" alt="{{ $siteBrand['name'] }} Logo" class="h-9 w-9 shrink-0 rounded-xl object-contain bg-white border border-white/20 p-0.5 shadow-2xs">
                     @else
                         <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#034F2F] via-[#009966] to-[#EC7308] text-white font-display font-bold text-xs tracking-wider shadow-sm" aria-hidden="true">{{ $siteBrand['initials'] ?? 'RE' }}</span>
                     @endif
                     <div class="sidebar-brand-text min-w-0">
-                        <div class="font-display font-bold text-xs uppercase tracking-wider truncate text-[#001935]">{{ $siteBrand['name'] ?? config('app.name') }}</div>
-                        <div class="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#009966] truncate">{{ $role?->label() }}</div>
+                        <div class="font-display font-bold text-xs uppercase tracking-wider truncate text-white">{{ $siteBrand['name'] ?? config('app.name') }}</div>
+                        <div class="text-[10px] font-semibold uppercase tracking-[0.12em] text-emerald-300 truncate">{{ $role?->label() }}</div>
                     </div>
                 </a>
             </div>
@@ -94,17 +98,17 @@
                 @include($sidebarPartial, ['moduleAccess' => $computedAccess])
             </nav>
 
-            <div class="p-3 border-t border-slate-200/80 bg-slate-50/70 text-xs shrink-0">
-                <a href="{{ route('landing') }}" data-tooltip="View Public Website" class="sidebar-nav-link flex items-center justify-between gap-2.5 rounded-xl border border-slate-200 bg-white px-2.5 py-2 hover:bg-[#eaf7f0] hover:border-emerald-300 transition text-slate-700 font-medium shadow-2xs">
+            <div class="p-3 border-t border-white/10 bg-black/20 text-xs shrink-0">
+                <a href="{{ route('landing') }}" data-tooltip="View Public Website" class="sidebar-nav-link flex items-center justify-between gap-2.5 rounded-xl border border-white/15 bg-white/10 px-2.5 py-2 hover:bg-white/20 transition text-white font-medium">
                     <span class="flex items-center gap-2.5 min-w-0">
-                        <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#eaf7f0] text-[#034F2F]">
+                        <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-500/20 text-emerald-300">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
                                 <circle cx="12" cy="12" r="10" /><line x1="2" y1="12" x2="22" y2="12" /><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
                             </svg>
                         </span>
-                        <span class="sidebar-footer-label truncate text-xs font-semibold text-slate-800">Public Website</span>
+                        <span class="sidebar-footer-label truncate text-xs font-semibold text-white">Public Website</span>
                     </span>
-                    <span class="sidebar-footer-label text-[11px] text-[#EC7308] font-bold">↗</span>
+                    <span class="sidebar-footer-label text-[11px] text-amber-300 font-bold">↗</span>
                 </a>
             </div>
         </aside>

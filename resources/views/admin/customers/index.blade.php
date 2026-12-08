@@ -95,6 +95,12 @@
                                             <div class="font-semibold text-[#001935]">{{ $customer->name }}</div>
                                             <div class="text-[11px] font-mono text-slate-600">{{ $customer->mobile }}</div>
                                             <div class="text-[11px] text-slate-500">{{ $customer->email }}</div>
+                                            <div class="mt-1 flex items-center gap-1.5">
+                                                <span class="text-[10px] font-bold text-[#034F2F]">Profile: {{ $customer->profileCompletionPercent() }}%</span>
+                                                @if ($customer->is_profile_locked)
+                                                    <span class="rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-900">LOCKED</span>
+                                                @endif
+                                            </div>
                                         </div>
                                     </div>
                                 </td>

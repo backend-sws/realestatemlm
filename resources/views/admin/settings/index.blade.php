@@ -6,7 +6,7 @@
 
 @section('content')
     @php
-        $activeTab = in_array(request()->string('tab')->toString(), ['policy', 'slabs', 'logs'], true)
+        $activeTab = in_array(request()->string('tab')->toString(), ['policy', 'slabs', 'ids', 'theme', 'logs'], true)
             ? request()->string('tab')->toString()
             : 'policy';
     @endphp
@@ -19,6 +19,12 @@
                 </a>
                 <a href="{{ route('admin.settings.index', ['tab' => 'slabs']) }}" class="rounded-xl px-3.5 py-2 text-xs font-semibold transition {{ $activeTab === 'slabs' ? 'bg-orange-100 text-orange-950 border border-orange-200' : 'text-slate-600 hover:bg-slate-100' }}">
                     Rank Slabs ({{ $rankSlabs->count() }})
+                </a>
+                <a href="{{ route('admin.settings.index', ['tab' => 'ids']) }}" class="rounded-xl px-3.5 py-2 text-xs font-semibold transition {{ $activeTab === 'ids' ? 'bg-orange-100 text-orange-950 border border-orange-200' : 'text-slate-600 hover:bg-slate-100' }}">
+                    ID &amp; Code Series
+                </a>
+                <a href="{{ route('admin.settings.index', ['tab' => 'theme']) }}" class="rounded-xl px-3.5 py-2 text-xs font-semibold transition {{ $activeTab === 'theme' ? 'bg-orange-100 text-orange-950 border border-orange-200' : 'text-slate-600 hover:bg-slate-100' }}">
+                    Color Palette
                 </a>
                 <a href="{{ route('admin.settings.index', ['tab' => 'logs']) }}" class="rounded-xl px-3.5 py-2 text-xs font-semibold transition {{ $activeTab === 'logs' ? 'bg-orange-100 text-orange-950 border border-orange-200' : 'text-slate-600 hover:bg-slate-100' }}">
                     Activity Logs
@@ -180,6 +186,146 @@
                         </form>
                     @endforeach
                 </div>
+            </section>
+        @endif
+
+        @if ($activeTab === 'ids')
+            <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
+                <div class="border-b border-slate-100 pb-4">
+                    <h2 class="text-base font-bold text-slate-900">ID &amp; Code Series Configuration</h2>
+                    <p class="text-xs text-slate-600">Configure custom prefixes, generation order (Sequential vs Random), starting sequence numbers, and zero-padding for all generated IDs.</p>
+                </div>
+
+                <form method="POST" action="{{ route('admin.settings.id-formats.update') }}" class="space-y-5">
+                    @csrf
+                    @method('PUT')
+
+                    <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                        <table class="min-w-full divide-y divide-slate-200 text-xs">
+                            <thead class="bg-slate-50 text-left text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                                <tr>
+                                    <th class="px-4 py-3">ID Type</th>
+                                    <th class="px-4 py-3">Prefix</th>
+                                    <th class="px-4 py-3">Generation Order</th>
+                                    <th class="px-4 py-3">Next / Starting No.</th>
+                                    <th class="px-4 py-3">Digits (Padding)</th>
+                                    <th class="px-4 py-3">Next Preview</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 bg-white">
+                                @foreach ($idFormats as $key => $fmt)
+                                    @php
+                                        $preview = $fmt['prefix'] . str_pad((string) $fmt['next_number'], (int) $fmt['padding'], '0', STR_PAD_LEFT);
+                                    @endphp
+                                    <tr>
+                                        <td class="px-4 py-3 font-semibold text-slate-900">{{ $fmt['label'] }}</td>
+                                        <td class="px-4 py-3">
+                                            <input type="text" name="formats[{{ $key }}][prefix]" value="{{ old("formats.{$key}.prefix", $fmt['prefix']) }}" required maxlength="20" class="form-control font-mono w-32">
+                                        </td>
+                                        <td class="px-4 py-3">
+                                            <select name="formats[{{ $key }}][mode]" class="form-control w-40">
+                                                <option value="sequential" @selected(old("formats.{$key}.mode", $fmt['mode']) === 'sequential')>Sequential (1001, 1002...)</option>
+                                                <option value="random" @selected(old("formats.{$key}.mode", $fmt['mode']) === 'random')>Random Digits</option>
+                                            </select>
+                                        </td>
+                                        <td class="px-4 py-3">
+                                            <input type="number" name="formats[{{ $key }}][next_number]" value="{{ old("formats.{$key}.next_number", $fmt['next_number']) }}" required min="1" class="form-control font-mono w-28">
+                                        </td>
+                                        <td class="px-4 py-3">
+                                            <input type="number" name="formats[{{ $key }}][padding]" value="{{ old("formats.{$key}.padding", $fmt['padding']) }}" required min="1" max="10" class="form-control font-mono w-20">
+                                        </td>
+                                        <td class="px-4 py-3">
+                                            <span class="inline-block rounded-lg bg-emerald-50 border border-emerald-200 px-2.5 py-1 font-mono font-bold text-emerald-900">{{ $preview }}</span>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="flex flex-wrap items-end justify-between gap-4 pt-2">
+                        <div class="flex-1 min-w-[260px]">
+                            <label for="id-formats-reason" class="block text-xs font-semibold text-slate-700 mb-1">Audit Reason for Change *</label>
+                            <input id="id-formats-reason" name="reason" type="text" required minlength="5" placeholder="e.g. Set custom RSC prefix and sequential Associate IDs" class="form-control">
+                        </div>
+                        <button type="submit" class="btn-primary">Save ID &amp; Code Formats</button>
+                    </div>
+                </form>
+            </section>
+        @endif
+
+        @if ($activeTab === 'theme')
+            <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-6">
+                <div class="border-b border-slate-100 pb-4">
+                    <h2 class="text-base font-bold text-slate-900">Panel Sidebar Color Palette</h2>
+                    <p class="text-xs text-slate-600">Pick a curated color palette or choose custom colors for the Admin, Associate, and Customer portal sidebars.</p>
+                </div>
+
+                <form method="POST" action="{{ route('admin.settings.theme.update') }}" class="space-y-6" id="sidebar-theme-form">
+                    @csrf
+                    @method('PUT')
+                    <input type="hidden" name="preset" id="theme-preset-input" value="{{ $sidebarTheme['preset'] }}">
+
+                    <div>
+                        <div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Quick Color Palettes</div>
+                        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                            @foreach ($sidebarPresets as $key => $preset)
+                                @php $isSelected = $sidebarTheme['preset'] === $key; @endphp
+                                <button
+                                    type="button"
+                                    onclick="applyThemePreset('{{ $key }}', '{{ $preset['bg_start'] }}', '{{ $preset['bg_end'] }}', '{{ $preset['accent'] }}', '{{ $preset['text_mode'] }}')"
+                                    class="rounded-xl border p-3.5 text-left transition cursor-pointer flex items-center justify-between gap-3 {{ $isSelected ? 'border-emerald-500 ring-2 ring-emerald-200 bg-emerald-50/40' : 'border-slate-200 hover:border-slate-300 bg-white' }}"
+                                >
+                                    <div class="flex items-center gap-3 min-w-0">
+                                        <span class="h-10 w-10 rounded-lg border border-slate-200 shrink-0 shadow-2xs" style="background: linear-gradient(135deg, {{ $preset['bg_start'] }} 0%, {{ $preset['bg_end'] }} 100%);"></span>
+                                        <div class="min-w-0">
+                                            <div class="text-xs font-bold text-slate-900 truncate">{{ $preset['name'] }}</div>
+                                            <div class="text-[11px] text-slate-500">{{ $preset['text_mode'] === 'light' ? 'Light Sidebar' : 'Rich Colored Sidebar' }}</div>
+                                        </div>
+                                    </div>
+                                    <span class="h-4 w-4 rounded-full border border-white shadow-xs shrink-0" style="background-color: {{ $preset['accent'] }};"></span>
+                                </button>
+                            @endforeach
+                        </div>
+                    </div>
+
+                    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                        <div>
+                            <label for="theme-bg-start" class="block text-xs font-semibold text-slate-700 mb-1">Top Color</label>
+                            <input id="theme-bg-start" name="bg_start" type="color" value="{{ old('bg_start', $sidebarTheme['bg_start']) }}" class="h-10 w-full rounded-lg border border-slate-300 bg-white p-1 cursor-pointer">
+                        </div>
+                        <div>
+                            <label for="theme-bg-end" class="block text-xs font-semibold text-slate-700 mb-1">Bottom Color</label>
+                            <input id="theme-bg-end" name="bg_end" type="color" value="{{ old('bg_end', $sidebarTheme['bg_end']) }}" class="h-10 w-full rounded-lg border border-slate-300 bg-white p-1 cursor-pointer">
+                        </div>
+                        <div>
+                            <label for="theme-accent" class="block text-xs font-semibold text-slate-700 mb-1">Active Accent Color</label>
+                            <input id="theme-accent" name="accent" type="color" value="{{ old('accent', $sidebarTheme['accent']) }}" class="h-10 w-full rounded-lg border border-slate-300 bg-white p-1 cursor-pointer">
+                        </div>
+                        <div>
+                            <label for="theme-text-mode" class="block text-xs font-semibold text-slate-700 mb-1">Text Contrast Mode</label>
+                            <select id="theme-text-mode" name="text_mode" class="form-control">
+                                <option value="dark" @selected(old('text_mode', $sidebarTheme['text_mode']) === 'dark')>Light Text (Colored Sidebar)</option>
+                                <option value="light" @selected(old('text_mode', $sidebarTheme['text_mode']) === 'light')>Dark Text (Light Sidebar)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end">
+                        <button type="submit" class="btn-primary">Save Color Palette</button>
+                    </div>
+                </form>
+
+                <script>
+                    function applyThemePreset(key, bgStart, bgEnd, accent, textMode) {
+                        document.getElementById('theme-preset-input').value = key;
+                        document.getElementById('theme-bg-start').value = bgStart;
+                        document.getElementById('theme-bg-end').value = bgEnd;
+                        document.getElementById('theme-accent').value = accent;
+                        document.getElementById('theme-text-mode').value = textMode;
+                        document.getElementById('sidebar-theme-form').submit();
+                    }
+                </script>
             </section>
         @endif
 

@@ -194,6 +194,9 @@ class CustomerPortalService extends BaseService
 
         return $this->runInTransaction(function () use ($customer, $data, $photoFile): ServiceResult {
             $locked = User::query()->lockForUpdate()->findOrFail($customer->id);
+            if ($locked->is_profile_locked) {
+                throw new BusinessRuleException('Your profile is verified and locked by Admin. Please raise a Helpdesk Ticket if you need any correction.', 'PROFILE_LOCKED', 423);
+            }
             $before = $locked->only(['name', 'email', 'mobile', 'city', 'address', 'profile_photo_path']);
 
             $normalizedMobile = $this->normalizeMobile((string) $data['mobile']);

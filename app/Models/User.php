@@ -34,6 +34,7 @@ use Illuminate\Notifications\Notifiable;
     'password',
     'role',
     'status',
+    'is_profile_locked',
     'referred_by_associate_id',
     'last_login_at',
 ])]
@@ -54,6 +55,7 @@ class User extends Authenticatable
             'date_of_birth' => 'date',
             'password' => 'hashed',
             'role' => UserRole::class,
+            'is_profile_locked' => 'boolean',
         ];
     }
 
@@ -80,5 +82,36 @@ class User extends Authenticatable
     public function isActive(): bool
     {
         return strtoupper((string) $this->status) === 'ACTIVE';
+    }
+
+    public function profileCompletionPercent(): int
+    {
+        $fields = [
+            $this->name,
+            $this->father_husband_name,
+            $this->gender,
+            $this->mobile,
+            $this->email,
+            $this->date_of_birth,
+            $this->pan_number,
+            $this->country,
+            $this->state,
+            $this->city,
+            $this->landmark,
+            $this->pincode,
+            $this->address,
+            $this->nominee_name,
+            $this->nominee_relation,
+            $this->profile_photo_path,
+        ];
+
+        $filled = 0;
+        foreach ($fields as $value) {
+            if ($value !== null && trim((string) $value) !== '') {
+                $filled++;
+            }
+        }
+
+        return (int) round(($filled / count($fields)) * 100);
     }
 }

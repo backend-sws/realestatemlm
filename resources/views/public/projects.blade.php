@@ -22,10 +22,10 @@
     <section class="bg-white border-b border-[#001935]/10 py-6">
         <div class="max-w-[84rem] mx-auto px-4 sm:px-8">
             <search>
-                <form method="GET" action="{{ route('public.projects') }}" class="rounded-2xl border border-[#001935]/15 bg-[#EAF7F0]/60 p-4 sm:p-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 items-end">
+                <form method="GET" action="{{ route('public.projects') }}" class="rounded-2xl border border-[#001935]/15 bg-[#EAF7F0]/60 p-4 sm:p-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5 items-end">
                     <div>
-                        <label for="pub-proj-search" class="block text-xs font-bold text-[#034F2F] mb-1">Search Plot / Location</label>
-                        <input id="pub-proj-search" type="search" name="search" value="{{ $projectSearch ?? '' }}" placeholder="A-101, Bypass, Park Facing..." class="form-control">
+                        <label for="pub-proj-search" class="block text-xs font-bold text-[#034F2F] mb-1">Search Plot / Corridor</label>
+                        <input id="pub-proj-search" type="search" name="search" value="{{ $projectSearch ?? '' }}" placeholder="A-101, Bypass, Corridor..." class="form-control">
                     </div>
 
                     <div>
@@ -34,6 +34,16 @@
                             <option value="">All Projects</option>
                             @foreach ($allProjects as $proj)
                                 <option value="{{ $proj->id }}" @selected(($selectedProjectId ?? null) === $proj->id)>{{ $proj->name }} ({{ $proj->available_plots_count }} open)</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="pub-proj-size" class="block text-xs font-bold text-[#034F2F] mb-1">Plot Size</label>
+                        <select id="pub-proj-size" name="size" class="form-control">
+                            <option value="">Any Plot Size</option>
+                            @foreach ($plotDimensionOptions as $opt)
+                                <option value="{{ $opt->value }}" @selected(($selectedSize ?? '') === $opt->value)>{{ $opt->label }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -61,76 +71,9 @@
         </div>
     </section>
 
-    {{-- Section 1: Plotted Townships --}}
-    <section class="bg-mint-band py-14 border-b border-[#001935]/10">
-        <div class="max-w-[84rem] mx-auto px-4 sm:px-8 space-y-8">
-            <div class="flex flex-wrap items-end justify-between gap-4">
-                <div>
-                    <p class="eyebrow">Featured Developments</p>
-                    <h2 class="font-display font-bold text-2xl sm:text-3xl text-[#001935]">Our <span class="text-[#009966]">Township Projects</span></h2>
-                </div>
-            </div>
-
-            @if ($allProjects->isNotEmpty())
-                <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                    @foreach ($allProjects as $project)
-                        <article class="rounded-2xl overflow-hidden bg-white border border-[#001935]/12 shadow-sm flex flex-col justify-between">
-                            <div>
-                                <div class="relative overflow-hidden">
-                                    <img src="{{ asset($project->cover_image_path ?? 'images/plot-green-valley.jpg') }}" alt="{{ $project->name }}" class="w-full aspect-[16/10] object-cover">
-                                    <span class="absolute top-3 right-3 rounded-full bg-[#D95F02] px-3 py-1 text-[11px] font-bold text-white shadow-xs">
-                                        {{ $project->available_plots_count }} Plots Available
-                                    </span>
-                                </div>
-                                <div class="p-6 space-y-2">
-                                    <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-wider text-[#009966]">
-                                        <span>{{ $project->project_code }}</span>
-                                        <span>{{ $project->status === 'ACTIVE' ? 'Approved Township' : 'Upcoming Phase' }}</span>
-                                    </div>
-                                    <h3 class="font-display font-bold text-lg text-[#001935]">{{ $project->name }}</h3>
-                                    <p class="text-xs text-[#52606D]">{{ $project->location }}</p>
-                                    @if ($project->description)
-                                        <p class="text-xs text-[#52606D] leading-relaxed pt-1">{{ $project->description }}</p>
-                                    @endif
-                                </div>
-                            </div>
-
-                            <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-                                <a href="{{ route('public.projects', ['project_id' => $project->id]) }}#available-plots-list" class="text-xs font-bold text-[#034F2F] hover:text-[#D95F02]">
-                                    View Plots ({{ $project->available_plots_count }}) →
-                                </a>
-                                <a href="{{ route('public.contact', ['area' => $project->location]) }}" class="rounded-lg bg-[#D95F02] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#C25500] transition">
-                                    Book Site Visit
-                                </a>
-                            </div>
-                        </article>
-                    @endforeach
-                </div>
-            @else
-                <div class="grid gap-6 md:grid-cols-3">
-                    @foreach ($featuredProjects as $index => $project)
-                        <article class="rounded-2xl overflow-hidden bg-white border border-[#001935]/12 shadow-sm flex flex-col">
-                            <img src="{{ asset($project->image_path ?? 'images/plot-green-valley.jpg') }}" alt="{{ $project->title }}" class="w-full aspect-[16/10] object-cover">
-                            <div class="p-6 space-y-2 flex-1">
-                                <div class="text-[11px] font-bold uppercase tracking-wider text-[#009966]">PRJ-0{{ $index + 1 }}</div>
-                                <h3 class="font-display font-bold text-lg text-[#001935]">{{ $project->title }}</h3>
-                                @if ($project->subtitle)
-                                    <p class="text-xs text-[#52606D]">{{ $project->subtitle }}</p>
-                                @endif
-                                @if ($project->body)
-                                    <p class="text-xs text-[#52606D]">{{ $project->body }}</p>
-                                @endif
-                            </div>
-                        </article>
-                    @endforeach
-                </div>
-            @endif
-        </div>
-    </section>
-
-    {{-- Section 2: Available Individual Plots --}}
-    <section id="available-plots-list" class="bg-white py-14 border-b border-[#001935]/10">
-        <div class="max-w-[84rem] mx-auto px-4 sm:px-8 space-y-8">
+    {{-- Section 1: Available Individual Plots (Directly below search bar) --}}
+    <section id="available-plots-list" class="bg-white py-10 sm:py-12 border-b border-[#001935]/10">
+        <div class="max-w-[84rem] mx-auto px-4 sm:px-8 space-y-6">
             <div class="flex flex-wrap items-end justify-between gap-4">
                 <div>
                     <p class="eyebrow">Live Plot Availability</p>
@@ -213,6 +156,73 @@
             <div>
                 {{ $availablePlots->links() }}
             </div>
+        </div>
+    </section>
+
+    {{-- Section 2: Plotted Townships --}}
+    <section class="bg-mint-band py-14 border-b border-[#001935]/10">
+        <div class="max-w-[84rem] mx-auto px-4 sm:px-8 space-y-8">
+            <div class="flex flex-wrap items-end justify-between gap-4">
+                <div>
+                    <p class="eyebrow">Featured Developments</p>
+                    <h2 class="font-display font-bold text-2xl sm:text-3xl text-[#001935]">Our <span class="text-[#009966]">Township Projects</span></h2>
+                </div>
+            </div>
+
+            @if ($allProjects->isNotEmpty())
+                <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                    @foreach ($allProjects as $project)
+                        <article class="rounded-2xl overflow-hidden bg-white border border-[#001935]/12 shadow-sm flex flex-col justify-between">
+                            <div>
+                                <div class="relative overflow-hidden">
+                                    <img src="{{ asset($project->cover_image_path ?? 'images/plot-green-valley.jpg') }}" alt="{{ $project->name }}" class="w-full aspect-[16/10] object-cover">
+                                    <span class="absolute top-3 right-3 rounded-full bg-[#D95F02] px-3 py-1 text-[11px] font-bold text-white shadow-xs">
+                                        {{ $project->available_plots_count }} Plots Available
+                                    </span>
+                                </div>
+                                <div class="p-6 space-y-2">
+                                    <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-wider text-[#009966]">
+                                        <span>{{ $project->project_code }}</span>
+                                        <span>{{ $project->status === 'ACTIVE' ? 'Approved Township' : 'Upcoming Phase' }}</span>
+                                    </div>
+                                    <h3 class="font-display font-bold text-lg text-[#001935]">{{ $project->name }}</h3>
+                                    <p class="text-xs text-[#52606D]">{{ $project->location }}</p>
+                                    @if ($project->description)
+                                        <p class="text-xs text-[#52606D] leading-relaxed pt-1">{{ $project->description }}</p>
+                                    @endif
+                                </div>
+                            </div>
+
+                            <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                                <a href="{{ route('public.projects', ['project_id' => $project->id]) }}#available-plots-list" class="text-xs font-bold text-[#034F2F] hover:text-[#D95F02]">
+                                    View Plots ({{ $project->available_plots_count }}) →
+                                </a>
+                                <a href="{{ route('public.contact', ['area' => $project->location]) }}" class="rounded-lg bg-[#D95F02] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#C25500] transition">
+                                    Book Site Visit
+                                </a>
+                            </div>
+                        </article>
+                    @endforeach
+                </div>
+            @else
+                <div class="grid gap-6 md:grid-cols-3">
+                    @foreach ($featuredProjects as $index => $project)
+                        <article class="rounded-2xl overflow-hidden bg-white border border-[#001935]/12 shadow-sm flex flex-col">
+                            <img src="{{ asset($project->image_path ?? 'images/plot-green-valley.jpg') }}" alt="{{ $project->title }}" class="w-full aspect-[16/10] object-cover">
+                            <div class="p-6 space-y-2 flex-1">
+                                <div class="text-[11px] font-bold uppercase tracking-wider text-[#009966]">PRJ-0{{ $index + 1 }}</div>
+                                <h3 class="font-display font-bold text-lg text-[#001935]">{{ $project->title }}</h3>
+                                @if ($project->subtitle)
+                                    <p class="text-xs text-[#52606D]">{{ $project->subtitle }}</p>
+                                @endif
+                                @if ($project->body)
+                                    <p class="text-xs text-[#52606D]">{{ $project->body }}</p>
+                                @endif
+                            </div>
+                        </article>
+                    @endforeach
+                </div>
+            @endif
         </div>
     </section>
 @endsection

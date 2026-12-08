@@ -19,7 +19,6 @@ use App\Traits\HasStatusTransitions;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 
 class BookingService extends BaseService
 {
@@ -78,7 +77,10 @@ class BookingService extends BaseService
                 }
 
                 $tokenAmount = (float) ($data['token_amount'] ?? 0);
-                $bookingNumber = 'BK-'.strtoupper(Str::random(8));
+                $bookingNumber = app(IdFormatService::class)->generate(
+                    'booking',
+                    fn (string $code): bool => Booking::query()->where('booking_number', $code)->exists(),
+                );
 
                 $booking = Booking::query()->create([
                     'booking_number' => $bookingNumber,
@@ -112,7 +114,10 @@ class BookingService extends BaseService
                         'paid_amount' => $tokenAmount,
                         'payment_mode' => $data['payment_mode'] ?? 'BANK_TRANSFER',
                         'bank_reference' => $data['bank_reference'] ?? null,
-                        'receipt_number' => 'RCPT-'.strtoupper(Str::random(8)),
+                        'receipt_number' => app(IdFormatService::class)->generate(
+                            'receipt',
+                            fn (string $code): bool => SalePayment::query()->where('receipt_number', $code)->exists(),
+                        ),
                         'paid_at' => now(),
                         'verified_by' => $actor->hasRole(UserRole::SuperAdmin, UserRole::SalesAdmin, UserRole::FinanceAdmin) ? $actor->id : null,
                     ]);

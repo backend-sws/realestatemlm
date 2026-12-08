@@ -45,6 +45,28 @@
                 </div>
 
                 <div class="p-5 space-y-3 text-xs">
+                    @php $completionPct = $customer->profileCompletionPercent(); @endphp
+                    <div class="rounded-xl border border-emerald-100 bg-[#f6fbf8] p-3 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-bold text-[#034F2F]">Profile Completion: {{ $completionPct }}%</span>
+                            <span class="rounded-full px-2.5 py-0.5 text-[10px] font-bold {{ $customer->is_profile_locked ? 'bg-amber-100 text-amber-900' : 'bg-emerald-100 text-emerald-800' }}">
+                                {{ $customer->is_profile_locked ? 'LOCKED' : 'EDITABLE' }}
+                            </span>
+                        </div>
+                        <div class="h-2 w-full rounded-full bg-slate-200 overflow-hidden">
+                            <div class="h-full rounded-full {{ $completionPct >= 80 ? 'bg-[#009966]' : 'bg-[#EC7308]' }}" style="width: {{ $completionPct }}%"></div>
+                        </div>
+                        @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::SalesAdmin))
+                            <form method="POST" action="{{ route('admin.customers.toggle-profile-lock', $customer) }}" class="pt-1">
+                                @csrf
+                                @method('PATCH')
+                                <button type="submit" class="{{ $customer->is_profile_locked ? 'btn-secondary' : 'btn-saffron' }} btn-sm w-full">
+                                    {{ $customer->is_profile_locked ? 'Unlock Profile for Editing' : 'Lock Profile (Prevent Customer Edits)' }}
+                                </button>
+                            </form>
+                        @endif
+                    </div>
+
                     <dl class="space-y-2">
                         <div class="flex justify-between gap-2"><dt class="text-slate-500">Sponsor / Associate</dt><dd class="font-semibold text-[#034F2F]">{{ $customer->referredByAssociate ? $customer->referredByAssociate->associate_code . ' (' . $customer->referredByAssociate->user?->name . ')' : 'Direct' }}</dd></div>
                         <div class="flex justify-between gap-2"><dt class="text-slate-500">Father / Husband</dt><dd class="font-medium">{{ $customer->father_husband_name ?: '—' }}</dd></div>

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Enums\KycStatus;
+use App\Enums\PayoutStatus;
 use App\Enums\PlotStatus;
 use App\Enums\RewardClaimStatus;
 use App\Enums\UserRole;
@@ -13,6 +14,8 @@ use App\Models\Associate;
 use App\Models\AssociateBusinessLedger;
 use App\Models\Booking;
 use App\Models\Lead;
+use App\Models\PayoutBatch;
+use App\Models\PayoutLine;
 use App\Models\Plot;
 use App\Models\Project;
 use App\Models\RankSlab;
@@ -198,5 +201,87 @@ class PhaseFiveAssociatePortalTest extends TestCase
         $this->actingAs($assocUser)->get('/associate/dashboard?tab=support')
             ->assertOk()
             ->assertSee('Your PAN is verified under 5% TDS slab.');
+    }
+
+    public function test_associate_my_payout_report_and_printable_brokerage_statement(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $assocUser = User::query()->where('email', 'associate@realestatemlm.test')->firstOrFail();
+        $assoc = Associate::query()->where('user_id', $assocUser->id)->firstOrFail();
+        $otherUser = User::factory()->create(['role' => UserRole::Associate]);
+        Associate::query()->create([
+            'user_id' => $otherUser->id,
+            'associate_code' => 'RE-9998',
+            'referral_code' => 'REF9998',
+            'sponsor_associate_id' => $assoc->id,
+            'kyc_status' => KycStatus::Verified->value,
+        ]);
+
+        $batch = PayoutBatch::query()->create([
+            'batch_code' => 'PB-TEST-2026',
+            'period_start' => '2026-03-11',
+            'period_end' => '2026-04-10',
+            'total_gross_amount' => 700,
+            'total_deductions' => 35,
+            'total_payable' => 665,
+            'status' => PayoutStatus::Paid->value,
+        ]);
+
+        $line = PayoutLine::query()->create([
+            'payout_batch_id' => $batch->id,
+            'associate_id' => $assoc->id,
+            'direct_income' => 700,
+            'team_income' => 0,
+            'back_forward' => 0,
+            'total_income' => 700,
+            'tds_amount' => 35,
+            'processing_charge' => 0,
+            'loan_deduction' => 0,
+            'payable_amount' => 665,
+            'carry_forward' => 0,
+            'paid_status' => 'PAID',
+            'paid_at' => now(),
+        ]);
+
+        $this->actingAs($assocUser)->get('/associate/dashboard?tab=income')
+            ->assertOk()
+            ->assertSee('My Payout Report')
+            ->assertSee('Process Charge')
+            ->assertSee('Payable Amount')
+            ->assertSee('665')
+            ->assertSee('Details');
+
+        $this->actingAs($assocUser)->get(route('associate.payouts.statement', $line))
+            ->assertOk()
+            ->assertSee('Associate Brokerage Statement From 11-03-2026 To 10-04-2026')
+            ->assertSee('BUSINESS DETAILS')
+            ->assertSee('Direct Allowance')
+            ->assertSee('OR Allowance')
+            ->assertSee('Grand Total')
+            ->assertSee('665')
+            ->assertSee('PRINT');
+
+        $this->actingAs($otherUser)->get(route('associate.payouts.statement', $line))
+            ->assertForbidden();
+
+        $this->actingAs($assocUser)->get('/associate/dashboard?tab=business-datewise')
+            ->assertOk()
+            ->assertSee('Business Details (Date Wise)')
+            ->assertSee('Payment Date')
+            ->assertSee('Payment Mode');
+
+        $this->actingAs($assocUser)->get('/associate/dashboard?tab=income&from_date=2026-01-01&to_date=2026-12-31&search=PB-TEST')
+            ->assertOk()
+            ->assertSee('665');
+
+        $this->actingAs($assocUser)->get('/associate/dashboard?tab=emi-report&from_date=2026-01-01&to_date=2026-12-31&search=BK-')
+            ->assertOk()
+            ->assertSee('EMI Report')
+            ->assertSee('Installment #')
+            ->assertSee('Due Amount');
+
+        $this->actingAs($assocUser)->get('/associate/dashboard?tab=team-plots&from_date=2026-01-01&to_date=2026-12-31&search=RE-')
+            ->assertOk()
+            ->assertSee('My Team Plot Booking Details');
     }
 }

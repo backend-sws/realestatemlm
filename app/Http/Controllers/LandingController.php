@@ -35,6 +35,7 @@ class LandingController extends Controller
             'search' => $request->string('search')->toString(),
             'project_id' => $request->filled('project_id') ? $request->integer('project_id') : null,
             'facing' => $request->string('facing')->toString(),
+            'size' => $request->string('size')->toString(),
         ]);
 
         return view('public.projects', $payload);

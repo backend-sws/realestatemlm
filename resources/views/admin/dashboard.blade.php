@@ -36,147 +36,163 @@
     @endphp
 
     <div class="space-y-6 w-full">
-        {{-- 1. Clickable Executive KPI Grid --}}
-        <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Key Performance Metrics">
+        {{-- 1. Reference-Matched Colorful 4-Column Dashboard Cards --}}
+        <section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Key Performance Metrics">
+            @if ($moduleAccess['settings'] || $moduleAccess['sales'] || $moduleAccess['finance'])
+                <a href="{{ route('admin.customers.index') }}" style="background-color: #123c69;" class="group flex items-center justify-between rounded-xl px-5 py-6 text-white shadow-sm hover:brightness-110 hover:-translate-y-0.5 transition">
+                    <div>
+                        <div class="font-display text-2xl sm:text-3xl font-bold leading-tight">{{ number_format($stats['total_customers']) }}</div>
+                        <div class="mt-1 text-xs font-medium text-white/90">Customer Buyers</div>
+                    </div>
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" class="opacity-90 shrink-0" aria-hidden="true">
+                        <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/>
+                    </svg>
+                </a>
+            @endif
+
             @if ($moduleAccess['projects'])
-                <a href="{{ route('admin.projects.index') }}" class="group block rounded-2xl border border-emerald-200/80 border-t-4 border-t-emerald-500 bg-gradient-to-br from-white to-emerald-50/40 p-5 shadow-xs hover:-translate-y-0.5 hover:shadow-md hover:border-emerald-300 transition">
-                    <div class="flex items-center justify-between">
-                        <span class="text-[11px] font-display font-bold uppercase tracking-wider text-emerald-800">Total Plots</span>
-                        <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-                        </span>
+                <a href="{{ route('admin.plot-management.report') }}" style="background-color: #e8a838;" class="group flex items-center justify-between rounded-xl px-5 py-6 text-white shadow-sm hover:brightness-105 hover:-translate-y-0.5 transition">
+                    <div>
+                        <div class="font-display text-2xl sm:text-3xl font-bold leading-tight">{{ number_format($totalPlots) }}</div>
+                        <div class="mt-1 text-xs font-medium text-white/95">Total Plots</div>
                     </div>
-                    <div class="mt-2 flex items-baseline justify-between gap-2">
-                        <div class="font-display font-bold text-3xl text-slate-900">{{ number_format($totalPlots) }}</div>
-                        <span class="text-xs font-semibold text-emerald-700 group-hover:translate-x-0.5 transition">Projects ({{ $stats['total_projects'] }}) →</span>
-                    </div>
-                    <div class="mt-1.5 text-xs text-slate-600">
-                        {{ $availPlots }} Available &bull; {{ $bookedPlots + $heldPlots }} Booked/Held &bull; {{ $soldPlots }} Sold
-                    </div>
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" class="opacity-90 shrink-0" aria-hidden="true">
+                        <path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm-1 14H6l4-5 3 3.7 2-2.5L18 17z"/>
+                    </svg>
                 </a>
             @endif
 
             @if ($moduleAccess['sales'] || $moduleAccess['finance'])
-                <a href="{{ route('admin.bookings.index') }}" class="group block rounded-2xl border border-sky-200/80 border-t-4 border-t-sky-500 bg-gradient-to-br from-white to-sky-50/40 p-5 shadow-xs hover:-translate-y-0.5 hover:shadow-md hover:border-sky-300 transition">
-                    <div class="flex items-center justify-between">
-                        <span class="text-[11px] font-display font-bold uppercase tracking-wider text-sky-800">Revenue Collected</span>
-                        <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-sky-100 text-sky-700">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-                        </span>
+                <a href="{{ route('admin.bookings.index', ['status' => 'PARTIALLY_PAID']) }}" style="background-color: #71788a;" class="group flex items-center justify-between rounded-xl px-5 py-6 text-white shadow-sm hover:brightness-110 hover:-translate-y-0.5 transition">
+                    <div>
+                        <div class="font-display text-2xl sm:text-3xl font-bold leading-tight">{{ number_format($stats['installment_bookings']) }}</div>
+                        <div class="mt-1 text-xs font-medium text-white/90">Installment Booking</div>
                     </div>
-                    <div class="mt-2 flex items-baseline justify-between gap-2">
-                        <div class="font-display font-bold text-2xl sm:text-3xl text-slate-900">{{ $formatShort($stats['total_revenue_collected']) }}</div>
-                        <span class="text-xs font-semibold text-sky-700 group-hover:translate-x-0.5 transition">Bookings →</span>
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" class="opacity-90 shrink-0" aria-hidden="true">
+                        <path d="M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm3 14h2v-5H7v5zm4 0h2V7h-2v10zm4 0h2v-3h-2v3z"/>
+                    </svg>
+                </a>
+
+                <a href="{{ route('admin.bookings.index', ['status' => 'FULLY_PAID']) }}" style="background-color: #539de0;" class="group flex items-center justify-between rounded-xl px-5 py-6 text-white shadow-sm hover:brightness-105 hover:-translate-y-0.5 transition">
+                    <div>
+                        <div class="font-display text-2xl sm:text-3xl font-bold leading-tight">{{ number_format($stats['full_payment_bookings']) }}</div>
+                        <div class="mt-1 text-xs font-medium text-white/95">Full Payment Booking</div>
                     </div>
-                    <div class="mt-1.5 text-xs text-slate-600">
-                        Booking Value: {{ $formatShort($stats['total_booking_value']) }} ({{ $stats['total_bookings'] }} sales)
-                    </div>
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" class="opacity-90 shrink-0" aria-hidden="true">
+                        <path d="M3 3v18h18v-2H5V3H3zm16.3 5.3-4.6 4.6-3-3L6.3 15.3l1.4 1.4 4-4 3 3 6-6-1.4-1.4z"/>
+                    </svg>
                 </a>
             @endif
 
             @if ($moduleAccess['finance'])
-                <a href="{{ route('admin.brokerage.index') }}" class="group block rounded-2xl border border-teal-200/80 border-t-4 border-t-teal-600 bg-gradient-to-br from-white to-teal-50/40 p-5 shadow-xs hover:-translate-y-0.5 hover:shadow-md hover:border-teal-300 transition">
-                    <div class="flex items-center justify-between">
-                        <span class="text-[11px] font-display font-bold uppercase tracking-wider text-teal-800">Net Company Profit</span>
-                        <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-teal-100 text-teal-700">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
-                        </span>
+                <a href="{{ route('admin.associates.business-report') }}" style="background-color: #e8a838;" class="group flex items-center justify-between rounded-xl px-5 py-6 text-white shadow-sm hover:brightness-105 hover:-translate-y-0.5 transition">
+                    <div>
+                        <div class="font-display text-2xl font-bold leading-tight">{{ number_format($stats['total_revenue_collected'], 2) }}</div>
+                        <div class="mt-1 text-xs font-medium text-white/95">Revenue Collected</div>
                     </div>
-                    <div class="mt-2 flex items-baseline justify-between gap-2">
-                        <div class="font-display font-bold text-2xl sm:text-3xl text-slate-900">{{ $formatShort($stats['net_company_profit']) }}</div>
-                        <span class="text-xs font-semibold text-teal-700 group-hover:translate-x-0.5 transition">Brokerage →</span>
-                    </div>
-                    <div class="mt-1.5 text-xs text-slate-600">
-                        Cleared Brokerage: {{ $formatShort($stats['total_cleared_brokerage']) }}
-                    </div>
-                </a>
-
-                <a href="{{ route('admin.commissions.index') }}" class="group block rounded-2xl border border-amber-200/80 border-t-4 border-t-amber-500 bg-gradient-to-br from-white to-amber-50/40 p-5 shadow-xs hover:-translate-y-0.5 hover:shadow-md hover:border-amber-300 transition">
-                    <div class="flex items-center justify-between">
-                        <span class="text-[11px] font-display font-bold uppercase tracking-wider text-amber-800">Total Commission</span>
-                        <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-amber-100 text-amber-700">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-                        </span>
-                    </div>
-                    <div class="mt-2 flex items-baseline justify-between gap-2">
-                        <div class="font-display font-bold text-2xl sm:text-3xl text-slate-900">{{ $formatShort($stats['total_commission']) }}</div>
-                        <span class="text-xs font-semibold text-amber-700 group-hover:translate-x-0.5 transition">Ledger →</span>
-                    </div>
-                    <div class="mt-1.5 text-xs text-slate-600">
-                        Paid/Approved: {{ $formatShort($stats['approved_paid_commission']) }} &bull; Pending: {{ $formatShort($stats['pending_commission']) }}
-                    </div>
+                    <span class="font-display text-4xl font-bold opacity-90 shrink-0" aria-hidden="true">₹</span>
                 </a>
             @endif
 
             @if ($moduleAccess['associates'])
-                <a href="{{ route('admin.associates.index') }}" class="group block rounded-2xl border border-indigo-200/80 border-t-4 border-t-indigo-500 bg-gradient-to-br from-white to-indigo-50/40 p-5 shadow-xs hover:-translate-y-0.5 hover:shadow-md hover:border-indigo-300 transition">
-                    <div class="flex items-center justify-between">
-                        <span class="text-[11px] font-display font-bold uppercase tracking-wider text-indigo-800">Associates</span>
-                        <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-100 text-indigo-700">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                        </span>
+                <a href="{{ route('admin.associates.index') }}" style="background-color: #df3b85;" class="group flex items-center justify-between rounded-xl px-5 py-6 text-white shadow-sm hover:brightness-105 hover:-translate-y-0.5 transition">
+                    <div>
+                        <div class="font-display text-2xl sm:text-3xl font-bold leading-tight">{{ number_format($stats['total_associates']) }}</div>
+                        <div class="mt-1 text-xs font-medium text-white/95">Associates</div>
                     </div>
-                    <div class="mt-2 flex items-baseline justify-between gap-2">
-                        <div class="font-display font-bold text-3xl text-slate-900">{{ number_format($stats['total_associates']) }}</div>
-                        <span class="text-xs font-semibold text-indigo-700 group-hover:translate-x-0.5 transition">Directory →</span>
-                    </div>
-                    <div class="mt-1.5 text-xs text-slate-600">
-                        {{ $stats['active_associates'] }} Active &bull; {{ $stats['pending_kyc'] }} KYC Pending
-                    </div>
-                </a>
-            @endif
-
-            @if ($moduleAccess['settings'] || $moduleAccess['sales'] || $moduleAccess['finance'])
-                <a href="{{ $moduleAccess['settings'] ? route('admin.users.index', ['role' => 'customer']) : route('admin.bookings.index') }}" class="group block rounded-2xl border border-rose-200/80 border-t-4 border-t-rose-500 bg-gradient-to-br from-white to-rose-50/40 p-5 shadow-xs hover:-translate-y-0.5 hover:shadow-md hover:border-rose-300 transition">
-                    <div class="flex items-center justify-between">
-                        <span class="text-[11px] font-display font-bold uppercase tracking-wider text-rose-800">Customer Buyers</span>
-                        <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-rose-100 text-rose-700">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                        </span>
-                    </div>
-                    <div class="mt-2 flex items-baseline justify-between gap-2">
-                        <div class="font-display font-bold text-3xl text-slate-900">{{ number_format($stats['total_customers']) }}</div>
-                        <span class="text-xs font-semibold text-rose-700 group-hover:translate-x-0.5 transition">Customers →</span>
-                    </div>
-                    <div class="mt-1.5 text-xs text-slate-600">
-                        {{ $stats['total_bookings'] }} Active Plot Bookings
-                    </div>
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" class="opacity-90 shrink-0" aria-hidden="true">
+                        <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
+                    </svg>
                 </a>
             @endif
 
             @if ($moduleAccess['sales'])
-                <a href="{{ route('admin.leads.index') }}" class="group block rounded-2xl border border-violet-200/80 border-t-4 border-t-violet-500 bg-gradient-to-br from-white to-violet-50/40 p-5 shadow-xs hover:-translate-y-0.5 hover:shadow-md hover:border-violet-300 transition">
-                    <div class="flex items-center justify-between">
-                        <span class="text-[11px] font-display font-bold uppercase tracking-wider text-violet-800">CRM Leads &amp; Visits</span>
-                        <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-violet-100 text-violet-700">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-                        </span>
+                <a href="{{ route('admin.leads.index') }}" style="background-color: #3ab54a;" class="group flex items-center justify-between rounded-xl px-5 py-6 text-white shadow-sm hover:brightness-105 hover:-translate-y-0.5 transition">
+                    <div>
+                        <div class="font-display text-2xl sm:text-3xl font-bold leading-tight">{{ number_format($stats['total_leads']) }}</div>
+                        <div class="mt-1 text-xs font-medium text-white/95">CRM Leads &amp; Visits</div>
                     </div>
-                    <div class="mt-2 flex items-baseline justify-between gap-2">
-                        <div class="font-display font-bold text-3xl text-slate-900">{{ number_format($stats['total_leads']) }}</div>
-                        <span class="text-xs font-semibold text-violet-700 group-hover:translate-x-0.5 transition">Leads &amp; Visits →</span>
-                    </div>
-                    <div class="mt-1.5 text-xs text-slate-600">
-                        {{ $stats['scheduled_visits'] }} Site Visits &bull; {{ $stats['open_inquiries'] }} Web Inquiries
-                    </div>
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" class="opacity-90 shrink-0" aria-hidden="true">
+                        <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
+                    </svg>
                 </a>
             @endif
 
             @if ($moduleAccess['finance'])
-                <a href="{{ route('admin.payouts.index') }}" class="group block rounded-2xl border border-cyan-200/80 border-t-4 border-t-cyan-600 bg-gradient-to-br from-white to-cyan-50/40 p-5 shadow-xs hover:-translate-y-0.5 hover:shadow-md hover:border-cyan-300 transition">
-                    <div class="flex items-center justify-between">
-                        <span class="text-[11px] font-display font-bold uppercase tracking-wider text-cyan-800">Payout Batches</span>
-                        <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-cyan-100 text-cyan-700">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                        </span>
+                <a href="{{ route('admin.commissions.index') }}" style="background-color: #333333;" class="group flex items-center justify-between rounded-xl px-5 py-6 text-white shadow-sm hover:brightness-125 hover:-translate-y-0.5 transition">
+                    <div>
+                        <div class="font-display text-2xl font-bold leading-tight">{{ number_format($stats['total_commission'], 2) }}</div>
+                        <div class="mt-1 text-xs font-medium text-white/90">Total Commission</div>
                     </div>
-                    <div class="mt-2 flex items-baseline justify-between gap-2">
-                        <div class="font-display font-bold text-3xl text-slate-900">{{ number_format($stats['eligible_bookings']) }}</div>
-                        <span class="text-xs font-semibold text-cyan-700 group-hover:translate-x-0.5 transition">Payouts →</span>
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" class="opacity-90 shrink-0" aria-hidden="true">
+                        <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
+                    </svg>
+                </a>
+
+                <a href="{{ route('admin.brokerage.index') }}" style="background-color: #539de0;" class="group flex items-center justify-between rounded-xl px-5 py-6 text-white shadow-sm hover:brightness-105 hover:-translate-y-0.5 transition">
+                    <div>
+                        <div class="font-display text-2xl font-bold leading-tight">{{ number_format($stats['net_company_profit'], 2) }}</div>
+                        <div class="mt-1 text-xs font-medium text-white/95">Net Company Profit</div>
                     </div>
-                    <div class="mt-1.5 text-xs text-slate-600">
-                        Commission Eligible Sales &bull; {{ $stats['pending_payout_batches'] }} Open Batch(es)
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" class="opacity-90 shrink-0" aria-hidden="true">
+                        <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
+                    </svg>
+                </a>
+            @endif
+
+            @if ($moduleAccess['projects'])
+                <a href="{{ route('admin.plot-management.projects') }}" style="background-color: #df3b85;" class="group flex items-center justify-between rounded-xl px-5 py-6 text-white shadow-sm hover:brightness-105 hover:-translate-y-0.5 transition">
+                    <div>
+                        <div class="font-display text-2xl sm:text-3xl font-bold leading-tight">{{ number_format($stats['total_projects']) }}</div>
+                        <div class="mt-1 text-xs font-medium text-white/95">Total Project</div>
                     </div>
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" class="opacity-90 shrink-0" aria-hidden="true">
+                        <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
+                    </svg>
+                </a>
+
+                <a href="{{ route('admin.plot-management.availability') }}" style="background-color: #ef5350;" class="group flex items-center justify-between rounded-xl px-5 py-6 text-white shadow-sm hover:brightness-105 hover:-translate-y-0.5 transition">
+                    <div>
+                        <div class="font-display text-2xl sm:text-3xl font-bold leading-tight">{{ number_format($bookedPlots + $soldPlots) }}</div>
+                        <div class="mt-1 text-xs font-medium text-white/95">Booked / Sold Plot</div>
+                    </div>
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" class="opacity-90 shrink-0" aria-hidden="true">
+                        <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
+                    </svg>
+                </a>
+
+                <a href="{{ route('admin.plot-management.report', ['status' => 'AVAILABLE']) }}" style="background-color: #123c69;" class="group flex items-center justify-between rounded-xl px-5 py-6 text-white shadow-sm hover:brightness-110 hover:-translate-y-0.5 transition">
+                    <div>
+                        <div class="font-display text-2xl sm:text-3xl font-bold leading-tight">{{ number_format($availPlots) }}</div>
+                        <div class="mt-1 text-xs font-medium text-white/90">Vacant Plot</div>
+                    </div>
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" class="opacity-90 shrink-0" aria-hidden="true">
+                        <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
+                    </svg>
+                </a>
+            @endif
+
+            @if ($moduleAccess['settings'])
+                <a href="{{ route('admin.users.index') }}" style="background-color: #3ab54a;" class="group flex items-center justify-between rounded-xl px-5 py-6 text-white shadow-sm hover:brightness-105 hover:-translate-y-0.5 transition">
+                    <div>
+                        <div class="font-display text-2xl sm:text-3xl font-bold leading-tight">{{ number_format($stats['total_employees']) }}</div>
+                        <div class="mt-1 text-xs font-medium text-white/95">Total Staff</div>
+                    </div>
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" class="opacity-90 shrink-0" aria-hidden="true">
+                        <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
+                    </svg>
+                </a>
+            @endif
+
+            @if ($moduleAccess['finance'])
+                <a href="{{ route('admin.payouts.index', ['tab' => 'deductions']) }}" style="background-color: #152e75;" class="group flex items-center justify-between rounded-xl px-5 py-6 text-white shadow-sm hover:brightness-110 hover:-translate-y-0.5 transition">
+                    <div>
+                        <div class="font-display text-2xl font-bold leading-tight">{{ number_format($stats['total_tds'], 2) }}</div>
+                        <div class="mt-1 text-xs font-medium text-white/90">Total TDS</div>
+                    </div>
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" class="opacity-90 shrink-0" aria-hidden="true">
+                        <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
+                    </svg>
                 </a>
             @endif
         </section>

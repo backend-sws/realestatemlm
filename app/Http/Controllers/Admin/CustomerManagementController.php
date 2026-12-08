@@ -330,4 +330,25 @@ class CustomerManagementController extends Controller
 
         return back()->with('status', 'Customer '.$customer->name.' marked '.$newStatus.'.');
     }
+
+    public function toggleProfileLock(Request $request, User $customer): RedirectResponse
+    {
+        abort_unless($customer->role === UserRole::Customer, 404);
+
+        $newLocked = ! $customer->is_profile_locked;
+        $customer->update(['is_profile_locked' => $newLocked]);
+
+        AuditLog::query()->create([
+            'actor_id' => $request->user()?->id,
+            'action' => $newLocked ? 'CUSTOMER_PROFILE_LOCKED' : 'CUSTOMER_PROFILE_UNLOCKED',
+            'entity_type' => User::class,
+            'entity_id' => $customer->id,
+            'after_state' => ['is_profile_locked' => $newLocked],
+            'reason' => $newLocked ? 'Admin locked completed customer profile' : 'Admin unlocked customer profile for editing',
+            'ip_address' => $request->ip(),
+            'user_agent' => substr((string) $request->userAgent(), 0, 500),
+        ]);
+
+        return back()->with('status', 'Customer profile '.($newLocked ? 'locked' : 'unlocked').' for '.$customer->name.'.');
+    }
 }

@@ -4,29 +4,23 @@
 @section('page-title', 'Associate Portal — ' . ($associate->associate_code ?? 'Partner'))
 
 @section('content')
-    <div class="space-y-6 w-full">
-        {{-- Top Identity Strip --}}
-        <section class="rounded-2xl border border-emerald-200/80 bg-gradient-to-br from-white via-[#FAF9F6] to-emerald-50/40 p-4 sm:p-6 shadow-xs flex flex-wrap items-center justify-between gap-4 print:hidden">
-            <div class="min-w-0">
-                <div class="flex flex-wrap items-center gap-2">
-                    <span class="inline-flex rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-900">
-                        Associate Workspace
-                    </span>
-                    <span class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold {{ $associate->kyc_status === \App\Enums\KycStatus::Verified ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200' }}">
-                        KYC: {{ $associate->kyc_status->label() }}
-                    </span>
-                </div>
-                <h2 class="mt-2 font-display text-xl sm:text-2xl font-bold text-slate-900">{{ $user->name }}</h2>
-                <p class="text-xs sm:text-sm text-slate-600 mt-1">
-                    ID: <strong class="font-mono text-slate-900">{{ $associate->associate_code }}</strong>
-                    <span class="mx-2 text-slate-300">|</span>
-                    Referral Code: <strong class="font-mono text-emerald-800">{{ $associate->referral_code }}</strong>
-                    <span class="mx-2 text-slate-300">|</span>
-                    Sponsor: <strong>{{ $associate->sponsor ? $associate->sponsor->associate_code . ' (' . $associate->sponsor->user?->name . ')' : 'Company Root' }}</strong>
-                </p>
+    <div class="space-y-5 w-full">
+        {{-- Top Identity Strip (flush with header, compact & thin) --}}
+        <section class="-mt-3 sm:-mt-6 lg:-mt-8 -mx-3 sm:-mx-6 lg:-mx-8 bg-white border-b border-slate-200 px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 print:hidden">
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0 text-xs">
+                <span class="font-display text-sm font-bold text-[#001935]">{{ $user->name }}</span>
+                <span class="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide {{ $associate->kyc_status === \App\Enums\KycStatus::Verified ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200' }}">
+                    KYC: {{ $associate->kyc_status->label() }}
+                </span>
+                <span class="text-slate-300 hidden sm:inline">|</span>
+                <span class="text-slate-600">ID: <strong class="font-mono text-[#034F2F]">{{ $associate->associate_code }}</strong></span>
+                <span class="text-slate-300">|</span>
+                <span class="text-slate-600">Referral: <strong class="font-mono text-emerald-800">{{ $associate->referral_code }}</strong></span>
+                <span class="text-slate-300 hidden md:inline">|</span>
+                <span class="text-slate-600 hidden md:inline">Sponsor: <strong>{{ $associate->sponsor ? $associate->sponsor->associate_code . ' (' . $associate->sponsor->user?->name . ')' : 'Company Root' }}</strong></span>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
                 <button type="button" command="show-modal" commandfor="assoc-lead-modal" class="btn-primary btn-sm">+ Register Client Lead</button>
                 <button type="button" command="show-modal" commandfor="assoc-ticket-modal" class="btn-secondary btn-sm">+ Support Ticket</button>
                 <a href="{{ route('associate.dashboard', ['tab' => 'income']) }}" class="btn-secondary btn-sm">Income Statement</a>
@@ -35,26 +29,83 @@
 
         {{-- TAB 1: OVERVIEW & RANK PROGRESS --}}
         @if ($activeTab === 'overview')
-            <section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <div class="rounded-2xl border border-emerald-200/80 bg-white p-5 shadow-xs">
-                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Self Business</div>
-                    <div class="mt-2 font-display text-2xl font-bold text-slate-900">₹{{ number_format($selfBusiness) }}</div>
-                    <div class="mt-1 text-xs text-slate-500">Verified sales attributed to you</div>
+            {{-- 5 Gradient Business & Income Cards matching Reference --}}
+            <section class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                <div style="background: linear-gradient(135deg, #2b6cb0 0%, #1a365d 100%);" class="rounded-2xl p-6 min-h-[128px] text-white shadow-md flex items-center justify-between gap-4">
+                    <span class="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-3xl font-bold">₹</span>
+                    <div class="text-right">
+                        <div class="text-xs font-bold uppercase tracking-wider text-white/85">Total Self Business</div>
+                        <div class="mt-1.5 font-display text-3xl font-extrabold">₹ {{ number_format($selfBusiness) }}</div>
+                    </div>
                 </div>
-                <div class="rounded-2xl border border-sky-200/80 bg-white p-5 shadow-xs">
-                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Group Business</div>
-                    <div class="mt-2 font-display text-2xl font-bold text-slate-900">₹{{ number_format($groupBusiness) }}</div>
-                    <div class="mt-1 text-xs text-slate-500">Downline volume (own sales excluded)</div>
+
+                <div style="background: linear-gradient(135deg, #e53e3e 0%, #9b2c2c 100%);" class="rounded-2xl p-6 min-h-[128px] text-white shadow-md flex items-center justify-between gap-4">
+                    <span class="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-3xl font-bold">₹</span>
+                    <div class="text-right">
+                        <div class="text-xs font-bold uppercase tracking-wider text-white/85">Total Group Business</div>
+                        <div class="mt-1.5 font-display text-3xl font-extrabold">₹ {{ number_format($groupBusiness) }}</div>
+                    </div>
                 </div>
-                <div class="rounded-2xl border border-teal-200/80 bg-white p-5 shadow-xs">
-                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Direct + Team Earned</div>
-                    <div class="mt-2 font-display text-2xl font-bold text-emerald-800">₹{{ number_format($directIncome + $teamIncome) }}</div>
-                    <div class="mt-1 text-xs text-slate-500">Direct ₹{{ number_format($directIncome) }} • Team ₹{{ number_format($teamIncome) }}</div>
+
+                <div style="background: linear-gradient(135deg, #22c55e 0%, #15803d 100%);" class="rounded-2xl p-6 min-h-[128px] text-white shadow-md flex items-center justify-between gap-4">
+                    <span class="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-3xl font-bold">₹</span>
+                    <div class="text-right">
+                        <div class="text-xs font-bold uppercase tracking-wider text-white/85">Direct Income</div>
+                        <div class="mt-1.5 font-display text-3xl font-extrabold">₹ {{ number_format($directIncome) }}</div>
+                    </div>
                 </div>
-                <div class="rounded-2xl border border-amber-200/80 bg-white p-5 shadow-xs">
-                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Paid / Pending Payout</div>
-                    <div class="mt-2 font-display text-2xl font-bold text-slate-900">₹{{ number_format($paidTotal) }}</div>
-                    <div class="mt-1 text-xs text-amber-800">₹{{ number_format($pendingCommission) }} in commission pipeline</div>
+
+                <div style="background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);" class="rounded-2xl p-6 min-h-[128px] text-white shadow-md flex items-center justify-between gap-4">
+                    <span class="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-3xl font-bold">₹</span>
+                    <div class="text-right">
+                        <div class="text-xs font-bold uppercase tracking-wider text-white/85">Team Income</div>
+                        <div class="mt-1.5 font-display text-3xl font-extrabold">₹ {{ number_format($teamIncome) }}</div>
+                    </div>
+                </div>
+
+                <div style="background: linear-gradient(135deg, #ef4444 0%, #991b1b 100%);" class="rounded-2xl p-6 min-h-[128px] text-white shadow-md flex items-center justify-between gap-4">
+                    <span class="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-3xl font-bold">₹</span>
+                    <div class="text-right">
+                        <div class="text-xs font-bold uppercase tracking-wider text-white/85">Total Income</div>
+                        <div class="mt-1.5 font-display text-3xl font-extrabold">₹ {{ number_format($directIncome + $teamIncome) }}</div>
+                    </div>
+                </div>
+            </section>
+
+            {{-- Personal Information & My Summary Panels --}}
+            <section class="grid gap-5 lg:grid-cols-2">
+                <div class="rounded-2xl border border-orange-200 bg-white shadow-xs overflow-hidden">
+                    <div style="background-color: #EC7308;" class="px-5 py-3 text-white font-display text-sm font-bold">
+                        Personal Information
+                    </div>
+                    <div class="p-5 space-y-3 text-xs">
+                        <div class="flex items-center gap-3 pb-3 border-b border-slate-100">
+                            <span style="width: 44px; height: 44px;" class="inline-flex items-center justify-center rounded-full bg-[#eaf7f0] text-[#034F2F] font-display font-bold text-base shrink-0">
+                                {{ strtoupper(substr((string) $user->name, 0, 2)) }}
+                            </span>
+                            <div class="text-base font-bold text-[#001935]">{{ $user->name }}</div>
+                        </div>
+                        <dl class="space-y-2">
+                            <div class="flex justify-between gap-2"><dt class="text-slate-500">Associate ID</dt><dd class="font-mono font-bold text-[#034F2F]">{{ $associate->associate_code }}</dd></div>
+                            <div class="flex justify-between gap-2"><dt class="text-slate-500">Designation</dt><dd class="font-semibold">{{ $rankEval['name'] ?? 'Associate' }}</dd></div>
+                            <div class="flex justify-between gap-2"><dt class="text-slate-500">Phone</dt><dd class="font-mono">{{ $user->mobile }}</dd></div>
+                        </dl>
+                    </div>
+                </div>
+
+                <div class="rounded-2xl border border-indigo-200 bg-white shadow-xs overflow-hidden">
+                    <div style="background-color: #4f46e5;" class="px-5 py-3 text-white font-display text-sm font-bold">
+                        My Summary
+                    </div>
+                    <div class="p-5 text-xs">
+                        <dl class="space-y-2.5">
+                            <div class="flex justify-between gap-2"><dt class="text-slate-500">Date of Registration</dt><dd class="font-medium">{{ $associate->created_at?->format('d M Y h:i A') }}</dd></div>
+                            <div class="flex justify-between gap-2"><dt class="text-slate-500">Activation Date</dt><dd class="font-medium">{{ $associate->activated_at?->format('d M Y h:i A') ?? 'Pending' }}</dd></div>
+                            <div class="flex justify-between gap-2"><dt class="text-slate-500">My Total Self Business</dt><dd class="font-bold text-[#034F2F]">{{ number_format($selfBusiness) }} INR</dd></div>
+                            <div class="flex justify-between gap-2"><dt class="text-slate-500">My Team Business</dt><dd class="font-bold text-[#001935]">{{ number_format($groupBusiness) }} INR</dd></div>
+                            <div class="flex justify-between gap-2"><dt class="text-slate-500">Paid / Pending Payout</dt><dd class="font-semibold text-amber-800">₹{{ number_format($paidTotal) }} Paid &middot; ₹{{ number_format($pendingCommission) }} Pending</dd></div>
+                        </dl>
+                    </div>
                 </div>
             </section>
 
@@ -252,6 +303,13 @@
         {{-- TAB 3: REFERRED CUSTOMERS, MY LEADS & SALES --}}
         @if ($activeTab === 'leads')
             <div class="space-y-6">
+                @include('associate.partials.filter-bar', [
+                    'tab' => 'leads',
+                    'fromDate' => $fromDate,
+                    'toDate' => $toDate,
+                    'search' => $search,
+                    'searchPlaceholder' => 'Search lead name, mobile, city, status...',
+                ])
                 {{-- Customers who joined via Associate's Referral Link --}}
                 <x-ui.table id="referred-customers-table" :caption="'Customers Joined via My Referral Link (' . $referredCustomers->count() . ')'">
                     <thead>
@@ -368,13 +426,94 @@
         {{-- TAB 4: COMMISSION & PAYOUT STATEMENT --}}
         @if ($activeTab === 'income')
             <div class="space-y-6">
-                <div class="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <h2 class="text-base font-bold text-slate-900">Commission Ledger &amp; Payout Statements</h2>
-                        <p class="text-xs text-slate-600">All figures derive strictly from cleared company brokerage (never joining fees).</p>
+                <section class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+                    <div style="background-color: #0b1c5d;" class="px-5 py-3 text-white font-display text-sm font-bold flex items-center justify-between gap-3">
+                        <span>Total Payout</span>
+                        <button type="button" data-print-statement class="rounded-md bg-white/15 px-3 py-1 text-xs font-semibold text-white hover:bg-white/25">Print Statement</button>
                     </div>
-                    <button type="button" data-print-statement class="btn-secondary btn-sm">Print Statement</button>
-                </div>
+                    <div class="p-5">
+                        <h2 class="text-xl font-bold text-slate-900 mb-4">My Payout Report</h2>
+                        @include('associate.partials.filter-bar', [
+                            'tab' => 'income',
+                            'fromDate' => $fromDate,
+                            'toDate' => $toDate,
+                            'search' => $search,
+                            'searchPlaceholder' => 'Search batch, booking, status, ref...',
+                        ])
+                        <div class="overflow-x-auto border border-slate-200 rounded-lg">
+                            <table id="my-payouts-table" class="min-w-full divide-y divide-slate-200 text-xs">
+                                <thead class="bg-slate-50 text-slate-700 font-semibold">
+                                    <tr>
+                                        <th class="px-3 py-2.5 text-left">S.N.</th>
+                                        <th class="px-3 py-2.5 text-left">Period</th>
+                                        <th class="px-3 py-2.5 text-right">Direct Income</th>
+                                        <th class="px-3 py-2.5 text-right">Team Income</th>
+                                        <th class="px-3 py-2.5 text-right">Back Forward</th>
+                                        <th class="px-3 py-2.5 text-right">Total Income</th>
+                                        <th class="px-3 py-2.5 text-right">TDS</th>
+                                        <th class="px-3 py-2.5 text-right">Process Charge</th>
+                                        <th class="px-3 py-2.5 text-right">Loan Deduction</th>
+                                        <th class="px-3 py-2.5 text-right">Payable Amount</th>
+                                        <th class="px-3 py-2.5 text-right">Carry Forward</th>
+                                        <th class="px-3 py-2.5 text-left">Paid Status</th>
+                                        <th class="px-3 py-2.5 text-left">Payment Date</th>
+                                        <th class="px-3 py-2.5 text-left">Remarks</th>
+                                        <th class="px-3 py-2.5 text-center">Details</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-200 bg-white">
+                                    @forelse ($payoutLines as $line)
+                                        <tr class="hover:bg-slate-50">
+                                            <td class="px-3 py-2.5 font-medium text-slate-700">{{ $loop->iteration }}</td>
+                                            <td class="px-3 py-2.5 font-mono text-slate-700">{{ $line->batch?->period_end?->format('Y-m-d') ?? $line->batch?->batch_code }}</td>
+                                            <td class="px-3 py-2.5 text-right">{{ number_format((float) $line->direct_income, 0, '.', '') }}</td>
+                                            <td class="px-3 py-2.5 text-right">{{ number_format((float) $line->team_income, 0, '.', '') }}</td>
+                                            <td class="px-3 py-2.5 text-right">{{ number_format((float) $line->back_forward, 0, '.', '') }}</td>
+                                            <td class="px-3 py-2.5 text-right font-semibold">{{ number_format((float) $line->total_income, 0, '.', '') }}</td>
+                                            <td class="px-3 py-2.5 text-right">{{ number_format((float) $line->tds_amount, 0, '.', '') }}</td>
+                                            <td class="px-3 py-2.5 text-right">{{ number_format((float) $line->processing_charge, 0, '.', '') }}</td>
+                                            <td class="px-3 py-2.5 text-right">{{ number_format((float) $line->loan_deduction, 0, '.', '') }}</td>
+                                            <td class="px-3 py-2.5 text-right font-bold text-slate-900">{{ number_format((float) $line->payable_amount, 0, '.', '') }}</td>
+                                            <td class="px-3 py-2.5 text-right">{{ number_format((float) $line->carry_forward, 0, '.', '') }}</td>
+                                            <td class="px-3 py-2.5 font-semibold {{ strtoupper((string) $line->paid_status) === 'PAID' ? 'text-emerald-600' : 'text-amber-600' }}">
+                                                {{ ucfirst(strtolower((string) $line->paid_status)) }}
+                                            </td>
+                                            <td class="px-3 py-2.5 font-mono text-slate-600">{{ $line->paid_at?->format('d-m-Y') ?? '—' }}</td>
+                                            <td class="px-3 py-2.5 text-slate-600">{{ $line->remarks ?? '' }}</td>
+                                            <td class="px-3 py-2.5 text-center">
+                                                <a href="{{ route('associate.payouts.statement', $line) }}" target="_blank" style="background-color: #2563eb;" class="inline-block rounded px-2.5 py-1 text-[11px] font-semibold text-white hover:opacity-90">
+                                                    Details
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="15" class="px-3 py-8 text-center text-slate-500">No payout batches issued yet.</td>
+                                        </tr>
+                                    @endforelse
+                                </tbody>
+                                @if ($payoutLines->isNotEmpty())
+                                    <tfoot class="bg-slate-50 font-bold text-slate-900 border-t border-slate-300">
+                                        <tr>
+                                            <td class="px-3 py-2.5"></td>
+                                            <td class="px-3 py-2.5">Total</td>
+                                            <td class="px-3 py-2.5 text-right">{{ number_format((float) $payoutLines->sum('direct_income'), 0, '.', '') }}</td>
+                                            <td class="px-3 py-2.5 text-right">{{ number_format((float) $payoutLines->sum('team_income'), 0, '.', '') }}</td>
+                                            <td class="px-3 py-2.5 text-right">{{ number_format((float) $payoutLines->sum('back_forward'), 0, '.', '') }}</td>
+                                            <td class="px-3 py-2.5 text-right">{{ number_format((float) $payoutLines->sum('total_income'), 0, '.', '') }}</td>
+                                            <td class="px-3 py-2.5 text-right">{{ number_format((float) $payoutLines->sum('tds_amount'), 0, '.', '') }}</td>
+                                            <td class="px-3 py-2.5 text-right">{{ number_format((float) $payoutLines->sum('processing_charge'), 0, '.', '') }}</td>
+                                            <td class="px-3 py-2.5 text-right">{{ number_format((float) $payoutLines->sum('loan_deduction'), 0, '.', '') }}</td>
+                                            <td class="px-3 py-2.5 text-right">{{ number_format((float) $payoutLines->sum('payable_amount'), 0, '.', '') }}</td>
+                                            <td class="px-3 py-2.5 text-right">{{ number_format((float) $payoutLines->sum('carry_forward'), 0, '.', '') }}</td>
+                                            <td colspan="4" class="px-3 py-2.5"></td>
+                                        </tr>
+                                    </tfoot>
+                                @endif
+                            </table>
+                        </div>
+                    </div>
+                </section>
 
                 <x-ui.table id="my-commissions-table" :caption="'Commission Entries (' . $commissionEntries->count() . ')'">
                     <thead>
@@ -400,33 +539,6 @@
                         @empty
                             <tr>
                                 <td colspan="6" class="text-center text-slate-500 py-6">No commission entries earned yet.</td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </x-ui.table>
-
-                <x-ui.table id="my-payouts-table" :caption="'Payout Statements (' . $payoutLines->count() . ')'">
-                    <thead>
-                        <tr>
-                            <th scope="col">Batch</th>
-                            <th scope="col">Direct + Team + Back</th>
-                            <th scope="col">Deductions (TDS / Loan)</th>
-                            <th scope="col">Net Payable (₹)</th>
-                            <th scope="col">Status / Bank Ref</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse ($payoutLines as $line)
-                            <tr>
-                                <th scope="row">{{ $line->batch?->batch_code }}</th>
-                                <td data-label="Gross" class="text-xs">₹{{ number_format((float) $line->direct_income, 2) }} + ₹{{ number_format((float) $line->team_income, 2) }} + ₹{{ number_format((float) $line->back_forward, 2) }}</td>
-                                <td data-label="Deductions" class="text-xs">₹{{ number_format((float) $line->tds_amount + (float) $line->processing_charge + (float) $line->loan_deduction, 2) }}</td>
-                                <td data-label="Payable" class="font-bold text-emerald-900">₹{{ number_format((float) $line->payable_amount, 2) }}</td>
-                                <td data-label="Status">{{ $line->paid_status }} {{ $line->bank_reference ? '(' . $line->bank_reference . ')' : '' }}</td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="5" class="text-center text-slate-500 py-6">No payout batches issued yet.</td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -702,6 +814,319 @@
                     </x-ui.table>
                 </section>
             </div>
+        @endif
+
+        {{-- TAB: VIEW PLOTS --}}
+        @if ($activeTab === 'plots')
+            <section class="rounded-2xl border border-emerald-200 bg-white shadow-sm overflow-hidden">
+                <div class="admin-card-header px-6 py-4 flex items-center justify-between gap-3">
+                    <div>
+                        <h2 class="font-display text-base font-bold">Available Plots Inventory</h2>
+                        <p class="text-xs">Live vacant plots across active projects ready for client site visits &amp; booking.</p>
+                    </div>
+                    <span class="rounded-full bg-white px-3 py-1 text-xs font-bold text-[#034F2F]">{{ $availablePlots->count() }} Available</span>
+                </div>
+                <div class="p-4">
+                    @include('associate.partials.filter-bar', [
+                        'tab' => 'plots',
+                        'search' => $search,
+                        'showDates' => false,
+                        'searchPlaceholder' => 'Search plot no., project, block, facing...',
+                    ])
+                    <x-ui.table id="assoc-view-plots-table" caption="Available Plots">
+                        <thead>
+                            <tr>
+                                <th scope="col">Plot No</th>
+                                <th scope="col">Project</th>
+                                <th scope="col">Block</th>
+                                <th scope="col">Area (Sqft)</th>
+                                <th scope="col">Facing / Dim</th>
+                                <th scope="col">PLC</th>
+                                <th scope="col">Net Price (₹)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse ($availablePlots as $pl)
+                                <tr>
+                                    <th scope="row">{{ $pl->plot_number }}</th>
+                                    <td data-label="Project">{{ $pl->project?->name ?? '—' }}</td>
+                                    <td data-label="Block">{{ $pl->block?->name ?? $pl->block_sector ?? '—' }}</td>
+                                    <td data-label="Area">{{ number_format((float) $pl->area, 2) }}</td>
+                                    <td data-label="Facing">{{ $pl->facing ?: '—' }} {{ ($pl->width_ft && $pl->length_ft) ? '(' . (int) $pl->width_ft . '×' . (int) $pl->length_ft . ')' : '' }}</td>
+                                    <td data-label="PLC">{{ $pl->plcCharge?->name ?? '—' }}</td>
+                                    <td data-label="Price" class="font-bold text-[#034F2F]">₹{{ number_format($pl->netPrice()) }}</td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="7" class="text-center text-slate-500 py-8">No available plots right now.</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </x-ui.table>
+                </div>
+            </section>
+        @endif
+
+        {{-- TAB: TEAM PURCHASE PLOT --}}
+        @if ($activeTab === 'team-plots')
+            <section class="rounded-2xl border border-emerald-200 bg-white shadow-sm overflow-hidden">
+                <div class="admin-card-header px-6 py-4">
+                    <h2 class="font-display text-base font-bold">My Team Plot Booking Details</h2>
+                    <p class="text-xs">Self and downline team plot bookings with area, price, paid amount, and balance due.</p>
+                </div>
+                <div class="p-4">
+                    @include('associate.partials.filter-bar', [
+                        'tab' => 'team-plots',
+                        'fromDate' => $fromDate,
+                        'toDate' => $toDate,
+                        'search' => $search,
+                        'searchPlaceholder' => 'Search associate ID, name, plot, project...',
+                    ])
+                    <x-ui.table id="assoc-team-plots-table" caption="My Team Plot Booking Details">
+                        <thead>
+                            <tr>
+                                <th scope="col">S.N.</th>
+                                <th scope="col">Booking Date</th>
+                                <th scope="col">Associate ID</th>
+                                <th scope="col">Name</th>
+                                <th scope="col">Project</th>
+                                <th scope="col">Plot No.</th>
+                                <th scope="col">Area</th>
+                                <th scope="col">Total Price</th>
+                                <th scope="col">Paid Amount</th>
+                                <th scope="col">Rest Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @php
+                                $sumArea = 0.0;
+                                $sumTotal = 0.0;
+                                $sumPaid = 0.0;
+                                $sumRest = 0.0;
+                            @endphp
+                            @forelse ($teamPlotBookings as $idx => $tb)
+                                @php
+                                    $area = (float) ($tb->plot?->area ?? 0);
+                                    $total = $tb->netPayablePrice();
+                                    $paid = $tb->totalPaidAmount();
+                                    $rest = max(0.0, $total - $paid);
+                                    $sumArea += $area;
+                                    $sumTotal += $total;
+                                    $sumPaid += $paid;
+                                    $sumRest += $rest;
+                                @endphp
+                                <tr>
+                                    <th scope="row">{{ $idx + 1 }}</th>
+                                    <td data-label="Date">{{ $tb->created_at?->format('d-m-Y') }}</td>
+                                    <td data-label="Associate ID" class="font-mono font-semibold">{{ $tb->seller?->associate_code }}</td>
+                                    <td data-label="Name">{{ $tb->seller?->user?->name }}</td>
+                                    <td data-label="Project">{{ $tb->plot?->project?->name }}</td>
+                                    <td data-label="Plot No" class="font-bold text-[#034F2F]">{{ $tb->plot?->plot_number }}</td>
+                                    <td data-label="Area">{{ number_format($area, 0) }}</td>
+                                    <td data-label="Total">₹{{ number_format($total, 0) }}</td>
+                                    <td data-label="Paid" class="font-semibold text-emerald-700">₹{{ number_format($paid, 0) }}</td>
+                                    <td data-label="Rest" class="font-semibold text-amber-700">₹{{ number_format($rest, 0) }}</td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="10" class="text-center text-slate-500 py-8">No team plot bookings recorded yet.</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                        @if ($teamPlotBookings->isNotEmpty())
+                            <tfoot>
+                                <tr class="bg-[#eaf7f0] font-bold text-[#034F2F]">
+                                    <td colspan="6" class="text-right">Total</td>
+                                    <td>{{ number_format($sumArea, 0) }}</td>
+                                    <td>₹{{ number_format($sumTotal, 0) }}</td>
+                                    <td>₹{{ number_format($sumPaid, 0) }}</td>
+                                    <td>₹{{ number_format($sumRest, 0) }}</td>
+                                </tr>
+                            </tfoot>
+                        @endif
+                    </x-ui.table>
+                </div>
+            </section>
+        @endif
+
+        {{-- TAB: BUSINESS PLAN --}}
+        @if ($activeTab === 'plan')
+            <section class="rounded-2xl border border-emerald-200 bg-white shadow-sm overflow-hidden">
+                <div class="admin-card-header px-6 py-4">
+                    <h2 class="font-display text-base font-bold">Associate Business Plan &amp; Rank Slabs</h2>
+                    <p class="text-xs">Group business thresholds, differential commission rates (%), and milestone rewards.</p>
+                </div>
+                <div class="p-4">
+                    <x-ui.table id="assoc-business-plan-table" caption="Rank Progression & Commission Plan">
+                        <thead>
+                            <tr>
+                                <th scope="col">Level</th>
+                                <th scope="col">Rank Name</th>
+                                <th scope="col">Group Business Min (₹)</th>
+                                <th scope="col">Commission Rate (%)</th>
+                                <th scope="col">Self Business Target (₹)</th>
+                                <th scope="col">Milestone Reward</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse ($rankSlabs as $slab)
+                                <tr class="{{ $rankEval['rank_level'] === $slab->rank_level ? 'bg-[#eaf7f0] font-semibold' : '' }}">
+                                    <th scope="row">Level {{ $slab->rank_level }}</th>
+                                    <td data-label="Rank">{{ $slab->name }}</td>
+                                    <td data-label="Min Business">₹{{ number_format((float) $slab->group_business_min) }}</td>
+                                    <td data-label="Rate" class="font-bold text-[#034F2F]">{{ number_format((float) $slab->commission_rate, 1) }}%</td>
+                                    <td data-label="Self Target">₹{{ number_format((float) $slab->self_business_target) }}</td>
+                                    <td data-label="Reward">{{ $slab->reward_name ?: '—' }}</td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="6" class="text-center text-slate-500 py-8">Business plan slabs are not configured yet.</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </x-ui.table>
+                </div>
+            </section>
+        @endif
+
+        {{-- TAB: VIEW BUSINESS DATE WISE --}}
+        @if ($activeTab === 'business-datewise')
+            <section class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+                <div style="background-color: #0b1c5d;" class="px-5 py-3 text-white font-display text-sm font-bold flex flex-wrap items-center justify-between gap-2">
+                    <span>Business Details (Date Wise)</span>
+                </div>
+                <div class="p-5 space-y-4">
+                    @include('associate.partials.filter-bar', [
+                        'tab' => 'business-datewise',
+                        'fromDate' => $fromDate,
+                        'toDate' => $toDate,
+                        'search' => $search,
+                        'searchPlaceholder' => 'Search associate ID, customer, booking, mode...',
+                    ])
+
+                    <div class="overflow-x-auto border border-slate-200 rounded-lg">
+                        <table id="assoc-business-datewise-table" class="min-w-full divide-y divide-slate-200 text-xs">
+                            <thead class="bg-slate-50 text-slate-700 font-semibold">
+                                <tr>
+                                    <th class="px-3 py-2.5 text-left">S.L.</th>
+                                    <th class="px-3 py-2.5 text-left">Associate ID</th>
+                                    <th class="px-3 py-2.5 text-left">Name</th>
+                                    <th class="px-3 py-2.5 text-left">Customer Code</th>
+                                    <th class="px-3 py-2.5 text-left">Name</th>
+                                    <th class="px-3 py-2.5 text-left">Payment Date</th>
+                                    <th class="px-3 py-2.5 text-right">Amount</th>
+                                    <th class="px-3 py-2.5 text-left">Payment Mode</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200 bg-white">
+                                @forelse ($businessDateWise as $payment)
+                                    <tr class="hover:bg-slate-50">
+                                        <td class="px-3 py-2.5 font-medium text-slate-700">{{ $loop->iteration }}</td>
+                                        <td class="px-3 py-2.5 font-mono font-semibold text-[#034F2F]">{{ $payment->booking?->seller?->associate_code ?? '—' }}</td>
+                                        <td class="px-3 py-2.5 text-slate-900">{{ $payment->booking?->seller?->user?->name ?? '—' }}</td>
+                                        <td class="px-3 py-2.5 font-mono text-slate-700">{{ $payment->booking?->booking_number ?? '—' }}</td>
+                                        <td class="px-3 py-2.5 text-slate-900">{{ $payment->booking?->lead?->name ?? $payment->booking?->customer_name ?? '—' }}</td>
+                                        <td class="px-3 py-2.5 font-mono text-slate-600">{{ $payment->paid_at?->format('d-m-Y') ?? '—' }}</td>
+                                        <td class="px-3 py-2.5 text-right font-bold text-slate-900">{{ number_format((float) $payment->paid_amount, 0, '.', '') }}</td>
+                                        <td class="px-3 py-2.5 text-slate-700">{{ $payment->payment_mode ?: '—' }}</td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="8" class="px-3 py-8 text-center text-slate-500">No business payment records found for the selected dates.</td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                            <tfoot class="bg-slate-50 font-bold text-slate-900 border-t border-slate-300">
+                                <tr>
+                                    <td colspan="5" class="px-3 py-2.5"></td>
+                                    <td class="px-3 py-2.5">Total</td>
+                                    <td class="px-3 py-2.5 text-right">{{ number_format((float) $businessDateWise->sum('paid_amount'), 0, '.', '') }}</td>
+                                    <td class="px-3 py-2.5"></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        @endif
+
+        {{-- TAB: EMI REPORT --}}
+        @if ($activeTab === 'emi-report')
+            <section class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+                <div style="background-color: #0b1c5d;" class="px-5 py-3 text-white font-display text-sm font-bold">
+                    EMI Report
+                </div>
+                <div class="p-5">
+                    @include('associate.partials.filter-bar', [
+                        'tab' => 'emi-report',
+                        'fromDate' => $fromDate,
+                        'toDate' => $toDate,
+                        'search' => $search,
+                        'searchPlaceholder' => 'Search booking no., associate ID, customer, plot...',
+                    ])
+                    <div class="overflow-x-auto border border-slate-200 rounded-lg">
+                        <table id="assoc-emi-report-table" class="min-w-full divide-y divide-slate-200 text-xs">
+                            <thead class="bg-slate-50 text-slate-700 font-semibold">
+                                <tr>
+                                    <th class="px-3 py-2.5 text-left">S.N.</th>
+                                    <th class="px-3 py-2.5 text-left">Booking No.</th>
+                                    <th class="px-3 py-2.5 text-left">Associate ID</th>
+                                    <th class="px-3 py-2.5 text-left">Customer</th>
+                                    <th class="px-3 py-2.5 text-left">Plot No.</th>
+                                    <th class="px-3 py-2.5 text-center">Installment #</th>
+                                    <th class="px-3 py-2.5 text-left">Due Date</th>
+                                    <th class="px-3 py-2.5 text-right">Due Amount</th>
+                                    <th class="px-3 py-2.5 text-right">Paid Amount</th>
+                                    <th class="px-3 py-2.5 text-right">Balance</th>
+                                    <th class="px-3 py-2.5 text-left">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200 bg-white">
+                                @forelse ($emiPayments as $emi)
+                                    @php
+                                        $balance = max(0.0, (float) $emi->due_amount - (float) $emi->paid_amount);
+                                        $emiStatus = $balance <= 0.01 ? 'Paid' : ((float) $emi->paid_amount > 0 ? 'Partial' : 'Pending');
+                                    @endphp
+                                    <tr class="hover:bg-slate-50">
+                                        <td class="px-3 py-2.5 font-medium text-slate-700">{{ $loop->iteration }}</td>
+                                        <td class="px-3 py-2.5 font-mono text-slate-700">{{ $emi->booking?->booking_number ?? '—' }}</td>
+                                        <td class="px-3 py-2.5 font-mono font-semibold text-[#034F2F]">{{ $emi->booking?->seller?->associate_code ?? '—' }}</td>
+                                        <td class="px-3 py-2.5 text-slate-900">{{ $emi->booking?->lead?->name ?? $emi->booking?->customer_name ?? '—' }}</td>
+                                        <td class="px-3 py-2.5 font-semibold">{{ $emi->booking?->plot?->plot_number ?? '—' }}</td>
+                                        <td class="px-3 py-2.5 text-center">#{{ $emi->installment_no }}</td>
+                                        <td class="px-3 py-2.5 font-mono text-slate-600">{{ $emi->due_date?->format('d-m-Y') ?? '—' }}</td>
+                                        <td class="px-3 py-2.5 text-right">{{ number_format((float) $emi->due_amount, 0, '.', '') }}</td>
+                                        <td class="px-3 py-2.5 text-right text-emerald-700 font-semibold">{{ number_format((float) $emi->paid_amount, 0, '.', '') }}</td>
+                                        <td class="px-3 py-2.5 text-right text-amber-700 font-semibold">{{ number_format($balance, 0, '.', '') }}</td>
+                                        <td class="px-3 py-2.5 font-semibold {{ $emiStatus === 'Paid' ? 'text-emerald-600' : ($emiStatus === 'Partial' ? 'text-blue-600' : 'text-amber-600') }}">
+                                            {{ $emiStatus }}
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="11" class="px-3 py-8 text-center text-slate-500">No EMI / installment records found.</td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                            @if ($emiPayments->isNotEmpty())
+                                @php
+                                    $sumDue = (float) $emiPayments->sum('due_amount');
+                                    $sumPaid = (float) $emiPayments->sum('paid_amount');
+                                @endphp
+                                <tfoot class="bg-slate-50 font-bold text-slate-900 border-t border-slate-300">
+                                    <tr>
+                                        <td colspan="7" class="px-3 py-2.5 text-right">Total</td>
+                                        <td class="px-3 py-2.5 text-right">{{ number_format($sumDue, 0, '.', '') }}</td>
+                                        <td class="px-3 py-2.5 text-right">{{ number_format($sumPaid, 0, '.', '') }}</td>
+                                        <td class="px-3 py-2.5 text-right">{{ number_format(max(0, $sumDue - $sumPaid), 0, '.', '') }}</td>
+                                        <td class="px-3 py-2.5"></td>
+                                    </tr>
+                                </tfoot>
+                            @endif
+                        </table>
+                    </div>
+                </div>
+            </section>
         @endif
 
         {{-- Modals --}}

@@ -826,9 +826,98 @@ dialog.ui-modal::backdrop {
 }
 
 .sidebar-group[open] {
-    background: rgba(248, 250, 252, 0.9);
+    background: rgba(255, 255, 255, 0.06);
     border-radius: 0.85rem;
     padding-bottom: 0.35rem;
+}
+
+.admin-desktop-sidebar,
+.Drawer-sheet {
+    background: linear-gradient(180deg, var(--sb-bg-start, #1e3a5f) 0%, var(--sb-bg-end, #162d4a) 100%) !important;
+}
+
+.sidebar-theme-dark {
+    color: #f8fafc !important;
+}
+
+.sidebar-theme-dark .sidebar-section-title {
+    color: rgba(203, 213, 225, 0.8) !important;
+}
+
+.sidebar-theme-dark .sidebar-nav-link,
+.sidebar-theme-dark .sidebar-dropdown-items a {
+    color: rgba(241, 245, 249, 0.9) !important;
+}
+
+.sidebar-theme-dark .sidebar-nav-link:hover,
+.sidebar-theme-dark .sidebar-dropdown-items a:hover {
+    background: rgba(255, 255, 255, 0.12) !important;
+    color: #ffffff !important;
+}
+
+.sidebar-theme-dark .sidebar-nav-link[aria-current='page'],
+.sidebar-theme-dark .sidebar-nav-link[class*='bg-'][class*='-50'] {
+    background: rgba(255, 255, 255, 0.18) !important;
+    border-color: rgba(255, 255, 255, 0.28) !important;
+    color: #ffffff !important;
+    box-shadow: inset 3px 0 0 var(--sb-accent, #10b981), 0 2px 8px rgba(0, 0, 0, 0.14);
+}
+
+.sidebar-theme-dark .sidebar-dropdown-items {
+    border-left-color: rgba(255, 255, 255, 0.2) !important;
+}
+
+.sidebar-theme-dark .sidebar-dropdown-items a[class*='bg-'] {
+    background: rgba(255, 255, 255, 0.16) !important;
+    color: #ffffff !important;
+}
+
+.sidebar-theme-dark .sidebar-chevron {
+    color: rgba(226, 232, 240, 0.8) !important;
+}
+
+.sidebar-theme-light {
+    color: #0f172a !important;
+}
+
+.sidebar-theme-light .sidebar-brand-wrap,
+.sidebar-theme-light .sidebar-brand-text div {
+    color: #0f172a !important;
+}
+
+.sidebar-theme-light .sidebar-section-title {
+    color: #64748b !important;
+}
+
+.sidebar-theme-light .sidebar-nav-link,
+.sidebar-theme-light .sidebar-dropdown-items a {
+    color: #334155 !important;
+}
+
+.sidebar-theme-light .sidebar-nav-link:hover,
+.sidebar-theme-light .sidebar-dropdown-items a:hover {
+    background: rgba(15, 23, 42, 0.06) !important;
+    color: #0f172a !important;
+}
+
+.sidebar-theme-light .sidebar-nav-link[aria-current='page'],
+.sidebar-theme-light .sidebar-nav-link[class*='bg-'][class*='-50'] {
+    background: #ffffff !important;
+    border-color: rgba(15, 23, 42, 0.12) !important;
+    color: #0f172a !important;
+    box-shadow: inset 3px 0 0 var(--sb-accent, #034F2F), 0 2px 6px rgba(15, 23, 42, 0.06);
+}
+
+.sidebar-theme-light .sidebar-group[open] {
+    background: rgba(255, 255, 255, 0.55);
+}
+
+.sidebar-theme-light .sidebar-dropdown-items {
+    border-left-color: rgba(15, 23, 42, 0.14) !important;
+}
+
+.sidebar-theme-light .sidebar-footer-label {
+    color: #0f172a !important;
 }
 
 .sidebar-group summary::-webkit-details-marker {

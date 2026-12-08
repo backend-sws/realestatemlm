@@ -17,6 +17,7 @@ use App\Models\Project;
 use App\Models\User;
 use App\Support\ServiceResult;
 use App\Traits\NormalizesContact;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -74,6 +75,10 @@ class LandingCmsService extends BaseService
         $search = trim((string) ($filters['search'] ?? ''));
         $projectId = $filters['project_id'] ?? null;
         $facing = trim((string) ($filters['facing'] ?? ''));
+        $size = trim((string) ($filters['size'] ?? ''));
+
+        $searchBase = trim((string) preg_replace('/\b(corridor|belt|zone)\b/i', '', $search));
+        $searchTerms = array_values(array_unique(array_filter([$search, $searchBase])));
 
         $allProjects = Project::query()
             ->withCount([
@@ -81,34 +86,44 @@ class LandingCmsService extends BaseService
                 'plots as total_plots_count' => fn ($q) => $q->where('is_subdivided_parent', false),
             ])
             ->whereIn('status', ['ACTIVE', 'UPCOMING'])
-            ->when($search !== '', function ($q) use ($search): void {
-                $term = '%'.$search.'%';
-                $q->where(function ($sub) use ($term): void {
-                    $sub->where('name', 'like', $term)
-                        ->orWhere('location', 'like', $term)
-                        ->orWhere('project_code', 'like', $term);
+            ->when($search !== '', function ($q) use ($searchTerms): void {
+                $q->where(function ($sub) use ($searchTerms): void {
+                    foreach ($searchTerms as $termWord) {
+                        $term = '%'.$termWord.'%';
+                        $sub->orWhere('name', 'like', $term)
+                            ->orWhere('location', 'like', $term)
+                            ->orWhere('project_code', 'like', $term);
+                    }
                 });
             })
             ->orderByDesc('is_featured_on_landing')
             ->latest()
             ->get();
 
-        $availablePlots = Plot::query()
+        $availablePlotsQuery = Plot::query()
             ->with('project')
             ->where('is_subdivided_parent', false)
             ->where('status', PlotStatus::Available->value)
             ->whereHas('project', fn ($q) => $q->whereIn('status', ['ACTIVE', 'UPCOMING']))
             ->when($projectId !== null && $projectId > 0, fn ($q) => $q->where('project_id', $projectId))
             ->when($facing !== '', fn ($q) => $q->where('facing', $facing))
-            ->when($search !== '', function ($q) use ($search): void {
-                $term = '%'.$search.'%';
-                $q->where(function ($sub) use ($term): void {
-                    $sub->where('plot_number', 'like', $term)
-                        ->orWhere('block_sector', 'like', $term)
-                        ->orWhere('facing', 'like', $term)
-                        ->orWhereHas('project', fn ($p) => $p->where('name', 'like', $term)->orWhere('location', 'like', $term));
+            ->when($search !== '', function ($q) use ($searchTerms): void {
+                $q->where(function ($sub) use ($searchTerms): void {
+                    foreach ($searchTerms as $termWord) {
+                        $term = '%'.$termWord.'%';
+                        $sub->orWhere('plot_number', 'like', $term)
+                            ->orWhere('block_sector', 'like', $term)
+                            ->orWhere('facing', 'like', $term)
+                            ->orWhereHas('project', fn ($p) => $p->where('name', 'like', $term)->orWhere('location', 'like', $term));
+                    }
                 });
-            })
+            });
+
+        if ($size !== '') {
+            $this->applyPlotSizeFilter($availablePlotsQuery, $size);
+        }
+
+        $availablePlots = $availablePlotsQuery
             ->orderBy('project_id')
             ->orderBy('plot_number')
             ->paginate(12)
@@ -135,7 +150,42 @@ class LandingCmsService extends BaseService
             'projectSearch' => $search,
             'selectedProjectId' => $projectId,
             'selectedFacing' => $facing,
+            'selectedSize' => $size,
         ];
+    }
+
+    private function applyPlotSizeFilter(Builder $query, string $size): void
+    {
+        $normalized = str_replace([',', '–', '—'], ['', '-', '-'], $size);
+
+        if (preg_match('/(\d+)\s*[x×]\s*(\d+)/i', $normalized, $dimMatch)) {
+            $area = (float) ((int) $dimMatch[1] * (int) $dimMatch[2]);
+            $query->whereBetween('area', [$area * 0.9, $area * 1.1]);
+
+            return;
+        }
+
+        preg_match_all('/\d+(?:\.\d+)?/', $normalized, $matches);
+        $numbers = array_map('floatval', $matches[0] ?? []);
+
+        if (count($numbers) >= 2) {
+            $min = min($numbers[0], $numbers[1]);
+            $max = max($numbers[0], $numbers[1]);
+            $query->whereBetween('area', [$min, $max]);
+
+            return;
+        }
+
+        if (count($numbers) === 1) {
+            $val = $numbers[0];
+            if (str_contains($normalized, '+') || preg_match('/\b(above|min|over)\b/i', $normalized)) {
+                $query->where('area', '>=', $val);
+            } elseif (str_contains($normalized, '<') || preg_match('/\b(below|under|max|upto)\b/i', $normalized)) {
+                $query->where('area', '<=', $val);
+            } else {
+                $query->whereBetween('area', [$val * 0.85, $val * 1.15]);
+            }
+        }
     }
 
     /**

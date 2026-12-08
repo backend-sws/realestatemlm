@@ -73,7 +73,10 @@ class PayoutBatchService extends BaseService
                 );
             }
 
-            $batchCode = 'PAY-'.now()->format('Ymd').'-'.strtoupper(substr(uniqid(), -4));
+            $batchCode = app(IdFormatService::class)->generate(
+                'payout',
+                fn (string $code): bool => PayoutBatch::query()->where('batch_code', $code)->exists(),
+            );
 
             $batch = PayoutBatch::query()->create([
                 'batch_code' => $batchCode,

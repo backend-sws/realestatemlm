@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Associate;
 
 use App\Http\Controllers\Controller;
+use App\Models\CommissionLedger;
+use App\Models\CompanySettings;
+use App\Models\PayoutLine;
 use App\Models\RankSlab;
 use App\Services\AssociatePortalService;
 use App\Services\AssociateService;
@@ -30,11 +33,15 @@ class DashboardController extends Controller
 
         abort_if($associate === null, 403, 'Associate profile is required.');
 
-        $activeTab = in_array($request->string('tab')->toString(), ['overview', 'network', 'leads', 'income', 'rewards', 'kyc', 'support'], true)
+        $activeTab = in_array($request->string('tab')->toString(), ['overview', 'network', 'leads', 'income', 'rewards', 'kyc', 'support', 'plots', 'team-plots', 'plan', 'business-datewise', 'emi-report'], true)
             ? $request->string('tab')->toString()
             : 'overview';
 
-        $payload = $this->portalService->getPortalPayload($associate);
+        $fromDate = $request->string('from_date')->toString() ?: null;
+        $toDate = $request->string('to_date')->toString() ?: null;
+        $search = $request->string('search')->toString() ?: null;
+
+        $payload = $this->portalService->getPortalPayload($associate, $fromDate, $toDate, $search);
         $payload['user'] = $user;
         $payload['activeTab'] = $activeTab;
 
@@ -117,5 +124,30 @@ class DashboardController extends Controller
         );
 
         return $this->respondWithResult($request, $result, 'associate.dashboard', ['tab' => 'kyc']);
+    }
+
+    public function payoutStatement(Request $request, PayoutLine $payoutLine): View
+    {
+        $associate = $request->user()->associate;
+        abort_if($associate === null || $payoutLine->associate_id !== $associate->id, 403);
+
+        $payoutLine->load(['batch', 'associate.user']);
+        $settings = CompanySettings::query()->first();
+
+        $entries = CommissionLedger::query()
+            ->with(['booking.lead', 'booking.plot'])
+            ->where('associate_id', $associate->id)
+            ->where('payout_batch_id', $payoutLine->payout_batch_id)
+            ->orderBy('id')
+            ->get();
+
+        return view('associate.payout-statement', [
+            'associate' => $associate,
+            'user' => $request->user(),
+            'payoutLine' => $payoutLine,
+            'batch' => $payoutLine->batch,
+            'entries' => $entries,
+            'settings' => $settings,
+        ]);
     }
 }

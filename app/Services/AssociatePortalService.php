@@ -14,8 +14,10 @@ use App\Models\CompanySettings;
 use App\Models\LandingInquiry;
 use App\Models\Lead;
 use App\Models\PayoutLine;
+use App\Models\Plot;
 use App\Models\Project;
 use App\Models\RankSlab;
+use App\Models\SalePayment;
 use App\Models\SiteVisit;
 use App\Models\User;
 use App\Support\ServiceResult;
@@ -37,7 +39,7 @@ class AssociatePortalService extends BaseService
      *
      * @return array<string, mixed>
      */
-    public function getPortalPayload(Associate $associate): array
+    public function getPortalPayload(Associate $associate, ?string $fromDate = null, ?string $toDate = null, ?string $search = null): array
     {
         $associate->loadMissing(['user', 'sponsor.user']);
         $settings = CompanySettings::query()->latest('policy_version')->first();
@@ -123,6 +125,169 @@ class AssociatePortalService extends BaseService
             'twitter_customer_url' => 'https://twitter.com/intent/tweet?text='.$customerShareMsg,
         ];
 
+        $downlineCodes = $downlineRows->pluck('associate_code')->filter()->all();
+        $downlineIds = $downlineCodes !== []
+            ? Associate::query()->whereIn('associate_code', $downlineCodes)->pluck('id')->all()
+            : [];
+        $teamAssociateIds = array_values(array_unique(array_merge([$associate->id], $downlineIds)));
+
+        $searchTerm = trim((string) $search);
+        $likeTerm = $searchTerm !== '' ? '%'.$searchTerm.'%' : null;
+
+        $teamPlotBookingsQuery = Booking::query()
+            ->with(['plot.project', 'plot.block', 'seller.user', 'payments'])
+            ->whereIn('seller_associate_id', $teamAssociateIds)
+            ->whereNull('cancelled_at');
+
+        if ($fromDate !== null && $fromDate !== '') {
+            $teamPlotBookingsQuery->whereDate('created_at', '>=', $fromDate);
+        }
+        if ($toDate !== null && $toDate !== '') {
+            $teamPlotBookingsQuery->whereDate('created_at', '<=', $toDate);
+        }
+        if ($likeTerm !== null) {
+            $teamPlotBookingsQuery->where(function ($q) use ($likeTerm): void {
+                $q->where('booking_number', 'like', $likeTerm)
+                    ->orWhereHas('seller', fn ($sq) => $sq->where('associate_code', 'like', $likeTerm)
+                        ->orWhereHas('user', fn ($uq) => $uq->where('name', 'like', $likeTerm)))
+                    ->orWhereHas('plot', fn ($pq) => $pq->where('plot_number', 'like', $likeTerm)
+                        ->orWhereHas('project', fn ($prq) => $prq->where('name', 'like', $likeTerm)));
+            });
+        }
+
+        $teamPlotBookings = $teamPlotBookingsQuery->latest()->limit(60)->get();
+
+        $availablePlotsQuery = Plot::query()
+            ->with(['project', 'block', 'plcCharge'])
+            ->where('status', 'AVAILABLE')
+            ->where('is_subdivided_parent', false)
+            ->whereHas('project', fn ($q) => $q->where('status', 'ACTIVE'));
+
+        if ($likeTerm !== null) {
+            $availablePlotsQuery->where(function ($q) use ($likeTerm): void {
+                $q->where('plot_number', 'like', $likeTerm)
+                    ->orWhere('facing', 'like', $likeTerm)
+                    ->orWhereHas('project', fn ($pq) => $pq->where('name', 'like', $likeTerm))
+                    ->orWhereHas('block', fn ($bq) => $bq->where('name', 'like', $likeTerm));
+            });
+        }
+
+        $availablePlots = $availablePlotsQuery
+            ->orderBy('project_id')
+            ->orderBy('plot_number')
+            ->limit(60)
+            ->get();
+
+        $rankSlabs = RankSlab::query()->orderBy('rank_level')->get();
+
+        $businessDateWiseQuery = SalePayment::query()
+            ->with(['booking.seller.user', 'booking.lead', 'booking.plot'])
+            ->where('paid_amount', '>', 0)
+            ->whereHas('booking', fn ($q) => $q->whereIn('seller_associate_id', $teamAssociateIds)->whereNull('cancelled_at'));
+
+        if ($fromDate !== null && $fromDate !== '') {
+            $businessDateWiseQuery->whereDate('paid_at', '>=', $fromDate);
+        }
+        if ($toDate !== null && $toDate !== '') {
+            $businessDateWiseQuery->whereDate('paid_at', '<=', $toDate);
+        }
+        if ($likeTerm !== null) {
+            $businessDateWiseQuery->where(function ($q) use ($likeTerm): void {
+                $q->where('payment_mode', 'like', $likeTerm)
+                    ->orWhere('receipt_number', 'like', $likeTerm)
+                    ->orWhereHas('booking', fn ($bq) => $bq->where('booking_number', 'like', $likeTerm)
+                        ->orWhereHas('lead', fn ($lq) => $lq->where('name', 'like', $likeTerm))
+                        ->orWhereHas('seller', fn ($sq) => $sq->where('associate_code', 'like', $likeTerm)
+                            ->orWhereHas('user', fn ($uq) => $uq->where('name', 'like', $likeTerm))));
+            });
+        }
+
+        $businessDateWise = $businessDateWiseQuery
+            ->orderByDesc('paid_at')
+            ->limit(100)
+            ->get();
+
+        $emiPaymentsQuery = SalePayment::query()
+            ->with(['booking.seller.user', 'booking.lead', 'booking.plot.project'])
+            ->whereHas('booking', fn ($q) => $q->whereIn('seller_associate_id', $teamAssociateIds)->whereNull('cancelled_at'));
+
+        if ($fromDate !== null && $fromDate !== '') {
+            $emiPaymentsQuery->whereDate('due_date', '>=', $fromDate);
+        }
+        if ($toDate !== null && $toDate !== '') {
+            $emiPaymentsQuery->whereDate('due_date', '<=', $toDate);
+        }
+        if ($likeTerm !== null) {
+            $emiPaymentsQuery->where(function ($q) use ($likeTerm): void {
+                $q->whereHas('booking', fn ($bq) => $bq->where('booking_number', 'like', $likeTerm)
+                    ->orWhereHas('lead', fn ($lq) => $lq->where('name', 'like', $likeTerm))
+                    ->orWhereHas('plot', fn ($pq) => $pq->where('plot_number', 'like', $likeTerm))
+                    ->orWhereHas('seller', fn ($sq) => $sq->where('associate_code', 'like', $likeTerm)));
+            });
+        }
+
+        $emiPayments = $emiPaymentsQuery
+            ->orderBy('due_date')
+            ->limit(100)
+            ->get();
+
+        $myLeadsQuery = Lead::query()
+            ->with('interestedProject')
+            ->where('owner_associate_id', $associate->id);
+
+        if ($fromDate !== null && $fromDate !== '') {
+            $myLeadsQuery->whereDate('created_at', '>=', $fromDate);
+        }
+        if ($toDate !== null && $toDate !== '') {
+            $myLeadsQuery->whereDate('created_at', '<=', $toDate);
+        }
+        if ($likeTerm !== null) {
+            $myLeadsQuery->where(function ($q) use ($likeTerm): void {
+                $q->where('name', 'like', $likeTerm)
+                    ->orWhere('mobile', 'like', $likeTerm)
+                    ->orWhere('city', 'like', $likeTerm)
+                    ->orWhere('status', 'like', $likeTerm);
+            });
+        }
+
+        $commissionEntriesQuery = CommissionLedger::query()
+            ->with(['booking.plot'])
+            ->where('associate_id', $associate->id);
+
+        if ($fromDate !== null && $fromDate !== '') {
+            $commissionEntriesQuery->whereDate('created_at', '>=', $fromDate);
+        }
+        if ($toDate !== null && $toDate !== '') {
+            $commissionEntriesQuery->whereDate('created_at', '<=', $toDate);
+        }
+        if ($likeTerm !== null) {
+            $commissionEntriesQuery->where(function ($q) use ($likeTerm): void {
+                $q->where('income_type', 'like', $likeTerm)
+                    ->orWhere('status', 'like', $likeTerm)
+                    ->orWhereHas('booking', fn ($bq) => $bq->where('booking_number', 'like', $likeTerm)
+                        ->orWhereHas('plot', fn ($pq) => $pq->where('plot_number', 'like', $likeTerm)));
+            });
+        }
+
+        $payoutLinesQuery = PayoutLine::query()
+            ->with('batch')
+            ->where('associate_id', $associate->id);
+
+        if ($fromDate !== null && $fromDate !== '') {
+            $payoutLinesQuery->whereHas('batch', fn ($bq) => $bq->whereDate('period_end', '>=', $fromDate));
+        }
+        if ($toDate !== null && $toDate !== '') {
+            $payoutLinesQuery->whereHas('batch', fn ($bq) => $bq->whereDate('period_end', '<=', $toDate));
+        }
+        if ($likeTerm !== null) {
+            $payoutLinesQuery->where(function ($q) use ($likeTerm): void {
+                $q->where('paid_status', 'like', $likeTerm)
+                    ->orWhere('bank_reference', 'like', $likeTerm)
+                    ->orWhere('remarks', 'like', $likeTerm)
+                    ->orWhereHas('batch', fn ($bq) => $bq->where('batch_code', 'like', $likeTerm));
+            });
+        }
+
         return [
             'associate' => $associate,
             'pan_masked' => $this->associateService->maskSensitive($associate->pan_encrypted, 4),
@@ -142,11 +307,19 @@ class AssociatePortalService extends BaseService
             'referralStats' => $referralStats,
             'referredCustomers' => $referredCustomers,
             'referredInquiries' => $referredInquiries,
-            'myLeads' => Lead::query()->with('interestedProject')->where('owner_associate_id', $associate->id)->latest()->limit(30)->get(),
+            'myLeads' => $myLeadsQuery->latest()->limit(50)->get(),
             'myVisits' => SiteVisit::query()->with(['lead', 'project'])->where('assigned_associate_id', $associate->id)->latest('scheduled_at')->limit(20)->get(),
             'myBookings' => Booking::query()->with(['lead', 'plot.project'])->where('seller_associate_id', $associate->id)->latest()->limit(30)->get(),
-            'commissionEntries' => CommissionLedger::query()->with(['booking.plot'])->where('associate_id', $associate->id)->latest()->limit(40)->get(),
-            'payoutLines' => PayoutLine::query()->with('batch')->where('associate_id', $associate->id)->latest()->limit(20)->get(),
+            'teamPlotBookings' => $teamPlotBookings,
+            'availablePlots' => $availablePlots,
+            'rankSlabs' => $rankSlabs,
+            'fromDate' => $fromDate,
+            'toDate' => $toDate,
+            'search' => $searchTerm,
+            'businessDateWise' => $businessDateWise,
+            'emiPayments' => $emiPayments,
+            'commissionEntries' => $commissionEntriesQuery->latest()->limit(60)->get(),
+            'payoutLines' => $payoutLinesQuery->latest()->limit(40)->get(),
             'rewardCatalog' => $this->rewardService->listCatalogForAssociate($associate, $settings),
             'announcements' => Announcement::query()->where('is_active', true)->orderByDesc('is_pinned')->latest('published_at')->limit(15)->get(),
             'tickets' => $associate->supportTickets()->latest()->limit(20)->get(),

@@ -21,7 +21,7 @@ class DashboardController extends Controller
     public function index(Request $request): View
     {
         $tab = $request->string('tab')->toString();
-        $activeTab = in_array($tab, ['bookings', 'plots', 'profile', 'support'], true) ? $tab : 'bookings';
+        $activeTab = in_array($tab, ['overview', 'bookings', 'plots', 'profile', 'support'], true) ? $tab : 'overview';
 
         $projectId = $request->filled('project_id') ? $request->integer('project_id') : null;
         $search = $request->string('search')->toString();

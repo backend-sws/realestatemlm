@@ -11,6 +11,7 @@ use App\Models\Plot;
 use App\Models\PlotHold;
 use App\Models\Project;
 use App\Models\ProjectBlock;
+use App\Services\IdFormatService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -107,12 +108,10 @@ class PlotManagementController extends Controller
             $coverPath = 'cms-asset/'.basename((string) $storedPath);
         }
 
-        $nextNumber = ((int) Project::query()->max('id')) + 101;
-        $projectCode = 'PRJ-'.$nextNumber;
-        while (Project::query()->where('project_code', $projectCode)->exists()) {
-            $nextNumber++;
-            $projectCode = 'PRJ-'.$nextNumber;
-        }
+        $projectCode = app(IdFormatService::class)->generate(
+            'project',
+            fn (string $code): bool => Project::query()->where('project_code', $code)->exists(),
+        );
 
         Project::query()->create([
             'project_code' => $projectCode,

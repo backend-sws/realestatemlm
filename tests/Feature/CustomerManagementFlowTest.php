@@ -83,5 +83,33 @@ class CustomerManagementFlowTest extends TestCase
             ->assertRedirect();
 
         $this->assertSame('INACTIVE', $customer->fresh()->status);
+
+        // 5. Profile Completion % & Admin Profile Lock blocks customer edits
+        $this->actingAs($superAdmin)->patch(route('admin.customers.toggle-status', $customer))
+            ->assertRedirect();
+        $this->assertSame('ACTIVE', $customer->fresh()->status);
+        $this->assertSame(100, $customer->fresh()->profileCompletionPercent());
+
+        $this->actingAs($superAdmin)->patch(route('admin.customers.toggle-profile-lock', $customer))
+            ->assertRedirect();
+        $this->assertTrue($customer->fresh()->is_profile_locked);
+
+        $this->actingAs($customer->fresh())->get(route('customer.dashboard', ['tab' => 'profile']))
+            ->assertOk()
+            ->assertSee('Profile 100% Complete')
+            ->assertSee('Profile Verified &amp; Locked by Admin', false);
+
+        $this->actingAs($customer->fresh())->put(route('customer.profile.update'), [
+            'name' => 'Tampered Name',
+            'mobile' => $customer->mobile,
+            'email' => $customer->email,
+        ])->assertRedirect();
+
+        $this->assertSame('Ramesh Singh', $customer->fresh()->name);
+
+        // Admin unlocks profile
+        $this->actingAs($superAdmin)->patch(route('admin.customers.toggle-profile-lock', $customer))
+            ->assertRedirect();
+        $this->assertFalse($customer->fresh()->is_profile_locked);
     }
 }

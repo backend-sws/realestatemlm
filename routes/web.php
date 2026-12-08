@@ -93,6 +93,8 @@ Route::prefix('admin')
 
             Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
             Route::put('/settings/policy', [SettingsController::class, 'updatePolicy'])->name('settings.policy.update');
+            Route::put('/settings/id-formats', [SettingsController::class, 'updateIdFormats'])->name('settings.id-formats.update');
+            Route::put('/settings/theme', [SettingsController::class, 'updateTheme'])->name('settings.theme.update');
             Route::put('/settings/slabs/{slab}', [SettingsController::class, 'updateRankSlab'])->name('settings.slabs.update');
             Route::post('/settings/publish-version', [SettingsController::class, 'publishVersion'])->name('settings.publish-version');
 
@@ -201,6 +203,7 @@ Route::prefix('admin')
             Route::get('/customers/create', [CustomerManagementController::class, 'create'])->name('customers.create');
             Route::post('/customers', [CustomerManagementController::class, 'store'])->name('customers.store');
             Route::patch('/customers/{customer}/toggle-status', [CustomerManagementController::class, 'toggleStatus'])->whereNumber('customer')->name('customers.toggle-status');
+            Route::patch('/customers/{customer}/toggle-profile-lock', [CustomerManagementController::class, 'toggleProfileLock'])->whereNumber('customer')->name('customers.toggle-profile-lock');
             Route::get('/bookings/new', [FlexiBookingController::class, 'create'])->name('bookings.new');
             Route::post('/bookings/new', [FlexiBookingController::class, 'store'])->name('bookings.new.store');
             Route::get('/bookings/reverse', [FlexiBookingController::class, 'reverseForm'])->name('bookings.reverse');
@@ -322,6 +325,7 @@ Route::prefix('associate')
         Route::post('/rewards/{slab}/claim', [AssociateDashboardController::class, 'claimReward'])->name('rewards.claim');
         Route::post('/tickets', [AssociateDashboardController::class, 'storeTicket'])->name('tickets.store');
         Route::post('/kyc', [AssociateDashboardController::class, 'submitKyc'])->name('kyc.submit');
+        Route::get('/payouts/{payoutLine}/statement', [AssociateDashboardController::class, 'payoutStatement'])->name('payouts.statement');
     });
 
 Route::middleware('auth')->group(function (): void {

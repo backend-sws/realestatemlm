@@ -4,193 +4,275 @@
 @section('page-title', 'Customer Buyer Portal')
 
 @section('content')
-    <div class="space-y-6 w-full">
-        {{-- Financial & Inventory KPI Strip --}}
-        <section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5" aria-label="Buyer Summary">
-            <div class="rounded-2xl border border-emerald-200 bg-white p-4 shadow-2xs border-t-4 border-t-[#034F2F]">
-                <div class="text-xs font-semibold text-slate-500">Purchased / Booked Plots</div>
-                <div class="mt-1 text-2xl font-bold text-[#001935]">{{ $summary['bookings_count'] }}</div>
-            </div>
-            <div class="rounded-2xl border border-sky-200 bg-white p-4 shadow-2xs border-t-4 border-t-sky-600">
-                <div class="text-xs font-semibold text-slate-500">Total Purchase Value</div>
-                <div class="mt-1 text-2xl font-bold text-sky-950">₹{{ number_format($summary['total_purchase_value'], 2) }}</div>
-            </div>
-            <div class="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4 shadow-2xs border-t-4 border-t-[#009966]">
-                <div class="text-xs font-semibold text-emerald-800">Total Amount Paid</div>
-                <div class="mt-1 text-2xl font-bold text-[#034F2F]">₹{{ number_format($summary['total_paid'], 2) }}</div>
-            </div>
-            <div class="rounded-2xl border border-amber-200 bg-amber-50/40 p-4 shadow-2xs border-t-4 border-t-[#EC7308]">
-                <div class="text-xs font-semibold text-amber-800">Balance Remaining</div>
-                <div class="mt-1 text-2xl font-bold text-[#c25500]">₹{{ number_format($summary['total_balance'], 2) }}</div>
-            </div>
-            <div class="rounded-2xl border border-violet-200 bg-white p-4 shadow-2xs border-t-4 border-t-violet-600">
-                <div class="text-xs font-semibold text-slate-500">My Sponsor / Advisor</div>
-                @if ($customer->referredByAssociate)
-                    <div class="mt-1 text-sm font-bold text-[#001935] truncate">{{ $customer->referredByAssociate->user?->name ?? 'Advisor' }}</div>
-                    <div class="text-[11px] font-mono font-semibold text-violet-700">{{ $customer->referredByAssociate->associate_code }} &middot; {{ $customer->referredByAssociate->user?->mobile }}</div>
-                @else
-                    <div class="mt-1 text-sm font-bold text-[#034F2F]">Direct Company</div>
-                    <div class="text-[11px] text-slate-500">Official Advisory Desk</div>
-                @endif
-            </div>
-        </section>
+    <div class="space-y-5 w-full">
+        @php $custCompletion = $customer->profileCompletionPercent(); @endphp
 
-        {{-- Sub-Page Section Bar --}}
-        <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-2xs">
-            <div class="flex items-center gap-3 text-xs text-slate-600 min-w-0">
-                @if (! empty($customer->profile_photo_path))
-                    <img src="{{ route('profile.photo', $customer) }}" alt="{{ $customer->name }} Photo" class="h-9 w-9 rounded-full object-cover border border-emerald-200 shrink-0">
-                @endif
-                <div class="min-w-0">
-                    Account: <strong class="text-slate-900">{{ $customer->name }}</strong>
-                    <span class="mx-2 text-slate-300">|</span>
-                    <span class="font-mono">{{ $customer->mobile }}</span>
+        {{-- TAB 0: CUSTOMER DASHBOARD OVERVIEW --}}
+        @if ($activeTab === 'overview')
+            <section class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-label="Buyer Summary">
+                <div style="background: linear-gradient(135deg, #2b6cb0 0%, #1a365d 100%);" class="rounded-2xl p-6 min-h-[128px] text-white shadow-md flex items-center justify-between gap-4 relative overflow-hidden">
+                    <span class="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-2xl font-bold">#</span>
+                    <div class="text-right">
+                        <div class="text-xs font-bold uppercase tracking-wider text-white/85">Purchased / Booked Plots</div>
+                        <div class="mt-1.5 font-display text-3xl font-extrabold">{{ $summary['bookings_count'] }}</div>
+                    </div>
                 </div>
-            </div>
-            <div class="flex flex-wrap items-center gap-2">
-                <a href="{{ route('customer.dashboard', ['tab' => 'bookings']) }}" class="rounded-xl px-3.5 py-2 text-xs font-semibold transition {{ $activeTab === 'bookings' ? 'bg-emerald-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100' }}">
-                    My Bookings &amp; Invoices ({{ $bookings->count() }})
-                </a>
-                <a href="{{ route('customer.dashboard', ['tab' => 'plots']) }}" class="rounded-xl px-3.5 py-2 text-xs font-semibold transition {{ $activeTab === 'plots' ? 'bg-emerald-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100' }}">
-                    Plots for Sale ({{ $availablePlots->count() }})
-                </a>
-                <a href="{{ route('customer.dashboard', ['tab' => 'profile']) }}" class="rounded-xl px-3.5 py-2 text-xs font-semibold transition {{ $activeTab === 'profile' ? 'bg-emerald-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100' }}">
-                    My Profile &amp; Photo
-                </a>
-                <a href="{{ route('customer.dashboard', ['tab' => 'support']) }}" class="rounded-xl px-3.5 py-2 text-xs font-semibold transition {{ $activeTab === 'support' ? 'bg-emerald-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100' }}">
-                    Helpdesk ({{ $tickets->count() }})
-                </a>
-            </div>
-        </div>
 
-        {{-- TAB 1: MY BOOKINGS & INVOICES --}}
-        @if ($activeTab === 'bookings')
-            <section class="space-y-4">
-                @forelse ($bookings as $booking)
-                    @php
-                        $netPrice = $booking->netPayablePrice();
-                        $paidTotal = (float) $booking->payments->sum('paid_amount');
-                        $balance = max(0.0, $netPrice - $paidTotal);
-                        $plot = $booking->plot;
-                        $project = $plot?->project;
-                    @endphp
-                    <article class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm space-y-5">
-                        <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
+                <div style="background: linear-gradient(135deg, #4f46e5 0%, #312e81 100%);" class="rounded-2xl p-6 min-h-[128px] text-white shadow-md flex items-center justify-between gap-4 relative overflow-hidden">
+                    <span class="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-3xl font-bold">₹</span>
+                    <div class="text-right">
+                        <div class="text-xs font-bold uppercase tracking-wider text-white/85">Total Purchase Value</div>
+                        <div class="mt-1.5 font-display text-3xl font-extrabold">₹ {{ number_format($summary['total_purchase_value'], 2) }}</div>
+                    </div>
+                </div>
+
+                <div style="background: linear-gradient(135deg, #10b981 0%, #047857 100%);" class="rounded-2xl p-6 min-h-[128px] text-white shadow-md flex items-center justify-between gap-4 relative overflow-hidden">
+                    <span class="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-3xl font-bold">₹</span>
+                    <div class="text-right">
+                        <div class="text-xs font-bold uppercase tracking-wider text-white/85">Total Amount Paid</div>
+                        <div class="mt-1.5 font-display text-3xl font-extrabold">₹ {{ number_format($summary['total_paid'], 2) }}</div>
+                    </div>
+                </div>
+
+                <div style="background: linear-gradient(135deg, #ef4444 0%, #991b1b 100%);" class="rounded-2xl p-6 min-h-[128px] text-white shadow-md flex items-center justify-between gap-4 relative overflow-hidden">
+                    <span class="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-3xl font-bold">₹</span>
+                    <div class="text-right">
+                        <div class="text-xs font-bold uppercase tracking-wider text-white/85">Balance Remaining</div>
+                        <div class="mt-1.5 font-display text-3xl font-extrabold">₹ {{ number_format($summary['total_balance'], 2) }}</div>
+                    </div>
+                </div>
+
+                <div style="background: linear-gradient(135deg, #0ea5e9 0%, #0369a1 100%);" class="rounded-2xl p-6 min-h-[128px] text-white shadow-md flex items-center justify-between gap-4 relative overflow-hidden">
+                    <span class="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-2xl font-bold">%</span>
+                    <div class="text-right">
+                        <div class="text-xs font-bold uppercase tracking-wider text-white/85">Profile Completion</div>
+                        <div class="mt-1.5 font-display text-3xl font-extrabold">{{ $custCompletion }}%</div>
+                    </div>
+                </div>
+            </section>
+
+            {{-- Personal Information & My Sponsor Summary Panels --}}
+            <section class="grid gap-5 lg:grid-cols-2">
+                <div class="rounded-2xl border border-orange-200 bg-white shadow-xs overflow-hidden">
+                    <div style="background-color: #EC7308;" class="px-5 py-3 text-white font-display text-sm font-bold">
+                        Personal Information
+                    </div>
+                    <div class="p-5 space-y-3 text-xs">
+                        <div class="flex items-center gap-3 pb-3 border-b border-slate-100">
+                            @if (! empty($customer->profile_photo_path))
+                                <img src="{{ route('profile.photo', $customer) }}" alt="{{ $customer->name }} Photo" style="width: 44px; height: 44px;" class="rounded-full object-cover border border-emerald-200 shrink-0">
+                            @else
+                                <span style="width: 44px; height: 44px;" class="inline-flex items-center justify-center rounded-full bg-[#eaf7f0] text-[#034F2F] font-display font-bold text-base shrink-0">
+                                    {{ strtoupper(substr((string) $customer->name, 0, 2)) }}
+                                </span>
+                            @endif
                             <div>
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <span class="font-mono text-xs font-bold text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-md px-2.5 py-0.5">
-                                        {{ $booking->booking_number }}
-                                    </span>
-                                    <span class="rounded-full px-2.5 py-0.5 text-[11px] font-bold {{ $booking->cancelled_at ? 'bg-rose-100 text-rose-900' : ($balance <= 0.01 ? 'bg-emerald-100 text-emerald-900' : 'bg-sky-100 text-sky-900') }}">
-                                        {{ $booking->status?->label() ?? 'Booked' }}
-                                    </span>
-                                    <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
-                                        Registry: {{ $booking->registry_status }}
-                                    </span>
-                                </div>
-                                <h2 class="mt-2 text-lg font-bold text-slate-900">
-                                    {{ $project?->name ?? 'Project' }} — Plot {{ $plot?->plot_number ?? '-' }}
-                                </h2>
-                                <p class="text-xs text-slate-600 mt-0.5">
-                                    {{ $project?->location ?? '' }}
-                                    @if ($plot)
-                                        &middot; {{ number_format((float) $plot->area, 2) }} {{ $plot->unit }}
-                                        @if ($plot->facing) &middot; {{ $plot->facing }} Facing @endif
-                                        @if ($plot->width_ft && $plot->length_ft) &middot; {{ $plot->width_ft }}×{{ $plot->length_ft }} ft @endif
-                                    @endif
-                                </p>
+                                <div class="text-base font-bold text-[#001935]">{{ $customer->name }}</div>
+                                <div class="text-[11px] text-slate-500">{{ $customer->email }}</div>
                             </div>
+                        </div>
+                        <dl class="space-y-2">
+                            <div class="flex justify-between gap-2"><dt class="text-slate-500">Phone</dt><dd class="font-mono font-semibold">{{ $customer->mobile }}</dd></div>
+                            <div class="flex justify-between gap-2"><dt class="text-slate-500">City / State</dt><dd class="font-medium">{{ collect([$customer->city, $customer->state])->filter()->implode(', ') ?: '—' }}</dd></div>
+                            <div class="flex justify-between gap-2"><dt class="text-slate-500">Profile Status</dt><dd class="font-semibold text-[#034F2F]">{{ $custCompletion }}% Complete {{ $customer->is_profile_locked ? '(Locked)' : '' }}</dd></div>
+                        </dl>
+                    </div>
+                </div>
 
-                            <div class="flex flex-wrap items-center gap-2">
-                                @if ($booking->registry_document_path)
-                                    <a href="{{ route('documents.registry', $booking) }}" class="btn-secondary btn-sm">
-                                        Registry Paper ↓
-                                    </a>
-                                @endif
-                                <a href="{{ route('customer.bookings.invoice', $booking) }}" class="btn-primary btn-sm">
-                                    View / Print Invoice
+                <div class="rounded-2xl border border-indigo-200 bg-white shadow-xs overflow-hidden">
+                    <div style="background-color: #4f46e5;" class="px-5 py-3 text-white font-display text-sm font-bold">
+                        My Sponsor / Advisor &amp; Account Summary
+                    </div>
+                    <div class="p-5 text-xs">
+                        <dl class="space-y-2.5">
+                            @if ($customer->referredByAssociate)
+                                <div class="flex justify-between gap-2"><dt class="text-slate-500">Advisor Name</dt><dd class="font-bold text-[#001935]">{{ $customer->referredByAssociate->user?->name ?? 'Advisor' }}</dd></div>
+                                <div class="flex justify-between gap-2"><dt class="text-slate-500">Advisor ID</dt><dd class="font-mono font-bold text-[#034F2F]">{{ $customer->referredByAssociate->associate_code }}</dd></div>
+                                <div class="flex justify-between gap-2"><dt class="text-slate-500">Advisor Mobile</dt><dd class="font-mono">{{ $customer->referredByAssociate->user?->mobile ?? '—' }}</dd></div>
+                            @else
+                                <div class="flex justify-between gap-2"><dt class="text-slate-500">Advisor</dt><dd class="font-bold text-[#034F2F]">Direct Company (Official Desk)</dd></div>
+                            @endif
+                            <div class="flex justify-between gap-2"><dt class="text-slate-500">Total Booked Plots</dt><dd class="font-bold">{{ $summary['bookings_count'] }}</dd></div>
+                            <div class="flex justify-between gap-2"><dt class="text-slate-500">Total Paid / Balance</dt><dd class="font-semibold text-[#034F2F]">₹{{ number_format($summary['total_paid'], 2) }} Paid &middot; ₹{{ number_format($summary['total_balance'], 2) }} Due</dd></div>
+                        </dl>
+                    </div>
+                </div>
+            </section>
+        @endif
+
+        {{-- TAB 1: MY BOOKINGS & INVOICES (Simple List + View Details Modal) --}}
+        @if ($activeTab === 'bookings')
+            <section class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+                <div style="background-color: #0b1c5d;" class="px-5 py-3 text-white font-display text-sm font-bold flex items-center justify-between gap-3">
+                    <span>My Plot Bookings ({{ $bookings->count() }})</span>
+                    <a href="{{ route('customer.dashboard', ['tab' => 'plots']) }}" class="rounded-md bg-white/15 px-3 py-1 text-xs font-semibold text-white hover:bg-white/25">+ Browse Plots</a>
+                </div>
+                <div class="p-5">
+                    @if ($bookings->isEmpty())
+                        <div class="rounded-2xl border border-dashed border-slate-300 bg-slate-50/50 p-10 text-center space-y-3">
+                            <h2 class="text-base font-bold text-slate-900">No Plot Bookings Linked Yet</h2>
+                            <p class="text-xs text-slate-600 max-w-lg mx-auto">
+                                Bookings created with your registered mobile (<strong class="font-mono">{{ $customer->mobile }}</strong>) or email (<strong class="font-mono">{{ $customer->email }}</strong>) appear here automatically with full invoices and receipts.
+                            </p>
+                            <div class="pt-1">
+                                <a href="{{ route('customer.dashboard', ['tab' => 'plots']) }}" class="btn-primary btn-sm">
+                                    Browse Available Plots for Sale
                                 </a>
                             </div>
                         </div>
-
-                        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5 text-xs">
-                            <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-3">
-                                <div class="text-slate-500">Agreed Plot Price</div>
-                                <div class="mt-1 text-sm font-bold text-slate-900">₹{{ number_format((float) $booking->agreed_price, 2) }}</div>
-                            </div>
-                            <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-3">
-                                <div class="text-slate-500">Discount Applied</div>
-                                <div class="mt-1 text-sm font-bold text-slate-900">₹{{ number_format((float) $booking->discount_amount, 2) }}</div>
-                            </div>
-                            <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-3">
-                                <div class="text-slate-500">Net Payable Price</div>
-                                <div class="mt-1 text-sm font-bold text-slate-900">₹{{ number_format($netPrice, 2) }}</div>
-                            </div>
-                            <div class="rounded-xl bg-emerald-50/70 border border-emerald-200 p-3">
-                                <div class="text-emerald-800">Amount Paid</div>
-                                <div class="mt-1 text-sm font-bold text-emerald-900">₹{{ number_format($paidTotal, 2) }}</div>
-                            </div>
-                            <div class="rounded-xl bg-amber-50/70 border border-amber-200 p-3">
-                                <div class="text-amber-800">Balance Due</div>
-                                <div class="mt-1 text-sm font-bold text-amber-900">₹{{ number_format($balance, 2) }}</div>
-                            </div>
-                        </div>
-
-                        <div>
-                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Payment Receipts &amp; Installment History</h3>
-                            <div class="overflow-x-auto">
-                                <table class="min-w-full divide-y divide-slate-200 text-xs">
-                                    <thead class="bg-slate-50 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                                        <tr>
-                                            <th class="px-3 py-2">#</th>
-                                            <th class="px-3 py-2">Receipt No.</th>
-                                            <th class="px-3 py-2">Payment Date</th>
-                                            <th class="px-3 py-2">Mode</th>
-                                            <th class="px-3 py-2">Reference / UTR</th>
-                                            <th class="px-3 py-2">Slip</th>
-                                            <th class="px-3 py-2 text-right">Amount Paid</th>
+                    @else
+                        <div class="overflow-x-auto border border-slate-200 rounded-lg">
+                            <table class="min-w-full divide-y divide-slate-200 text-xs">
+                                <thead class="bg-slate-50 text-slate-700 font-semibold">
+                                    <tr>
+                                        <th class="px-3 py-2.5 text-left">S.N.</th>
+                                        <th class="px-3 py-2.5 text-left">Booking No.</th>
+                                        <th class="px-3 py-2.5 text-left">Project / Plot</th>
+                                        <th class="px-3 py-2.5 text-right">Net Payable</th>
+                                        <th class="px-3 py-2.5 text-right">Amount Paid</th>
+                                        <th class="px-3 py-2.5 text-right">Balance Due</th>
+                                        <th class="px-3 py-2.5 text-left">Status</th>
+                                        <th class="px-3 py-2.5 text-center">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-200 bg-white">
+                                    @foreach ($bookings as $booking)
+                                        @php
+                                            $netPrice = $booking->netPayablePrice();
+                                            $paidTotal = (float) $booking->payments->sum('paid_amount');
+                                            $balance = max(0.0, $netPrice - $paidTotal);
+                                            $plot = $booking->plot;
+                                            $project = $plot?->project;
+                                        @endphp
+                                        <tr class="hover:bg-slate-50">
+                                            <td class="px-3 py-3 font-medium text-slate-700">{{ $loop->iteration }}</td>
+                                            <td class="px-3 py-3 font-mono font-bold text-[#034F2F]">{{ $booking->booking_number }}</td>
+                                            <td class="px-3 py-3">
+                                                <div class="font-semibold text-slate-900">{{ $project?->name ?? 'Project' }} — Plot {{ $plot?->plot_number ?? '-' }}</div>
+                                                <div class="text-[11px] text-slate-500">
+                                                    {{ $project?->location ?? '' }}
+                                                    @if ($plot) &middot; {{ number_format((float) $plot->area, 2) }} {{ $plot->unit }} @endif
+                                                </div>
+                                            </td>
+                                            <td class="px-3 py-3 text-right font-semibold text-slate-900">₹{{ number_format($netPrice, 2) }}</td>
+                                            <td class="px-3 py-3 text-right font-bold text-emerald-700">₹{{ number_format($paidTotal, 2) }}</td>
+                                            <td class="px-3 py-3 text-right font-bold text-amber-700">₹{{ number_format($balance, 2) }}</td>
+                                            <td class="px-3 py-3">
+                                                <span class="rounded-full px-2.5 py-0.5 text-[11px] font-bold {{ $booking->cancelled_at ? 'bg-rose-100 text-rose-900' : ($balance <= 0.01 ? 'bg-emerald-100 text-emerald-900' : 'bg-sky-100 text-sky-900') }}">
+                                                    {{ $booking->status?->label() ?? 'Booked' }}
+                                                </span>
+                                            </td>
+                                            <td class="px-3 py-3 text-center whitespace-nowrap space-x-1.5">
+                                                <button type="button" command="show-modal" commandfor="cust-booking-modal-{{ $booking->id }}" style="background-color: #2563eb;" class="inline-block rounded px-2.5 py-1 text-[11px] font-semibold text-white hover:opacity-90 cursor-pointer">
+                                                    View Details
+                                                </button>
+                                                <a href="{{ route('customer.bookings.invoice', $booking) }}" class="btn-primary btn-sm">
+                                                    Invoice
+                                                </a>
+                                            </td>
                                         </tr>
-                                    </thead>
-                                    <tbody class="divide-y divide-slate-100">
-                                        @forelse ($booking->payments as $payment)
-                                            <tr>
-                                                <td class="px-3 py-2 font-semibold text-slate-700">{{ $payment->installment_no }}</td>
-                                                <td class="px-3 py-2 font-mono text-emerald-900">{{ $payment->receipt_number ?: 'RCPT-' . $payment->id }}</td>
-                                                <td class="px-3 py-2 text-slate-600">{{ $payment->paid_at?->format('d M Y') ?? '-' }}</td>
-                                                <td class="px-3 py-2">{{ $payment->payment_mode }}</td>
-                                                <td class="px-3 py-2 font-mono text-slate-600">{{ $payment->bank_reference ?: '-' }}</td>
-                                                <td class="px-3 py-2">
-                                                    @if ($payment->payment_slip_path)
-                                                        <a href="{{ route('documents.payment-slip', $payment) }}" class="font-semibold text-emerald-800 hover:underline">Download ↓</a>
-                                                    @else
-                                                        <span class="text-slate-400">—</span>
-                                                    @endif
-                                                </td>
-                                                <td class="px-3 py-2 text-right font-bold text-slate-900">₹{{ number_format((float) $payment->paid_amount, 2) }}</td>
-                                            </tr>
-                                        @empty
-                                            <tr>
-                                                <td colspan="7" class="px-3 py-3 text-center text-slate-500">No payments recorded yet.</td>
-                                            </tr>
-                                        @endforelse
-                                    </tbody>
-                                </table>
-                            </div>
+                                    @endforeach
+                                </tbody>
+                            </table>
                         </div>
-                    </article>
-                @empty
-                    <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center space-y-3">
-                        <h2 class="text-base font-bold text-slate-900">No Plot Bookings Linked Yet</h2>
-                        <p class="text-xs text-slate-600 max-w-lg mx-auto">
-                            Bookings created with your registered mobile (<strong class="font-mono">{{ $customer->mobile }}</strong>) or email (<strong class="font-mono">{{ $customer->email }}</strong>) appear here automatically with full invoices and receipts.
-                        </p>
-                        <div class="pt-1">
-                            <a href="{{ route('customer.dashboard', ['tab' => 'plots']) }}" class="btn-primary btn-sm">
-                                Browse Available Plots for Sale
-                            </a>
-                        </div>
-                    </div>
-                @endforelse
+
+                        {{-- Booking Detail Modals --}}
+                        @foreach ($bookings as $booking)
+                            @php
+                                $netPrice = $booking->netPayablePrice();
+                                $paidTotal = (float) $booking->payments->sum('paid_amount');
+                                $balance = max(0.0, $netPrice - $paidTotal);
+                                $plot = $booking->plot;
+                                $project = $plot?->project;
+                            @endphp
+                            <x-ui.modal id="cust-booking-modal-{{ $booking->id }}" :title="$booking->booking_number . ' — ' . ($project?->name ?? 'Project') . ' (Plot ' . ($plot?->plot_number ?? '-') . ')'">
+                                <div class="space-y-4">
+                                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <span class="rounded-full px-2.5 py-0.5 text-[11px] font-bold {{ $booking->cancelled_at ? 'bg-rose-100 text-rose-900' : ($balance <= 0.01 ? 'bg-emerald-100 text-emerald-900' : 'bg-sky-100 text-sky-900') }}">
+                                                {{ $booking->status?->label() ?? 'Booked' }}
+                                            </span>
+                                            <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
+                                                Registry: {{ $booking->registry_status }}
+                                            </span>
+                                        </div>
+                                        <div class="flex items-center gap-2">
+                                            @if ($booking->registry_document_path)
+                                                <a href="{{ route('documents.registry', $booking) }}" class="btn-secondary btn-sm">Registry Paper ↓</a>
+                                            @endif
+                                            <a href="{{ route('customer.bookings.invoice', $booking) }}" class="btn-primary btn-sm">View / Print Invoice</a>
+                                        </div>
+                                    </div>
+
+                                    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5 text-xs">
+                                        <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-3">
+                                            <div class="text-slate-500">Agreed Plot Price</div>
+                                            <div class="mt-1 text-sm font-bold text-slate-900">₹{{ number_format((float) $booking->agreed_price, 2) }}</div>
+                                        </div>
+                                        <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-3">
+                                            <div class="text-slate-500">Discount Applied</div>
+                                            <div class="mt-1 text-sm font-bold text-slate-900">₹{{ number_format((float) $booking->discount_amount, 2) }}</div>
+                                        </div>
+                                        <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-3">
+                                            <div class="text-slate-500">Net Payable Price</div>
+                                            <div class="mt-1 text-sm font-bold text-slate-900">₹{{ number_format($netPrice, 2) }}</div>
+                                        </div>
+                                        <div class="rounded-xl bg-emerald-50/70 border border-emerald-200 p-3">
+                                            <div class="text-emerald-800">Amount Paid</div>
+                                            <div class="mt-1 text-sm font-bold text-emerald-900">₹{{ number_format($paidTotal, 2) }}</div>
+                                        </div>
+                                        <div class="rounded-xl bg-amber-50/70 border border-amber-200 p-3">
+                                            <div class="text-amber-800">Balance Due</div>
+                                            <div class="mt-1 text-sm font-bold text-amber-900">₹{{ number_format($balance, 2) }}</div>
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Payment Receipts &amp; Installment History</h3>
+                                        <div class="overflow-x-auto border border-slate-200 rounded-lg">
+                                            <table class="min-w-full divide-y divide-slate-200 text-xs">
+                                                <thead class="bg-slate-50 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                                    <tr>
+                                                        <th class="px-3 py-2">#</th>
+                                                        <th class="px-3 py-2">Receipt No.</th>
+                                                        <th class="px-3 py-2">Payment Date</th>
+                                                        <th class="px-3 py-2">Mode</th>
+                                                        <th class="px-3 py-2">Reference / UTR</th>
+                                                        <th class="px-3 py-2">Slip</th>
+                                                        <th class="px-3 py-2 text-right">Amount Paid</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody class="divide-y divide-slate-100">
+                                                    @forelse ($booking->payments as $payment)
+                                                        <tr>
+                                                            <td class="px-3 py-2 font-semibold text-slate-700">{{ $payment->installment_no }}</td>
+                                                            <td class="px-3 py-2 font-mono text-emerald-900">{{ $payment->receipt_number ?: 'RCPT-' . $payment->id }}</td>
+                                                            <td class="px-3 py-2 text-slate-600">{{ $payment->paid_at?->format('d M Y') ?? '-' }}</td>
+                                                            <td class="px-3 py-2">{{ $payment->payment_mode }}</td>
+                                                            <td class="px-3 py-2 font-mono text-slate-600">{{ $payment->bank_reference ?: '-' }}</td>
+                                                            <td class="px-3 py-2">
+                                                                @if ($payment->payment_slip_path)
+                                                                    <a href="{{ route('documents.payment-slip', $payment) }}" class="font-semibold text-emerald-800 hover:underline">Download ↓</a>
+                                                                @else
+                                                                    <span class="text-slate-400">—</span>
+                                                                @endif
+                                                            </td>
+                                                            <td class="px-3 py-2 text-right font-bold text-slate-900">₹{{ number_format((float) $payment->paid_amount, 2) }}</td>
+                                                        </tr>
+                                                    @empty
+                                                        <tr>
+                                                            <td colspan="7" class="px-3 py-3 text-center text-slate-500">No payments recorded yet.</td>
+                                                        </tr>
+                                                    @endforelse
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </x-ui.modal>
+                        @endforeach
+                    @endif
+                </div>
             </section>
         @endif
 
@@ -318,9 +400,23 @@
                     </div>
                 @endif
 
+                <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs">
+                    <span class="font-bold text-[#034F2F]">Profile {{ $custCompletion }}% Complete</span>
+                    <div class="h-2 w-32 rounded-full bg-slate-200 overflow-hidden">
+                        <div class="h-full rounded-full {{ $custCompletion >= 80 ? 'bg-[#009966]' : 'bg-[#EC7308]' }}" style="width: {{ $custCompletion }}%"></div>
+                    </div>
+                </div>
+
+                @if ($customer->is_profile_locked)
+                    <div class="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950">
+                        <strong>Profile Verified &amp; Locked by Admin:</strong> Your profile details are locked and cannot be edited directly. If you need any correction, please raise a <a href="{{ route('customer.dashboard', ['tab' => 'support']) }}" class="font-bold underline">Helpdesk Ticket</a>.
+                    </div>
+                @endif
+
                 <form method="POST" action="{{ route('customer.profile.update') }}" enctype="multipart/form-data" class="space-y-6">
                     @csrf
                     @method('PUT')
+                    <fieldset @disabled($customer->is_profile_locked) class="space-y-6 disabled:opacity-75">
 
                     <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 flex flex-wrap items-center gap-5">
                         @if (! empty($customer->profile_photo_path))
@@ -434,8 +530,11 @@
                     </div>
 
                     <div>
-                        <button type="submit" class="btn-primary">Save Profile Changes</button>
+                        @if (! $customer->is_profile_locked)
+                            <button type="submit" class="btn-primary">Save Profile Changes</button>
+                        @endif
                     </div>
+                    </fieldset>
                 </form>
             </section>
         @endif
