@@ -167,7 +167,7 @@
                     </div>
                 </div>
                 <p class="text-xs leading-relaxed text-emerald-100/90 max-w-sm">
-                    Trusted residential, villa, and farmhouse plot developments featuring clear legal titles, wide paved boulevards, green parks, and transparent buyer documentation.
+                    {{ (isset($contents) ? $contents->get('footer')?->body : null) ?? 'Trusted residential, villa, and farmhouse plot developments featuring clear legal titles, wide paved boulevards, green parks, and transparent buyer documentation.' }}
                 </p>
             </div>
 

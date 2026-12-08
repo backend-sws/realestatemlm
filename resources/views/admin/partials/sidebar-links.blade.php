@@ -267,7 +267,7 @@
                     </a>
                     <a href="{{ route('admin.landing-cms.index', ['tab' => 'content']) }}" class="{{ $subLinkClass(request()->routeIs('admin.landing-cms.*') && $cmsTab === 'content', 'text-rose-900 bg-rose-50 font-semibold') }}">
                         <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.landing-cms.*') && $cmsTab === 'content' ? 'bg-rose-600' : 'bg-slate-300' }}"></span>
-                        <span>Hero &amp; Section Copy</span>
+                        <span>Pages, Copy &amp; Photos</span>
                     </a>
                     <a href="{{ route('admin.landing-cms.index', ['tab' => 'media']) }}" class="{{ $subLinkClass(request()->routeIs('admin.landing-cms.*') && $cmsTab === 'media', 'text-rose-900 bg-rose-50 font-semibold') }}">
                         <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.landing-cms.*') && $cmsTab === 'media' ? 'bg-rose-600' : 'bg-slate-300' }}"></span>

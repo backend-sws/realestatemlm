@@ -121,7 +121,7 @@
 
         @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::ProjectManager))
             <x-ui.modal id="create-project-modal" title="Create New Project">
-                <form method="POST" action="{{ route('admin.projects.store') }}" class="space-y-4" data-validate>
+                <form method="POST" action="{{ route('admin.projects.store') }}" enctype="multipart/form-data" class="space-y-4" data-validate>
                     @csrf
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div>
@@ -161,6 +161,14 @@
                                 <option value="INACTIVE">INACTIVE</option>
                             </select>
                         </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Short Description (Shown on Website)</label>
+                            <textarea name="description" rows="2" placeholder="Wide paved roads, green park & clear title plots..." class="form-control"></textarea>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Project Cover Photo (Optional)</label>
+                            <input name="cover_image_file" type="file" accept="image/*" class="form-control text-xs">
+                        </div>
                     </div>
                     <label class="flex items-center gap-2 text-xs font-semibold text-slate-700">
                         <input type="checkbox" name="is_featured_on_landing" value="1" class="h-4 w-4 accent-emerald-800">
@@ -174,7 +182,7 @@
 
             @foreach ($projects as $project)
                 <x-ui.modal id="edit-project-{{ $project->id }}" :title="'Edit Project — ' . $project->project_code">
-                    <form method="POST" action="{{ route('admin.projects.update', $project) }}" class="space-y-4">
+                    <form method="POST" action="{{ route('admin.projects.update', $project) }}" enctype="multipart/form-data" class="space-y-4">
                         @csrf
                         @method('PUT')
                         <div class="grid gap-4 sm:grid-cols-2">
@@ -209,6 +217,19 @@
                                         <option value="{{ $st }}" @selected($project->status === $st)>{{ $st }}</option>
                                     @endforeach
                                 </select>
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Short Description (Shown on Website)</label>
+                                <textarea name="description" rows="2" class="form-control">{{ $project->description }}</textarea>
+                            </div>
+                            <div class="sm:col-span-2 rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-2">
+                                <div class="flex items-center justify-between gap-3">
+                                    <span class="text-xs font-semibold text-slate-700">Project Cover Photo</span>
+                                    @if ($project->cover_image_path)
+                                        <img src="{{ asset($project->cover_image_path) }}" alt="{{ $project->name }}" class="h-12 w-20 rounded object-cover border border-slate-200">
+                                    @endif
+                                </div>
+                                <input name="cover_image_file" type="file" accept="image/*" class="form-control bg-white text-xs">
                             </div>
                         </div>
                         <label class="flex items-center gap-2 text-xs font-semibold text-slate-700">

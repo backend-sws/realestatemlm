@@ -42,6 +42,7 @@ class ProjectService extends BaseService
                 'rera_number' => $data['rera_number'] ?? null,
                 'rera_status' => $data['rera_status'] ?? 'PENDING_REVIEW',
                 'status' => $data['status'] ?? 'ACTIVE',
+                'description' => $data['description'] ?? null,
                 'is_featured_on_landing' => (bool) ($data['is_featured_on_landing'] ?? false),
                 'cover_image_path' => $data['cover_image_path'] ?? 'images/plot-green-valley.jpg',
             ]);
@@ -106,7 +107,9 @@ class ProjectService extends BaseService
                 'rera_number' => $data['rera_number'] ?? null,
                 'rera_status' => $data['rera_status'],
                 'status' => $data['status'],
+                'description' => $data['description'] ?? $locked->description,
                 'is_featured_on_landing' => (bool) ($data['is_featured_on_landing'] ?? false),
+                'cover_image_path' => $data['cover_image_path'] ?? $locked->cover_image_path,
             ]);
 
             $this->recordAudit(

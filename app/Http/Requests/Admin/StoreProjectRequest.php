@@ -27,7 +27,9 @@ class StoreProjectRequest extends BaseFormRequest
             'rera_number' => ['nullable', 'string', 'max:100'],
             'rera_status' => ['required', 'string', 'in:PENDING_REVIEW,REGISTERED,EXEMPT_VERIFIED'],
             'status' => ['required', 'string', 'in:ACTIVE,UPCOMING,COMPLETED,INACTIVE'],
+            'description' => ['nullable', 'string', 'max:1000'],
             'is_featured_on_landing' => ['nullable', 'boolean'],
+            'cover_image_file' => ['nullable', 'image', 'max:4096'],
         ];
     }
 }

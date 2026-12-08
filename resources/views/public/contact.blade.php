@@ -3,14 +3,17 @@
 @section('title', 'Contact & Site Visit — ' . ($siteBrand['name'] ?? config('app.name')))
 
 @section('content')
+    @php
+        $contactSection = $contents->get('contact_page');
+    @endphp
     <section class="page-breadcrumb-banner text-white py-12 sm:py-16">
         <div class="max-w-[84rem] mx-auto px-4 sm:px-8 space-y-2">
             <div class="text-xs font-semibold uppercase tracking-widest text-[#FDE68A]">
-                <a href="{{ route('landing') }}" class="hover:underline">Home</a> <span class="mx-2">/</span> Contact Us
+                <a href="{{ route('landing') }}" class="hover:underline">Home</a> <span class="mx-2">/</span> {{ $contactSection?->eyebrow ?? 'Contact Us' }}
             </div>
-            <h1 class="font-display font-bold text-3xl sm:text-4xl">Contact Us &amp; Book a Site Visit</h1>
+            <h1 class="font-display font-bold text-3xl sm:text-4xl">{{ $contactSection?->title ?? 'Contact Us & Book a Site Visit' }}</h1>
             <p class="text-sm text-emerald-50/90 max-w-2xl">
-                Speak directly with our advisory desk for plot availability, site tours, payment schedules, or legal paperwork review.
+                {{ $contactSection?->subtitle ?? 'Speak directly with our advisory desk for plot availability, site tours, payment schedules, or legal paperwork review.' }}
             </p>
         </div>
     </section>

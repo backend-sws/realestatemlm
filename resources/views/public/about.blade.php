@@ -3,6 +3,10 @@
 @section('title', 'About Us — ' . ($siteBrand['name'] ?? config('app.name')))
 
 @section('content')
+    @php
+        $aboutSection = $contents->get('about_page');
+        $aboutImage = $aboutSection?->meta['image'] ?? 'images/hero-township.jpg';
+    @endphp
     <section class="page-breadcrumb-banner text-white py-12 sm:py-16">
         <div class="max-w-[84rem] mx-auto px-4 sm:px-8 space-y-2">
             <div class="text-xs font-semibold uppercase tracking-widest text-[#FDE68A]">
@@ -10,7 +14,7 @@
             </div>
             <h1 class="font-display font-bold text-3xl sm:text-4xl">About {{ $siteBrand['name'] ?? config('app.name') }}</h1>
             <p class="text-sm text-emerald-50/90 max-w-2xl">
-                Building trusted plotted communities across growing Indian corridors with clear titles, wide roads, and family-first amenities.
+                {{ $aboutSection?->subtitle ?? 'Building trusted plotted communities across growing Indian corridors with clear titles, wide roads, and family-first amenities.' }}
             </p>
         </div>
     </section>
@@ -19,16 +23,16 @@
         <div class="max-w-[84rem] mx-auto px-4 sm:px-8 grid gap-10 lg:grid-cols-12 items-center">
             <div class="lg:col-span-6">
                 <div class="rounded-2xl overflow-hidden border-4 border-white shadow-lg">
-                    <img src="{{ asset('images/hero-township.jpg') }}" alt="Plotted township entrance gateway" class="w-full aspect-[16/10] object-cover">
+                    <img src="{{ asset($aboutImage) }}" alt="{{ $aboutSection?->title ?? 'Plotted township entrance gateway' }}" class="w-full aspect-[16/10] object-cover">
                 </div>
             </div>
             <div class="lg:col-span-6 space-y-5">
-                <p class="eyebrow">Who We Are</p>
+                <p class="eyebrow">{{ $aboutSection?->eyebrow ?? 'Who We Are' }}</p>
                 <h2 class="font-display font-bold text-2xl sm:text-3xl text-[#001935]">
-                    Planned Indian Townships Built on <span class="text-[#009966]">Legal Clarity</span>
+                    {{ $aboutSection?->title ?? 'Planned Indian Townships Built on Legal Clarity' }}
                 </h2>
                 <p class="text-sm text-[#2D3748] leading-relaxed">
-                    Every family buying land deserves complete transparency — verified registry papers, actual boundary demarcation, wide internal roads, and reliable infrastructure before stepping onto the plot.
+                    {{ $aboutSection?->body ?? 'Every family buying land deserves complete transparency — verified registry papers, actual boundary demarcation, wide internal roads, and reliable infrastructure before stepping onto the plot.' }}
                 </p>
                 <p class="text-sm text-[#52606D] leading-relaxed">
                     Whether you are buying a residential home plot, a commercial boulevard space, or a peaceful weekend farmhouse plot, our advisory desk walks with you from site visit to registry deed handover.
@@ -36,11 +40,11 @@
                 <div class="grid sm:grid-cols-2 gap-4 pt-2">
                     <div class="rounded-xl bg-white border border-[#001935]/10 p-4">
                         <div class="font-display font-bold text-sm text-[#034F2F]">Our Mission</div>
-                        <p class="text-xs text-[#52606D] mt-1">Deliver dispute-free residential and farmhouse plots with 100% digital receipt &amp; registry transparency.</p>
+                        <p class="text-xs text-[#52606D] mt-1">{{ $aboutSection?->cta_label ?: 'Deliver dispute-free residential and farmhouse plots with 100% digital receipt & registry transparency.' }}</p>
                     </div>
                     <div class="rounded-xl bg-white border border-[#001935]/10 p-4">
                         <div class="font-display font-bold text-sm text-[#C25500]">Our Promise</div>
-                        <p class="text-xs text-[#52606D] mt-1">Lock-safe plot allotment so the exact plot you choose stays protected solely for your family.</p>
+                        <p class="text-xs text-[#52606D] mt-1">{{ $aboutSection?->cta_url ?: 'Lock-safe plot allotment so the exact plot you choose stays protected solely for your family.' }}</p>
                     </div>
                 </div>
             </div>

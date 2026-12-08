@@ -29,6 +29,9 @@ Route::get('/projects', [LandingController::class, 'projects'])->name('public.pr
 Route::get('/gallery', [LandingController::class, 'gallery'])->name('public.gallery');
 Route::get('/faqs', [LandingController::class, 'faq'])->name('public.faq');
 Route::get('/contact', [LandingController::class, 'contact'])->name('public.contact');
+Route::get('/cms-asset/{filename}', [LandingController::class, 'cmsAsset'])
+    ->where('filename', '[A-Za-z0-9._-]+')
+    ->name('cms.asset');
 Route::get('/brand-asset/{type}', [LandingController::class, 'brandAsset'])
     ->whereIn('type', ['logo', 'favicon'])
     ->name('brand.asset');
@@ -80,6 +83,7 @@ Route::prefix('admin')
             Route::post('/landing-cms/media', [LandingCmsController::class, 'storeMediaItem'])->name('landing-cms.media.store');
             Route::put('/landing-cms/media/{item}', [LandingCmsController::class, 'updateMediaItem'])->name('landing-cms.media.update');
             Route::patch('/landing-cms/media/{item}/toggle', [LandingCmsController::class, 'toggleMediaItem'])->name('landing-cms.media.toggle');
+            Route::delete('/landing-cms/media/{item}', [LandingCmsController::class, 'destroyMediaItem'])->name('landing-cms.media.destroy');
             Route::patch('/landing-cms/inquiries/{inquiry}', [LandingCmsController::class, 'updateInquiry'])->name('landing-cms.inquiries.update');
             Route::put('/landing-cms/branding', [LandingCmsController::class, 'updateBranding'])->name('landing-cms.branding.update');
 

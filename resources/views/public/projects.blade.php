@@ -3,14 +3,17 @@
 @section('title', 'Plots & Projects — ' . ($siteBrand['name'] ?? config('app.name')))
 
 @section('content')
+    @php
+        $projectsSection = $contents->get('projects_page');
+    @endphp
     <section class="page-breadcrumb-banner text-white py-12 sm:py-16">
         <div class="max-w-[84rem] mx-auto px-4 sm:px-8 space-y-2">
             <div class="text-xs font-semibold uppercase tracking-widest text-[#FDE68A]">
-                <a href="{{ route('landing') }}" class="hover:underline">Home</a> <span class="mx-2">/</span> Plots &amp; Projects
+                <a href="{{ route('landing') }}" class="hover:underline">Home</a> <span class="mx-2">/</span> {{ $projectsSection?->eyebrow ?? 'Plots & Projects' }}
             </div>
-            <h1 class="font-display font-bold text-3xl sm:text-4xl">Available Plots &amp; Townships</h1>
+            <h1 class="font-display font-bold text-3xl sm:text-4xl">{{ $projectsSection?->title ?? 'Available Plots & Townships' }}</h1>
             <p class="text-sm text-emerald-50/90 max-w-2xl">
-                Browse active residential, commercial, and farmhouse plot townships with sizes, road widths, facings, and instant inquiry links.
+                {{ $projectsSection?->subtitle ?? 'Browse active residential, commercial, and farmhouse plot townships with sizes, road widths, facings, and instant inquiry links.' }}
             </p>
         </div>
     </section>

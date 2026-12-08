@@ -5,9 +5,11 @@
 @section('content')
     @php
         $hero = $contents->get('hero');
+        $welcome = $contents->get('home_welcome');
         $advisory = $contents->get('advisory');
         $launch = $contents->get('launch_spotlight');
-        $heroImage = $hero?->meta['hero_image'] ?? 'images/hero-township.jpg';
+        $heroImage = $hero?->meta['image'] ?? ($hero?->meta['hero_image'] ?? 'images/hero-township.jpg');
+        $welcomeImage = $welcome?->meta['image'] ?? 'images/plot-green-valley.jpg';
         $launchImage = $launch?->meta['image'] ?? 'images/plot-emerald-heights.jpg';
         $launchHighlights = $launch?->meta['highlights'] ?? [
             '40ft & 30ft Paved Boulevards',
@@ -46,8 +48,8 @@
                 </p>
 
                 <div class="flex flex-wrap items-center gap-3 pt-1">
-                    <a href="{{ route('public.projects') }}" class="inline-flex items-center justify-center rounded-lg bg-[#D95F02] hover:bg-[#FF8700] px-6 py-3.5 text-xs font-display font-bold uppercase tracking-[0.12em] text-white shadow-md transition">
-                        Explore Plots &amp; Projects →
+                    <a href="{{ $hero?->cta_url ?? route('public.projects') }}" class="inline-flex items-center justify-center rounded-lg bg-[#D95F02] hover:bg-[#FF8700] px-6 py-3.5 text-xs font-display font-bold uppercase tracking-[0.12em] text-white shadow-md transition">
+                        {{ $hero?->cta_label ?? 'Explore Plots & Projects' }} →
                     </a>
                     <a href="{{ route('public.contact') }}" class="inline-flex items-center justify-center rounded-lg bg-white px-6 py-3.5 text-xs font-display font-bold uppercase tracking-[0.12em] text-[#001935] hover:bg-[#EAF7F0] transition">
                         Book Free Site Visit
@@ -103,8 +105,8 @@
             <div class="lg:col-span-6">
                 <div class="rounded-2xl overflow-hidden border-4 border-white shadow-lg">
                     <img
-                        src="{{ asset('images/plot-green-valley.jpg') }}"
-                        alt="Planned residential plots with wide paved roads and green belt"
+                        src="{{ asset($welcomeImage) }}"
+                        alt="{{ $welcome?->title ?? 'Planned residential plots with wide paved roads and green belt' }}"
                         loading="lazy"
                         width="1000"
                         height="650"
@@ -114,19 +116,22 @@
             </div>
 
             <div class="lg:col-span-6 space-y-5">
-                <p class="eyebrow">Welcome To Our Plotted World</p>
+                <p class="eyebrow">{{ $welcome?->eyebrow ?? 'Welcome To Our Plotted World' }}</p>
                 <h2 class="font-display font-bold text-3xl sm:text-4xl text-[#001935] leading-tight">
                     Welcome To <span class="text-[#009966]">{{ $siteBrand['name'] ?? config('app.name', 'RealEstate Advisory') }}</span>
                 </h2>
+                @if ($welcome?->title)
+                    <div class="text-sm font-semibold text-[#C25500]">{{ $welcome->title }}</div>
+                @endif
                 <p class="text-sm sm:text-base text-[#2D3748] leading-relaxed">
-                    We develop clear-title residential plots, gated villa townships, and managed farmhouse layouts designed for Indian families and long-term investors. Every project is planned with wide internal roads, proper drainage, boundary demarcation, and clean registry paperwork.
+                    {{ $welcome?->body ?? 'We develop clear-title residential plots, gated villa townships, and managed farmhouse layouts designed for Indian families and long-term investors. Every project is planned with wide internal roads, proper drainage, boundary demarcation, and clean registry paperwork.' }}
                 </p>
                 <p class="text-sm text-[#52606D] leading-relaxed">
                     {{ $advisory?->body ?? 'From your first guided site visit to final registry handover, our dedicated team ensures transparent pricing, verified allotment, and digital payment receipts.' }}
                 </p>
                 <div class="pt-2 flex flex-wrap gap-3">
-                    <a href="{{ route('public.about') }}" class="inline-flex items-center rounded-lg border-2 border-[#001935] px-5 py-2.5 text-xs font-display font-bold uppercase tracking-wider text-[#001935] hover:bg-[#001935] hover:text-white transition">
-                        Read More About Us →
+                    <a href="{{ $welcome?->cta_url ?? route('public.about') }}" class="inline-flex items-center rounded-lg border-2 border-[#001935] px-5 py-2.5 text-xs font-display font-bold uppercase tracking-wider text-[#001935] hover:bg-[#001935] hover:text-white transition">
+                        {{ $welcome?->cta_label ?? 'Read More About Us' }} →
                     </a>
                     <a href="{{ route('public.projects') }}" class="inline-flex items-center rounded-lg bg-[#D95F02] px-5 py-2.5 text-xs font-display font-bold uppercase tracking-wider text-white hover:bg-[#C25500] transition">
                         Browse Plots

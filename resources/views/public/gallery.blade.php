@@ -3,14 +3,17 @@
 @section('title', 'Gallery — ' . ($siteBrand['name'] ?? config('app.name')))
 
 @section('content')
+    @php
+        $gallerySection = $contents->get('gallery_page');
+    @endphp
     <section class="page-breadcrumb-banner text-white py-12 sm:py-16">
         <div class="max-w-[84rem] mx-auto px-4 sm:px-8 space-y-2">
             <div class="text-xs font-semibold uppercase tracking-widest text-[#FDE68A]">
-                <a href="{{ route('landing') }}" class="hover:underline">Home</a> <span class="mx-2">/</span> Gallery
+                <a href="{{ route('landing') }}" class="hover:underline">Home</a> <span class="mx-2">/</span> {{ $gallerySection?->eyebrow ?? 'Gallery' }}
             </div>
-            <h1 class="font-display font-bold text-3xl sm:text-4xl">Site &amp; Project Photo Gallery</h1>
+            <h1 class="font-display font-bold text-3xl sm:text-4xl">{{ $gallerySection?->title ?? 'Site & Project Photo Gallery' }}</h1>
             <p class="text-sm text-emerald-50/90 max-w-2xl">
-                Take a visual tour of our entrance gates, 40ft &amp; 30ft wide paved boulevards, landscaped parks, and township developments.
+                {{ $gallerySection?->subtitle ?? 'Take a visual tour of our entrance gates, 40ft & 30ft wide paved boulevards, landscaped parks, and township developments.' }}
             </p>
         </div>
     </section>

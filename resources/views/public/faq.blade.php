@@ -3,14 +3,17 @@
 @section('title', 'FAQ & Buyer Guide — ' . ($siteBrand['name'] ?? config('app.name')))
 
 @section('content')
+    @php
+        $faqSection = $contents->get('faq_page');
+    @endphp
     <section class="page-breadcrumb-banner text-white py-12 sm:py-16">
         <div class="max-w-[84rem] mx-auto px-4 sm:px-8 space-y-2">
             <div class="text-xs font-semibold uppercase tracking-widest text-[#FDE68A]">
-                <a href="{{ route('landing') }}" class="hover:underline">Home</a> <span class="mx-2">/</span> FAQ &amp; Buyer Guide
+                <a href="{{ route('landing') }}" class="hover:underline">Home</a> <span class="mx-2">/</span> {{ $faqSection?->eyebrow ?? 'FAQ & Buyer Guide' }}
             </div>
-            <h1 class="font-display font-bold text-3xl sm:text-4xl">Plot Buying Guide &amp; FAQs</h1>
+            <h1 class="font-display font-bold text-3xl sm:text-4xl">{{ $faqSection?->title ?? 'Plot Buying Guide & FAQs' }}</h1>
             <p class="text-sm text-emerald-50/90 max-w-2xl">
-                Simple, step-by-step clarity on choosing a plot, reserving without double-booking risk, payment receipts, and final registry.
+                {{ $faqSection?->subtitle ?? 'Simple, step-by-step clarity on choosing a plot, reserving without double-booking risk, payment receipts, and final registry.' }}
             </p>
         </div>
     </section>

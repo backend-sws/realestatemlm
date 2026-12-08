@@ -194,6 +194,8 @@ class LandingCmsService extends BaseService
      */
     public function getAdminCmsPayload(array $filters = []): array
     {
+        $this->ensureDefaultSections();
+
         $mediaType = $filters['media_type'] ?? '';
         $inquiryStatus = $filters['inquiry_status'] ?? '';
         $inquirySearch = $filters['inquiry_search'] ?? '';
@@ -351,20 +353,162 @@ class LandingCmsService extends BaseService
     }
 
     /**
-     * @param  array{eyebrow?: ?string, title: string, subtitle?: ?string, body?: ?string, cta_label?: ?string, cta_url?: ?string}  $data
+     * Ensure every public website page and key section has an editable LandingContent record.
      */
-    public function updateContentSection(User $actor, LandingContent $content, array $data): ServiceResult
+    public function ensureDefaultSections(): void
     {
-        return $this->runInTransaction(function () use ($actor, $content, $data): ServiceResult {
-            $before = $content->only(['eyebrow', 'title', 'subtitle', 'body', 'cta_label', 'cta_url']);
+        $defaults = [
+            'hero' => [
+                'eyebrow' => 'Approved Townships • Clear Title Plots',
+                'title' => 'Realise Your Dream of Owning a Verified Plot',
+                'subtitle' => null,
+                'body' => 'Explore well-planned residential, villa, and farmhouse plot townships with 40ft & 30ft wide paved roads, lush parks, clear legal titles, and hassle-free registry assistance.',
+                'cta_label' => 'Explore Plots & Projects',
+                'cta_url' => '/projects',
+                'meta' => ['hero_image' => 'images/hero-township.jpg', 'image' => 'images/hero-township.jpg'],
+            ],
+            'home_welcome' => [
+                'eyebrow' => 'Welcome To Our Plotted World',
+                'title' => 'Planned Residential & Farmhouse Townships',
+                'subtitle' => null,
+                'body' => 'We develop clear-title residential plots, gated villa townships, and managed farmhouse layouts designed for Indian families and long-term investors. Every project is planned with wide internal roads, proper drainage, boundary demarcation, and clean registry paperwork.',
+                'cta_label' => 'Read More About Us',
+                'cta_url' => '/about',
+                'meta' => ['image' => 'images/plot-green-valley.jpg'],
+            ],
+            'launch_spotlight' => [
+                'eyebrow' => 'Featured Township Launch',
+                'title' => 'Emerald Heights Phase II',
+                'subtitle' => null,
+                'body' => 'Gated plotted township featuring a grand entrance gate, landscaped green parks, underground utilities, meditation lawn, and 24×7 security. Family site visits open daily.',
+                'cta_label' => 'Book A Site Visit',
+                'cta_url' => '/contact',
+                'meta' => [
+                    'image' => 'images/plot-emerald-heights.jpg',
+                    'highlights' => [
+                        '40ft & 30ft Paved Boulevards',
+                        'Clubhouse & Landscaped Parks',
+                        'Underground Utilities & Drainage',
+                        'Stone-Demarcated Corner Plots',
+                    ],
+                ],
+            ],
+            'advisory' => [
+                'eyebrow' => 'Plot Advisory Desk',
+                'title' => 'Looking for the right plot size or corner facing?',
+                'subtitle' => null,
+                'body' => 'From your first guided site visit to final registry handover, our dedicated team ensures transparent pricing, verified allotment, and digital payment receipts.',
+                'cta_label' => 'Book a Free Site Visit',
+                'cta_url' => '/contact',
+                'meta' => null,
+            ],
+            'about_page' => [
+                'eyebrow' => 'Who We Are',
+                'title' => 'Planned Indian Townships Built on Legal Clarity',
+                'subtitle' => 'Building trusted plotted communities across growing Indian corridors with clear titles, wide roads, and family-first amenities.',
+                'body' => 'Every family buying land deserves complete transparency — verified registry papers, actual boundary demarcation, wide internal roads, and reliable infrastructure before stepping onto the plot.',
+                'cta_label' => 'Deliver dispute-free residential and farmhouse plots with 100% digital receipt & registry transparency.',
+                'cta_url' => 'Lock-safe plot allotment so the exact plot you choose stays protected solely for your family.',
+                'meta' => ['image' => 'images/hero-township.jpg'],
+            ],
+            'projects_page' => [
+                'eyebrow' => 'Plots & Projects',
+                'title' => 'Available Plots & Townships',
+                'subtitle' => 'Browse active residential, commercial, and farmhouse plot townships with sizes, road widths, facings, and instant inquiry links.',
+                'body' => null,
+                'cta_label' => null,
+                'cta_url' => null,
+                'meta' => null,
+            ],
+            'gallery_page' => [
+                'eyebrow' => 'Gallery',
+                'title' => 'Site & Project Photo Gallery',
+                'subtitle' => 'Take a visual tour of our entrance gates, 40ft & 30ft wide paved boulevards, landscaped parks, and township developments.',
+                'body' => null,
+                'cta_label' => null,
+                'cta_url' => null,
+                'meta' => null,
+            ],
+            'faq_page' => [
+                'eyebrow' => 'FAQ & Buyer Guide',
+                'title' => 'Plot Buying Guide & FAQs',
+                'subtitle' => 'Simple, step-by-step clarity on choosing a plot, reserving without double-booking risk, payment receipts, and final registry.',
+                'body' => null,
+                'cta_label' => null,
+                'cta_url' => null,
+                'meta' => null,
+            ],
+            'contact_page' => [
+                'eyebrow' => 'Contact Us',
+                'title' => 'Contact Us & Book a Site Visit',
+                'subtitle' => 'Speak directly with our advisory desk for plot availability, site tours, payment schedules, or legal paperwork review.',
+                'body' => null,
+                'cta_label' => null,
+                'cta_url' => null,
+                'meta' => null,
+            ],
+            'footer' => [
+                'eyebrow' => 'Trusted Indian Plotted Developments',
+                'title' => 'Site Visit Hours & Office Desk',
+                'subtitle' => 'Mon–Sat, 10:00 AM – 6:30 PM IST',
+                'body' => 'Trusted residential, villa, and farmhouse plot developments featuring clear legal titles, wide paved boulevards, green parks, and transparent buyer documentation.',
+                'cta_label' => null,
+                'cta_url' => null,
+                'meta' => null,
+            ],
+        ];
+
+        foreach ($defaults as $key => $attributes) {
+            LandingContent::query()->firstOrCreate(
+                ['section_key' => $key],
+                $attributes,
+            );
+        }
+    }
+
+    /**
+     * @param  array{eyebrow?: ?string, title: string, subtitle?: ?string, body?: ?string, cta_label?: ?string, cta_url?: ?string, highlights_text?: ?string}  $data
+     */
+    public function updateContentSection(User $actor, LandingContent $content, array $data, ?UploadedFile $imageFile = null): ServiceResult
+    {
+        return $this->runInTransaction(function () use ($actor, $content, $data, $imageFile): ServiceResult {
+            $before = $content->only(['eyebrow', 'title', 'subtitle', 'body', 'cta_label', 'cta_url', 'meta']);
+            $meta = is_array($content->meta) ? $content->meta : [];
+
+            if ($imageFile !== null) {
+                $oldImage = (string) ($meta['image'] ?? $meta['hero_image'] ?? '');
+                if (str_starts_with($oldImage, 'cms-asset/')) {
+                    Storage::disk('local')->delete('cms/'.basename($oldImage));
+                }
+
+                $storedPath = Storage::disk('local')->putFile('cms', $imageFile);
+                $publicPath = 'cms-asset/'.basename((string) $storedPath);
+                $meta['image'] = $publicPath;
+
+                if ($content->section_key === 'hero') {
+                    $meta['hero_image'] = $publicPath;
+                }
+            }
+
+            if (array_key_exists('highlights_text', $data) && $data['highlights_text'] !== null && trim($data['highlights_text']) !== '') {
+                $lines = array_values(array_filter(array_map(
+                    static fn (string $line): string => trim($line),
+                    preg_split('/\r\n|\r|\n/', $data['highlights_text']) ?: [],
+                )));
+
+                if ($lines !== []) {
+                    $meta['highlights'] = $lines;
+                }
+            }
 
             $content->update([
                 'eyebrow' => $data['eyebrow'] ?? $content->eyebrow,
                 'title' => $data['title'],
-                'subtitle' => $data['subtitle'] ?? null,
-                'body' => $data['body'] ?? null,
-                'cta_label' => $data['cta_label'] ?? null,
-                'cta_url' => $data['cta_url'] ?? null,
+                'subtitle' => $data['subtitle'] ?? $content->subtitle,
+                'body' => $data['body'] ?? $content->body,
+                'cta_label' => $data['cta_label'] ?? $content->cta_label,
+                'cta_url' => $data['cta_url'] ?? $content->cta_url,
+                'meta' => $meta !== [] ? $meta : null,
                 'updated_by' => $actor->id,
             ]);
 
@@ -373,10 +517,10 @@ class LandingCmsService extends BaseService
                 LandingContent::class,
                 $content->id,
                 before: $before,
-                after: $content->only(['eyebrow', 'title', 'subtitle', 'body', 'cta_label', 'cta_url']),
+                after: $content->only(['eyebrow', 'title', 'subtitle', 'body', 'cta_label', 'cta_url', 'meta']),
             );
 
-            return $this->ok("Section '{$content->section_key}' updated on the landing page.");
+            return $this->ok("Section '{$content->section_key}' updated on the website.");
         });
     }
 
@@ -431,6 +575,25 @@ class LandingCmsService extends BaseService
             $this->recordAudit('LANDING_MEDIA_UPDATED', LandingMediaItem::class, $item->id, before: $before, after: $item->fresh()->toArray());
 
             return $this->ok("Landing item '{$item->title}' updated.");
+        });
+    }
+
+    public function deleteMediaItem(LandingMediaItem $item): ServiceResult
+    {
+        return $this->runInTransaction(function () use ($item): ServiceResult {
+            $before = $item->toArray();
+
+            if (! empty($item->image_path) && str_starts_with((string) $item->image_path, 'cms-asset/')) {
+                Storage::disk('local')->delete('cms/'.basename((string) $item->image_path));
+            }
+
+            $itemId = $item->id;
+            $title = $item->title;
+            $item->delete();
+
+            $this->recordAudit('LANDING_MEDIA_DELETED', LandingMediaItem::class, $itemId, before: $before);
+
+            return $this->ok("Item '{$title}' deleted from website CMS.");
         });
     }
 

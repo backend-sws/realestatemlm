@@ -17,6 +17,7 @@ use App\Models\PlotCorridor;
 use App\Services\LandingCmsService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class LandingCmsController extends Controller
@@ -85,9 +86,14 @@ class LandingCmsController extends Controller
 
     public function updateContent(UpdateLandingContentRequest $request, LandingContent $content): RedirectResponse
     {
-        $result = $this->landingCmsService->updateContentSection($request->user(), $content, $request->validated());
+        $result = $this->landingCmsService->updateContentSection(
+            $request->user(),
+            $content,
+            $request->validated(),
+            $request->file('image_file'),
+        );
 
-        return $this->respondWithResult($request, $result, 'admin.landing-cms.index');
+        return $this->respondWithResult($request, $result, 'admin.landing-cms.index', ['tab' => 'content']);
     }
 
     public function storeMediaItem(StoreLandingMediaRequest $request): RedirectResponse
@@ -95,13 +101,13 @@ class LandingCmsController extends Controller
         $data = $request->validated();
 
         if ($request->hasFile('image_file')) {
-            $storedPath = $request->file('image_file')->store('landing', 'public');
-            $data['image_path'] = 'storage/'.$storedPath;
+            $storedPath = Storage::disk('local')->putFile('cms', $request->file('image_file'));
+            $data['image_path'] = 'cms-asset/'.basename((string) $storedPath);
         }
 
         $result = $this->landingCmsService->createMediaItem($data);
 
-        return $this->respondWithResult($request, $result, 'admin.landing-cms.index');
+        return $this->respondWithResult($request, $result, 'admin.landing-cms.index', ['tab' => 'media']);
     }
 
     public function updateMediaItem(Request $request, LandingMediaItem $item): RedirectResponse
@@ -115,20 +121,27 @@ class LandingCmsController extends Controller
         ]);
 
         if ($request->hasFile('image_file')) {
-            $storedPath = $request->file('image_file')->store('landing', 'public');
-            $validated['image_path'] = 'storage/'.$storedPath;
+            $storedPath = Storage::disk('local')->putFile('cms', $request->file('image_file'));
+            $validated['image_path'] = 'cms-asset/'.basename((string) $storedPath);
         }
 
         $result = $this->landingCmsService->updateMediaItem($item, $validated);
 
-        return $this->respondWithResult($request, $result, 'admin.landing-cms.index');
+        return $this->respondWithResult($request, $result, 'admin.landing-cms.index', ['tab' => 'media']);
     }
 
     public function toggleMediaItem(Request $request, LandingMediaItem $item): RedirectResponse
     {
         $result = $this->landingCmsService->toggleMediaItem($item);
 
-        return $this->respondWithResult($request, $result, 'admin.landing-cms.index');
+        return $this->respondWithResult($request, $result, 'admin.landing-cms.index', ['tab' => 'media']);
+    }
+
+    public function destroyMediaItem(Request $request, LandingMediaItem $item): RedirectResponse
+    {
+        $result = $this->landingCmsService->deleteMediaItem($item);
+
+        return $this->respondWithResult($request, $result, 'admin.landing-cms.index', ['tab' => 'media']);
     }
 
     public function updateInquiry(Request $request, LandingInquiry $inquiry): RedirectResponse

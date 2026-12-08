@@ -110,4 +110,16 @@ class LandingController extends Controller
             'Cache-Control' => 'public, max-age=86400',
         ]);
     }
+
+    public function cmsAsset(string $filename): BinaryFileResponse
+    {
+        $safeFilename = basename($filename);
+        $path = "cms/{$safeFilename}";
+
+        abort_if(! Storage::disk('local')->exists($path), 404);
+
+        return response()->file(Storage::disk('local')->path($path), [
+            'Cache-Control' => 'public, max-age=86400',
+        ]);
+    }
 }

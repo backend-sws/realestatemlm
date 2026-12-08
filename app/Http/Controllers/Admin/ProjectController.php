@@ -16,6 +16,7 @@ use App\Services\PlotInventoryService;
 use App\Services\ProjectService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -61,7 +62,14 @@ class ProjectController extends Controller
 
     public function store(StoreProjectRequest $request): RedirectResponse
     {
-        $result = $this->projectService->createProject($request->user(), $request->validated());
+        $data = $request->validated();
+
+        if ($request->hasFile('cover_image_file')) {
+            $storedPath = Storage::disk('local')->putFile('cms', $request->file('cover_image_file'));
+            $data['cover_image_path'] = 'cms-asset/'.basename((string) $storedPath);
+        }
+
+        $result = $this->projectService->createProject($request->user(), $data);
 
         return $this->respondWithResult($request, $result, 'admin.projects.index');
     }
@@ -76,8 +84,15 @@ class ProjectController extends Controller
             'rera_number' => ['nullable', 'string', 'max:100'],
             'rera_status' => ['required', 'string', 'in:PENDING_REVIEW,REGISTERED,EXEMPT_VERIFIED'],
             'status' => ['required', 'string', 'in:ACTIVE,UPCOMING,COMPLETED,INACTIVE'],
+            'description' => ['nullable', 'string', 'max:1000'],
             'is_featured_on_landing' => ['nullable', 'boolean'],
+            'cover_image_file' => ['nullable', 'image', 'max:4096'],
         ]);
+
+        if ($request->hasFile('cover_image_file')) {
+            $storedPath = Storage::disk('local')->putFile('cms', $request->file('cover_image_file'));
+            $validated['cover_image_path'] = 'cms-asset/'.basename((string) $storedPath);
+        }
 
         $result = $this->projectService->updateProject($request->user(), $project, $validated);
 

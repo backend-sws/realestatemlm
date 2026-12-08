@@ -22,9 +22,11 @@ class UpdateLandingContentRequest extends BaseFormRequest
             'eyebrow' => ['nullable', 'string', 'max:120'],
             'title' => ['required', 'string', 'max:255'],
             'subtitle' => ['nullable', 'string', 'max:255'],
-            'body' => ['nullable', 'string', 'max:2000'],
-            'cta_label' => ['nullable', 'string', 'max:100'],
-            'cta_url' => ['nullable', 'string', 'max:255'],
+            'body' => ['nullable', 'string', 'max:3000'],
+            'cta_label' => ['nullable', 'string', 'max:255'],
+            'cta_url' => ['nullable', 'string', 'max:500'],
+            'highlights_text' => ['nullable', 'string', 'max:1000'],
+            'image_file' => ['nullable', 'image', 'max:4096'],
         ];
     }
 }

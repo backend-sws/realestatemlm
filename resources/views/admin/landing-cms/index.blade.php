@@ -25,7 +25,7 @@
                     Form Dropdowns ({{ $formOptions->count() }})
                 </a>
                 <a href="{{ route('admin.landing-cms.index', ['tab' => 'content']) }}" class="rounded-xl px-3 py-2 text-xs font-semibold transition {{ $activeTab === 'content' ? 'bg-rose-100 text-rose-950 border border-rose-200' : 'text-slate-600 hover:bg-slate-100' }}">
-                    Hero & Copy ({{ $contents->count() }})
+                    Pages, Copy &amp; Photos ({{ $contents->count() }})
                 </a>
                 <a href="{{ route('admin.landing-cms.index', ['tab' => 'media']) }}" class="rounded-xl px-3 py-2 text-xs font-semibold transition {{ $activeTab === 'media' ? 'bg-rose-100 text-rose-950 border border-rose-200' : 'text-slate-600 hover:bg-slate-100' }}">
                     Gallery, Projects & FAQs ({{ $mediaItems->total() }})
@@ -237,46 +237,103 @@
             </section>
         @endif
 
-        {{-- TAB 3: HERO & SECTION COPY --}}
+        {{-- TAB 3: PAGES, SECTION COPY & PHOTOS --}}
         @if ($activeTab === 'content')
-            <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
+            @php
+                $sectionMetaLabels = [
+                    'hero' => ['Home Hero Banner & Photo', 'Top banner of Home page (with Hero photograph)'],
+                    'home_welcome' => ['Home Welcome Section & Photo', 'Welcome To section on Home page'],
+                    'launch_spotlight' => ['Featured Launch Card & Photo', 'Orange showcase card on Home page'],
+                    'advisory' => ['Home Supporting Paragraph', 'Shown inside Welcome & Advisory copy'],
+                    'about_page' => ['About Us Page (/about)', 'Page heading, story, Mission, Promise & About photo'],
+                    'projects_page' => ['Plots & Projects Page (/projects)', 'Top header title & subtitle on Plots page'],
+                    'gallery_page' => ['Gallery Page (/gallery)', 'Top header title & subtitle on Photo Gallery page'],
+                    'faq_page' => ['FAQ & Buyer Guide Page (/faqs)', 'Top header title & subtitle on FAQ page'],
+                    'contact_page' => ['Contact Page (/contact)', 'Top header title & subtitle on Contact page'],
+                    'footer' => ['Website Footer Overview', 'Short company overview shown in dark green footer'],
+                ];
+                $imageSectionKeys = ['hero', 'home_welcome', 'launch_spotlight', 'about_page'];
+            @endphp
+            <section class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-sm space-y-5">
                 <div>
-                    <h2 class="text-base font-bold text-slate-900">Editable Landing Copy (Hero, Advisory Desk, Spotlight & Footer)</h2>
+                    <h2 class="text-base font-bold text-slate-900">Edit Website Pages, Headings, Copy &amp; Section Photos</h2>
+                    <p class="text-xs text-slate-600 mt-0.5">Change text or upload new photos for Home, About Us, Projects, Gallery, FAQ, Contact, and Footer directly from here.</p>
                 </div>
 
                 <div class="grid gap-5 lg:grid-cols-2">
                     @foreach ($contents as $content)
-                        <form method="POST" action="{{ route('admin.landing-cms.contents.update', $content) }}" class="rounded-xl border border-slate-200 bg-slate-50 p-5 space-y-3">
+                        @php
+                            [$secHeading, $secHelp] = $sectionMetaLabels[$content->section_key] ?? [ucfirst(str_replace('_', ' ', $content->section_key)), ''];
+                            $currentImage = $content->meta['image'] ?? ($content->section_key === 'hero' ? ($content->meta['hero_image'] ?? 'images/hero-township.jpg') : null);
+                            $isAbout = $content->section_key === 'about_page';
+                        @endphp
+                        <form method="POST" action="{{ route('admin.landing-cms.contents.update', $content) }}" enctype="multipart/form-data" class="rounded-xl border border-slate-200 bg-slate-50 p-4 sm:p-5 space-y-3">
                             @csrf
                             @method('PUT')
                             <input type="hidden" name="redirect_tab" value="content">
-                            <div class="text-xs font-bold uppercase tracking-wider text-emerald-900">Section: {{ $content->section_key }}</div>
+
+                            <div class="border-b border-slate-200/80 pb-2">
+                                <div class="text-xs font-bold uppercase tracking-wider text-emerald-900">{{ $secHeading }}</div>
+                                @if ($secHelp !== '')
+                                    <div class="text-[11px] text-slate-500">{{ $secHelp }}</div>
+                                @endif
+                            </div>
+
                             <div class="grid sm:grid-cols-2 gap-3">
                                 <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Eyebrow</label>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Eyebrow / Tag</label>
                                     <input name="eyebrow" type="text" value="{{ $content->eyebrow }}" class="form-control">
                                 </div>
                                 <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Title *</label>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Main Title *</label>
                                     <input name="title" type="text" value="{{ $content->title }}" required class="form-control">
                                 </div>
                             </div>
+
                             <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">Body Copy</label>
-                                <textarea name="body" rows="2" class="form-control">{{ $content->body }}</textarea>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Subtitle (Shown below banner title)</label>
+                                <input name="subtitle" type="text" value="{{ $content->subtitle }}" class="form-control">
                             </div>
-                            <div class="grid sm:grid-cols-2 gap-3">
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1">CTA Label</label>
-                                    <input name="cta_label" type="text" value="{{ $content->cta_label }}" class="form-control">
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1">CTA URL</label>
-                                    <input name="cta_url" type="text" value="{{ $content->cta_url }}" class="form-control">
-                                </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Body Copy / Story</label>
+                                <textarea name="body" rows="3" class="form-control">{{ $content->body }}</textarea>
                             </div>
+
+                            @if ($content->section_key === 'launch_spotlight')
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Highlight Bullets (one per line)</label>
+                                    <textarea name="highlights_text" rows="3" class="form-control text-xs">{{ implode("\n", $content->meta['highlights'] ?? []) }}</textarea>
+                                </div>
+                            @endif
+
+                            @if (! in_array($content->section_key, ['projects_page', 'gallery_page', 'faq_page', 'contact_page', 'footer'], true))
+                                <div class="grid sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">{{ $isAbout ? 'Our Mission Text' : 'Button Label' }}</label>
+                                        <input name="cta_label" type="text" value="{{ $content->cta_label }}" class="form-control">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">{{ $isAbout ? 'Our Promise Text' : 'Button URL' }}</label>
+                                        <input name="cta_url" type="text" value="{{ $content->cta_url }}" class="form-control">
+                                    </div>
+                                </div>
+                            @endif
+
+                            @if (in_array($content->section_key, $imageSectionKeys, true))
+                                <div class="rounded-lg border border-slate-200 bg-white p-3 space-y-2">
+                                    <div class="flex items-center justify-between gap-3">
+                                        <span class="text-xs font-semibold text-slate-700">Section Photo (PNG / JPG / WEBP)</span>
+                                        @if ($currentImage)
+                                            <img src="{{ asset($currentImage) }}" alt="{{ $secHeading }}" class="h-12 w-20 rounded object-cover border border-slate-200">
+                                        @endif
+                                    </div>
+                                    <input name="image_file" type="file" accept="image/*" class="form-control text-xs">
+                                </div>
+                            @endif
+
                             <button type="submit" class="btn-primary btn-sm">
-                                Save {{ $content->section_key }}
+                                Save {{ $secHeading }}
                             </button>
                         </form>
                     @endforeach
@@ -286,9 +343,12 @@
 
         {{-- TAB 4: GALLERY, FEATURED PROJECTS, TESTIMONIALS & FAQs --}}
         @if ($activeTab === 'media')
-            <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+            <section class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-sm space-y-4">
                 <div class="flex flex-wrap items-center justify-between gap-4">
-                    <h2 class="text-base font-bold text-slate-900">Featured Projects, Gallery, Testimonials & FAQs</h2>
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900">Gallery Photos, Featured Projects, Reviews &amp; FAQs</h2>
+                        <p class="text-xs text-slate-500">Upload gallery photos, edit titles, hide or delete items anytime.</p>
+                    </div>
                     <search>
                         <form method="GET" action="{{ route('admin.landing-cms.index') }}" class="flex flex-wrap items-center gap-2">
                             <input type="hidden" name="tab" value="media">
@@ -310,6 +370,7 @@
                     <thead>
                         <tr>
                             <th scope="col">Type</th>
+                            <th scope="col">Preview</th>
                             <th scope="col">Title</th>
                             <th scope="col">Subtitle</th>
                             <th scope="col">Status</th>
@@ -320,6 +381,13 @@
                         @foreach ($mediaItems as $item)
                             <tr>
                                 <th scope="row">{{ $item->type }}</th>
+                                <td data-label="Preview">
+                                    @if ($item->image_path)
+                                        <img src="{{ asset($item->image_path) }}" alt="{{ $item->title }}" class="h-10 w-16 rounded object-cover border border-slate-200">
+                                    @else
+                                        <span class="text-xs text-slate-400">Text Only</span>
+                                    @endif
+                                </td>
                                 <td data-label="Title">{{ $item->title }}</td>
                                 <td data-label="Subtitle">{{ $item->subtitle ?? '—' }}</td>
                                 <td data-label="Status">
@@ -338,6 +406,13 @@
                                             <input type="hidden" name="redirect_tab" value="media">
                                             <button type="submit" class="btn-secondary btn-sm">
                                                 {{ $item->is_active ? 'Hide' : 'Show' }}
+                                            </button>
+                                        </form>
+                                        <form method="POST" action="{{ route('admin.landing-cms.media.destroy', $item) }}">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-800 hover:bg-rose-100 transition cursor-pointer">
+                                                Delete
                                             </button>
                                         </form>
                                     </div>
@@ -611,6 +686,12 @@
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Body / Quote / Answer</label>
                             <textarea name="body" rows="3" class="form-control">{{ $item->body }}</textarea>
                         </div>
+                        @if ($item->image_path)
+                            <div class="sm:col-span-2 flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+                                <img src="{{ asset($item->image_path) }}" alt="{{ $item->title }}" class="h-14 w-24 rounded object-cover border border-slate-200">
+                                <span class="text-xs text-slate-600">Current uploaded image</span>
+                            </div>
+                        @endif
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Replace Image (Optional)</label>
                             <input type="file" name="image_file" accept="image/*" class="form-control">
