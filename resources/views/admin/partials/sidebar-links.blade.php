@@ -257,6 +257,26 @@
                         <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.landing-cms.*') && $cmsTab === 'branding' ? 'bg-rose-600' : 'bg-slate-300' }}"></span>
                         <span>Brand, Logo &amp; Contact</span>
                     </a>
+                    <a href="{{ route('admin.landing-cms.index', ['tab' => 'content']) }}" class="{{ $subLinkClass(request()->routeIs('admin.landing-cms.*') && $cmsTab === 'content', 'text-rose-900 bg-rose-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.landing-cms.*') && $cmsTab === 'content' ? 'bg-rose-600' : 'bg-slate-300' }}"></span>
+                        <span>Pages, Copy &amp; Photos</span>
+                    </a>
+                    <a href="{{ route('admin.landing-cms.index', ['tab' => 'gallery']) }}" class="{{ $subLinkClass(request()->routeIs('admin.landing-cms.*') && $cmsTab === 'gallery', 'text-rose-900 bg-rose-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.landing-cms.*') && $cmsTab === 'gallery' ? 'bg-rose-600' : 'bg-slate-300' }}"></span>
+                        <span>Photo Gallery</span>
+                    </a>
+                    <a href="{{ route('admin.landing-cms.index', ['tab' => 'faqs']) }}" class="{{ $subLinkClass(request()->routeIs('admin.landing-cms.*') && $cmsTab === 'faqs', 'text-rose-900 bg-rose-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.landing-cms.*') && $cmsTab === 'faqs' ? 'bg-rose-600' : 'bg-slate-300' }}"></span>
+                        <span>FAQs (Q &amp; A)</span>
+                    </a>
+                    <a href="{{ route('admin.landing-cms.index', ['tab' => 'testimonials']) }}" class="{{ $subLinkClass(request()->routeIs('admin.landing-cms.*') && $cmsTab === 'testimonials', 'text-rose-900 bg-rose-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.landing-cms.*') && $cmsTab === 'testimonials' ? 'bg-rose-600' : 'bg-slate-300' }}"></span>
+                        <span>Client Reviews</span>
+                    </a>
+                    <a href="{{ route('admin.landing-cms.index', ['tab' => 'featured']) }}" class="{{ $subLinkClass(request()->routeIs('admin.landing-cms.*') && $cmsTab === 'featured', 'text-rose-900 bg-rose-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.landing-cms.*') && $cmsTab === 'featured' ? 'bg-rose-600' : 'bg-slate-300' }}"></span>
+                        <span>Showcase Cards</span>
+                    </a>
                     <a href="{{ route('admin.landing-cms.index', ['tab' => 'corridors']) }}" class="{{ $subLinkClass(request()->routeIs('admin.landing-cms.*') && $cmsTab === 'corridors', 'text-rose-900 bg-rose-50 font-semibold') }}">
                         <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.landing-cms.*') && $cmsTab === 'corridors' ? 'bg-rose-600' : 'bg-slate-300' }}"></span>
                         <span>Plot Corridors</span>
@@ -264,14 +284,6 @@
                     <a href="{{ route('admin.landing-cms.index', ['tab' => 'options']) }}" class="{{ $subLinkClass(request()->routeIs('admin.landing-cms.*') && $cmsTab === 'options', 'text-rose-900 bg-rose-50 font-semibold') }}">
                         <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.landing-cms.*') && $cmsTab === 'options' ? 'bg-rose-600' : 'bg-slate-300' }}"></span>
                         <span>Form Dropdowns</span>
-                    </a>
-                    <a href="{{ route('admin.landing-cms.index', ['tab' => 'content']) }}" class="{{ $subLinkClass(request()->routeIs('admin.landing-cms.*') && $cmsTab === 'content', 'text-rose-900 bg-rose-50 font-semibold') }}">
-                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.landing-cms.*') && $cmsTab === 'content' ? 'bg-rose-600' : 'bg-slate-300' }}"></span>
-                        <span>Pages, Copy &amp; Photos</span>
-                    </a>
-                    <a href="{{ route('admin.landing-cms.index', ['tab' => 'media']) }}" class="{{ $subLinkClass(request()->routeIs('admin.landing-cms.*') && $cmsTab === 'media', 'text-rose-900 bg-rose-50 font-semibold') }}">
-                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.landing-cms.*') && $cmsTab === 'media' ? 'bg-rose-600' : 'bg-slate-300' }}"></span>
-                        <span>Gallery, Projects &amp; FAQs</span>
                     </a>
                     <a href="{{ route('admin.landing-cms.index', ['tab' => 'inquiries']) }}" class="{{ $subLinkClass(request()->routeIs('admin.landing-cms.*') && $cmsTab === 'inquiries', 'text-rose-900 bg-rose-50 font-semibold') }}">
                         <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.landing-cms.*') && $cmsTab === 'inquiries' ? 'bg-rose-600' : 'bg-slate-300' }}"></span>

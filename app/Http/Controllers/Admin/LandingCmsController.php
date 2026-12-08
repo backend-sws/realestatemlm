@@ -93,7 +93,7 @@ class LandingCmsController extends Controller
             $request->file('image_file'),
         );
 
-        return $this->respondWithResult($request, $result, 'admin.landing-cms.index', ['tab' => 'content']);
+        return $this->respondWithResult($request, $result, 'admin.landing-cms.index');
     }
 
     public function storeMediaItem(StoreLandingMediaRequest $request): RedirectResponse
@@ -107,7 +107,7 @@ class LandingCmsController extends Controller
 
         $result = $this->landingCmsService->createMediaItem($data);
 
-        return $this->respondWithResult($request, $result, 'admin.landing-cms.index', ['tab' => 'media']);
+        return $this->respondWithResult($request, $result, 'admin.landing-cms.index');
     }
 
     public function updateMediaItem(Request $request, LandingMediaItem $item): RedirectResponse
@@ -127,21 +127,21 @@ class LandingCmsController extends Controller
 
         $result = $this->landingCmsService->updateMediaItem($item, $validated);
 
-        return $this->respondWithResult($request, $result, 'admin.landing-cms.index', ['tab' => 'media']);
+        return $this->respondWithResult($request, $result, 'admin.landing-cms.index');
     }
 
     public function toggleMediaItem(Request $request, LandingMediaItem $item): RedirectResponse
     {
         $result = $this->landingCmsService->toggleMediaItem($item);
 
-        return $this->respondWithResult($request, $result, 'admin.landing-cms.index', ['tab' => 'media']);
+        return $this->respondWithResult($request, $result, 'admin.landing-cms.index');
     }
 
     public function destroyMediaItem(Request $request, LandingMediaItem $item): RedirectResponse
     {
         $result = $this->landingCmsService->deleteMediaItem($item);
 
-        return $this->respondWithResult($request, $result, 'admin.landing-cms.index', ['tab' => 'media']);
+        return $this->respondWithResult($request, $result, 'admin.landing-cms.index');
     }
 
     public function updateInquiry(Request $request, LandingInquiry $inquiry): RedirectResponse

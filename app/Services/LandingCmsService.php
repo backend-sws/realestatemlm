@@ -210,6 +210,10 @@ class LandingCmsService extends BaseService
                 ->orderBy('sort_order')
                 ->paginate(10, ['*'], 'media_page')
                 ->withQueryString(),
+            'galleryList' => LandingMediaItem::query()->where('type', 'gallery')->orderBy('sort_order')->latest('id')->get(),
+            'faqList' => LandingMediaItem::query()->where('type', 'faq')->orderBy('sort_order')->latest('id')->get(),
+            'testimonialList' => LandingMediaItem::query()->where('type', 'testimonial')->orderBy('sort_order')->latest('id')->get(),
+            'featuredProjectList' => LandingMediaItem::query()->where('type', 'featured_project')->orderBy('sort_order')->latest('id')->get(),
             'inquiries' => LandingInquiry::query()
                 ->when($inquiryStatus !== '', fn ($q) => $q->where('status', $inquiryStatus))
                 ->when($inquirySearch !== '', function ($query) use ($inquirySearch): void {
