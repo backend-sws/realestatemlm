@@ -884,10 +884,14 @@
                     @csrf
                     @method('PUT')
                     <input type="hidden" name="redirect_tab" value="options">
-                    <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="grid gap-4 sm:grid-cols-3">
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Display Label *</label>
                             <input type="text" name="label" value="{{ $opt->label }}" required class="form-control">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Value</label>
+                            <input type="text" name="value" value="{{ $opt->value }}" placeholder="e.g. 400-1000" class="form-control font-mono">
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Sort Order</label>

@@ -389,14 +389,19 @@ class LandingCmsService extends BaseService
     }
 
     /**
-     * @param  array{label: string, sort_order?: int}  $data
+     * @param  array{label: string, value?: ?string, sort_order?: int}  $data
      */
     public function updateFormOption(LandingFormOption $option, array $data): ServiceResult
     {
         return $this->runInTransaction(function () use ($option, $data): ServiceResult {
             $before = $option->toArray();
+            $value = isset($data['value']) && trim($data['value']) !== ''
+                ? strtolower(trim($data['value']))
+                : $option->value;
+
             $option->update([
                 'label' => $data['label'],
+                'value' => $value,
                 'sort_order' => (int) ($data['sort_order'] ?? $option->sort_order),
             ]);
 

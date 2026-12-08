@@ -69,6 +69,7 @@ class LandingCmsController extends Controller
     {
         $validated = $request->validate([
             'label' => ['required', 'string', 'min:2', 'max:120'],
+            'value' => ['nullable', 'string', 'max:120'],
             'sort_order' => ['nullable', 'integer', 'min:0'],
         ]);
 
