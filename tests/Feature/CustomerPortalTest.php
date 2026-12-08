@@ -12,9 +12,13 @@ use App\Models\Lead;
 use App\Models\Plot;
 use App\Models\Project;
 use App\Models\SalePayment;
+use App\Models\SupportTicket;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class CustomerPortalTest extends TestCase
@@ -205,5 +209,76 @@ class CustomerPortalTest extends TestCase
             'normalized_mobile' => $customer->mobile,
             'inquiry_type' => 'PLOT_CALLBACK',
         ]);
+    }
+
+    public function test_customer_can_edit_profile_upload_photo_and_use_helpdesk_support(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        Storage::fake('local');
+
+        $customer = User::query()->where('email', 'customer@realestatemlm.test')->firstOrFail();
+        $superAdmin = User::query()->where('email', 'superadmin@realestatemlm.test')->firstOrFail();
+
+        // 1. Profile & Photo tab renders
+        $this->actingAs($customer)->get('/customer/dashboard?tab=profile')
+            ->assertOk()
+            ->assertSee('My Profile &amp; Account Details', false)
+            ->assertSee('Save Profile Changes');
+
+        // 2. Customer updates profile details, photo, and password
+        $photo = UploadedFile::fake()->image('buyer-avatar.jpg', 300, 300);
+
+        $this->actingAs($customer)->put('/customer/profile', [
+            'name' => 'Priya Sharma Buyer',
+            'mobile' => '9876501234',
+            'email' => 'priya.updated@test.in',
+            'city' => 'Patna',
+            'address' => 'Kankarbagh Main Road',
+            'profile_photo' => $photo,
+            'current_password' => 'Password@123',
+            'new_password' => 'NewBuyerPass123',
+            'new_password_confirmation' => 'NewBuyerPass123',
+        ])->assertRedirect(route('customer.dashboard', ['tab' => 'profile']));
+
+        $freshCustomer = $customer->fresh();
+        $this->assertSame('Priya Sharma Buyer', $freshCustomer->name);
+        $this->assertSame('9876501234', $freshCustomer->mobile);
+        $this->assertSame('Patna', $freshCustomer->city);
+        $this->assertNotNull($freshCustomer->profile_photo_path);
+        $this->assertTrue(Hash::check('NewBuyerPass123', $freshCustomer->password));
+
+        $this->actingAs($freshCustomer)->get(route('profile.photo', $freshCustomer))->assertOk();
+
+        // 3. Helpdesk & Support tab + ticket creation + Admin reply flow
+        $this->actingAs($freshCustomer)->get('/customer/dashboard?tab=support')
+            ->assertOk()
+            ->assertSee('Raise a Helpdesk Request');
+
+        $this->actingAs($freshCustomer)->post('/customer/tickets', [
+            'category' => 'RECEIPT' === 'RECEIPT' ? 'PAYMENT' : 'GENERAL',
+            'subject' => 'Installment Receipt Missing Stamp',
+            'message' => 'Please share updated stamped payment receipt for booking.',
+        ])->assertRedirect(route('customer.dashboard', ['tab' => 'support']));
+
+        $ticket = SupportTicket::query()->where('user_id', $freshCustomer->id)->firstOrFail();
+        $this->assertNull($ticket->associate_id);
+
+        // Staff sees customer badge in Engagement Support Desk and replies
+        $this->actingAs($superAdmin)->get('/admin/engagement?tab=tickets')
+            ->assertOk()
+            ->assertSee($ticket->ticket_number)
+            ->assertSee('Customer')
+            ->assertSee('Installment Receipt Missing Stamp');
+
+        $this->actingAs($superAdmin)->patch("/admin/engagement/tickets/{$ticket->id}/reply", [
+            'status' => 'RESOLVED',
+            'admin_reply' => 'Stamped PDF receipt has been uploaded to your booking.',
+        ])->assertRedirect(route('admin.engagement.index', ['tab' => 'tickets']));
+
+        // Customer sees resolved status & team reply in portal
+        $this->actingAs($freshCustomer)->get('/customer/dashboard?tab=support')
+            ->assertOk()
+            ->assertSee('RESOLVED')
+            ->assertSee('Stamped PDF receipt has been uploaded to your booking.');
     }
 }

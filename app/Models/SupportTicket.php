@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable([
     'ticket_number',
     'associate_id',
+    'user_id',
     'category',
     'subject',
     'message',
@@ -34,6 +35,11 @@ class SupportTicket extends Model
     public function associate(): BelongsTo
     {
         return $this->belongsTo(Associate::class);
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 
     public function resolver(): BelongsTo

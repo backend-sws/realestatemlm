@@ -21,7 +21,7 @@ class DashboardController extends Controller
     public function index(Request $request): View
     {
         $tab = $request->string('tab')->toString();
-        $activeTab = in_array($tab, ['bookings', 'plots'], true) ? $tab : 'bookings';
+        $activeTab = in_array($tab, ['bookings', 'plots', 'profile', 'support'], true) ? $tab : 'bookings';
 
         $projectId = $request->filled('project_id') ? $request->integer('project_id') : null;
         $search = $request->string('search')->toString();
@@ -46,5 +46,41 @@ class DashboardController extends Controller
         $result = $this->portalService->requestPlotCallback($request->user(), $plot, $validated['notes'] ?? null);
 
         return $this->respondWithResult($request, $result, 'customer.dashboard', ['tab' => 'plots']);
+    }
+
+    public function updateProfile(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'min:2', 'max:120'],
+            'mobile' => ['required', 'string', 'min:10', 'max:20'],
+            'email' => ['required', 'email', 'max:160'],
+            'city' => ['nullable', 'string', 'max:100'],
+            'address' => ['nullable', 'string', 'max:255'],
+            'profile_photo' => ['nullable', 'image', 'max:4096'],
+            'remove_photo' => ['nullable', 'boolean'],
+            'current_password' => ['nullable', 'string'],
+            'new_password' => ['nullable', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        $result = $this->portalService->updateProfile(
+            $request->user(),
+            $validated,
+            $request->file('profile_photo'),
+        );
+
+        return $this->respondWithResult($request, $result, 'customer.dashboard', ['tab' => 'profile']);
+    }
+
+    public function storeTicket(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'category' => ['required', 'string', 'in:BOOKING,PAYMENT,INVOICE,SITE_VISIT,PROFILE,GENERAL'],
+            'subject' => ['required', 'string', 'min:4', 'max:150'],
+            'message' => ['required', 'string', 'min:10', 'max:2000'],
+        ]);
+
+        $result = $this->portalService->raiseSupportTicket($request->user(), $validated);
+
+        return $this->respondWithResult($request, $result, 'customer.dashboard', ['tab' => 'support']);
     }
 }

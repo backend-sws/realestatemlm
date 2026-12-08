@@ -7,8 +7,10 @@ namespace Tests\Feature;
 use App\Enums\UserRole;
 use App\Models\Associate;
 use App\Models\AuditLog;
+use App\Models\Booking;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\DemoWorkspaceSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -118,5 +120,19 @@ class AuthAndAdminDashboardTest extends TestCase
         $response = $this->actingAs($associateUser)->get('/admin/dashboard');
 
         $response->assertStatus(403);
+    }
+
+    public function test_super_admin_dashboard_renders_recent_bookings_with_valid_search_links(): void
+    {
+        $this->seed(DemoWorkspaceSeeder::class);
+
+        $superAdmin = User::query()->where('email', 'superadmin@realestatemlm.test')->firstOrFail();
+        $booking = Booking::query()->latest('id')->firstOrFail();
+
+        $response = $this->actingAs($superAdmin)->get('/admin/dashboard');
+
+        $response->assertStatus(200);
+        $response->assertSee($booking->booking_number);
+        $response->assertSee(route('admin.bookings.index', ['search' => $booking->booking_number]), false);
     }
 }

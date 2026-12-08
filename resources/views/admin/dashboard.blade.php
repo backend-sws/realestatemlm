@@ -335,7 +335,7 @@
                             @forelse ($recentBookings as $booking)
                                 <tr>
                                     <th scope="row">
-                                        <a href="{{ route('admin.bookings.show', $booking) }}" class="text-emerald-800 hover:underline">{{ $booking->booking_number }}</a>
+                                        <a href="{{ route('admin.bookings.index', ['search' => $booking->booking_number]) }}" class="text-emerald-800 hover:underline">{{ $booking->booking_number }}</a>
                                     </th>
                                     <td data-label="Buyer &amp; Plot">
                                         {{ $booking->lead?->name ?? 'Buyer' }} &middot; {{ $booking->plot?->plot_number ?? '-' }}

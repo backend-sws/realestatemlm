@@ -14,10 +14,14 @@ use App\Models\LandingInquiry;
 use App\Models\Lead;
 use App\Models\Plot;
 use App\Models\Project;
+use App\Models\SupportTicket;
 use App\Models\User;
 use App\Support\ServiceResult;
 use App\Traits\NormalizesContact;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 
 class CustomerPortalService extends BaseService
 {
@@ -82,6 +86,12 @@ class CustomerPortalService extends BaseService
             ->orderBy('name')
             ->get(['id', 'name', 'location']);
 
+        $tickets = SupportTicket::query()
+            ->with('resolver')
+            ->where('user_id', $customer->id)
+            ->latest()
+            ->get();
+
         return [
             'customer' => $customer,
             'bookings' => $bookings,
@@ -94,6 +104,7 @@ class CustomerPortalService extends BaseService
             ],
             'availablePlots' => $availablePlots,
             'projects' => $projects,
+            'tickets' => $tickets,
             'projectFilter' => $projectId,
             'search' => $search,
             'settings' => CompanySettings::query()->latest('policy_version')->first(),
@@ -167,6 +178,121 @@ class CustomerPortalService extends BaseService
         );
 
         return $this->ok("Callback request sent for Plot {$plot->plot_number} ({$projectLabel}). Our advisory team will contact you shortly.", $inquiry, 201);
+    }
+
+    /**
+     * Update a customer's personal profile, address, optional password, and profile photo.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function updateProfile(User $customer, array $data, ?UploadedFile $photoFile = null): ServiceResult
+    {
+        if (! $customer->hasRole(UserRole::Customer)) {
+            throw new UnauthorizedActionException('Only customer buyer accounts can update this profile.');
+        }
+
+        return $this->runInTransaction(function () use ($customer, $data, $photoFile): ServiceResult {
+            $locked = User::query()->lockForUpdate()->findOrFail($customer->id);
+            $before = $locked->only(['name', 'email', 'mobile', 'city', 'address', 'profile_photo_path']);
+
+            $normalizedMobile = $this->normalizeMobile((string) $data['mobile']);
+            $normalizedEmail = $this->normalizeEmail((string) $data['email']);
+
+            if ($normalizedMobile === null || strlen($normalizedMobile) !== 10) {
+                throw new BusinessRuleException('Please enter a valid 10-digit Indian mobile number.', 'INVALID_MOBILE');
+            }
+
+            if ($normalizedEmail === null) {
+                throw new BusinessRuleException('Please enter a valid email address.', 'INVALID_EMAIL');
+            }
+
+            if (User::query()->where('mobile', $normalizedMobile)->where('id', '!=', $locked->id)->exists()) {
+                throw new BusinessRuleException('This mobile number is already registered with another account.', 'DUPLICATE_MOBILE');
+            }
+
+            if (User::query()->where('email', $normalizedEmail)->where('id', '!=', $locked->id)->exists()) {
+                throw new BusinessRuleException('This email address is already registered with another account.', 'DUPLICATE_EMAIL');
+            }
+
+            $photoPath = $locked->profile_photo_path;
+
+            if (! empty($data['remove_photo']) && $photoPath !== null) {
+                Storage::disk('local')->delete($photoPath);
+                $photoPath = null;
+            }
+
+            if ($photoFile !== null) {
+                if ($photoPath !== null) {
+                    Storage::disk('local')->delete($photoPath);
+                }
+                $photoPath = Storage::disk('local')->putFile("avatars/{$locked->id}", $photoFile);
+            }
+
+            $updates = [
+                'name' => trim((string) $data['name']),
+                'mobile' => $normalizedMobile,
+                'email' => $normalizedEmail,
+                'city' => isset($data['city']) ? trim((string) $data['city']) : null,
+                'address' => isset($data['address']) ? trim((string) $data['address']) : null,
+                'profile_photo_path' => $photoPath,
+            ];
+
+            if (! empty($data['new_password'])) {
+                if (empty($data['current_password']) || ! Hash::check((string) $data['current_password'], (string) $locked->password)) {
+                    throw new BusinessRuleException('Current password does not match your account password.', 'INVALID_CURRENT_PASSWORD');
+                }
+                $updates['password'] = (string) $data['new_password'];
+            }
+
+            $locked->update($updates);
+
+            $this->recordAudit(
+                action: 'CUSTOMER_PROFILE_UPDATED',
+                entityType: User::class,
+                entityId: $locked->id,
+                before: $before,
+                after: $locked->fresh()->only(['name', 'email', 'mobile', 'city', 'address', 'profile_photo_path']),
+                reason: 'Customer updated self profile & photo',
+            );
+
+            return $this->ok('Your profile has been updated.', $locked->fresh());
+        });
+    }
+
+    /**
+     * Raise a helpdesk support ticket from the Customer Buyer Portal.
+     *
+     * @param  array{category: string, subject: string, message: string}  $data
+     */
+    public function raiseSupportTicket(User $customer, array $data): ServiceResult
+    {
+        if (! $customer->hasRole(UserRole::Customer)) {
+            throw new UnauthorizedActionException('Only customer accounts can submit buyer support tickets.');
+        }
+
+        return $this->runInTransaction(function () use ($customer, $data): ServiceResult {
+            $ticketNumber = 'TKT-'.now()->format('ymd').'-'.strtoupper(substr(uniqid(), -4));
+
+            $ticket = SupportTicket::query()->create([
+                'ticket_number' => $ticketNumber,
+                'associate_id' => null,
+                'user_id' => $customer->id,
+                'category' => strtoupper(trim((string) ($data['category'] ?? 'GENERAL'))),
+                'subject' => trim((string) $data['subject']),
+                'message' => trim((string) $data['message']),
+                'status' => 'OPEN',
+            ]);
+
+            $this->recordAudit(
+                action: 'CUSTOMER_SUPPORT_TICKET_OPENED',
+                entityType: SupportTicket::class,
+                entityId: $ticket->id,
+                after: $ticket->only(['ticket_number', 'user_id', 'category', 'subject']),
+                reason: "Customer {$customer->email} opened helpdesk ticket",
+            );
+
+            return $this->ok("Support ticket {$ticketNumber} submitted. Our team will respond shortly.", $ticket, 201);
+        });
     }
 
     /**

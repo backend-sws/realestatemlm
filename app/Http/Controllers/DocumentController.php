@@ -17,6 +17,7 @@ use App\Traits\NormalizesContact;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DocumentController extends Controller
@@ -129,5 +130,18 @@ class DocumentController extends Controller
         }
 
         return $email !== null && $booking->lead->normalized_email === $email;
+    }
+
+    public function profilePhoto(Request $request, User $user): BinaryFileResponse
+    {
+        $viewer = $request->user();
+        abort_unless($viewer->id === $user->id || $viewer->hasRole(UserRole::SuperAdmin, UserRole::SalesAdmin, UserRole::FinanceAdmin, UserRole::Auditor), 403);
+
+        $path = $user->profile_photo_path;
+        abort_if(empty($path) || ! Storage::disk('local')->exists($path), 404);
+
+        return response()->file(Storage::disk('local')->path($path), [
+            'Cache-Control' => 'private, max-age=3600',
+        ]);
     }
 }

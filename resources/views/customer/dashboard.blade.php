@@ -27,10 +27,15 @@
 
         {{-- Sub-Page Section Bar --}}
         <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-2xs">
-            <div class="text-xs text-slate-600">
-                Account: <strong class="text-slate-900">{{ $customer->name }}</strong>
-                <span class="mx-2 text-slate-300">|</span>
-                <span class="font-mono">{{ $customer->mobile }}</span>
+            <div class="flex items-center gap-3 text-xs text-slate-600 min-w-0">
+                @if (! empty($customer->profile_photo_path))
+                    <img src="{{ route('profile.photo', $customer) }}" alt="{{ $customer->name }} Photo" class="h-9 w-9 rounded-full object-cover border border-emerald-200 shrink-0">
+                @endif
+                <div class="min-w-0">
+                    Account: <strong class="text-slate-900">{{ $customer->name }}</strong>
+                    <span class="mx-2 text-slate-300">|</span>
+                    <span class="font-mono">{{ $customer->mobile }}</span>
+                </div>
             </div>
             <div class="flex flex-wrap items-center gap-2">
                 <a href="{{ route('customer.dashboard', ['tab' => 'bookings']) }}" class="rounded-xl px-3.5 py-2 text-xs font-semibold transition {{ $activeTab === 'bookings' ? 'bg-emerald-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100' }}">
@@ -38,6 +43,12 @@
                 </a>
                 <a href="{{ route('customer.dashboard', ['tab' => 'plots']) }}" class="rounded-xl px-3.5 py-2 text-xs font-semibold transition {{ $activeTab === 'plots' ? 'bg-emerald-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100' }}">
                     Plots for Sale ({{ $availablePlots->count() }})
+                </a>
+                <a href="{{ route('customer.dashboard', ['tab' => 'profile']) }}" class="rounded-xl px-3.5 py-2 text-xs font-semibold transition {{ $activeTab === 'profile' ? 'bg-emerald-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100' }}">
+                    My Profile &amp; Photo
+                </a>
+                <a href="{{ route('customer.dashboard', ['tab' => 'support']) }}" class="rounded-xl px-3.5 py-2 text-xs font-semibold transition {{ $activeTab === 'support' ? 'bg-emerald-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100' }}">
+                    Helpdesk ({{ $tickets->count() }})
                 </a>
             </div>
         </div>
@@ -280,6 +291,188 @@
                     @endforelse
                 </div>
             </section>
+        @endif
+
+        {{-- TAB 3: CUSTOMER PROFILE & PHOTO --}}
+        @if ($activeTab === 'profile')
+            <section class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-sm space-y-6">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900">My Profile &amp; Account Details</h2>
+                        <p class="text-xs text-slate-600 mt-0.5">Update your contact number, address, profile photo, or account password.</p>
+                    </div>
+                </div>
+
+                @if ($errors->any())
+                    <div class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800 space-y-1">
+                        @foreach ($errors->all() as $error)
+                            <div>{{ $error }}</div>
+                        @endforeach
+                    </div>
+                @endif
+
+                <form method="POST" action="{{ route('customer.profile.update') }}" enctype="multipart/form-data" class="space-y-6">
+                    @csrf
+                    @method('PUT')
+
+                    <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 flex flex-wrap items-center gap-5">
+                        @if (! empty($customer->profile_photo_path))
+                            <img src="{{ route('profile.photo', $customer) }}" alt="{{ $customer->name }} Photo" class="h-20 w-20 rounded-full object-cover border-2 border-emerald-200 shadow-xs shrink-0">
+                        @else
+                            <span class="inline-flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-600 to-teal-700 text-white font-display text-2xl font-bold shadow-xs">
+                                {{ strtoupper(substr((string) $customer->name, 0, 2)) }}
+                            </span>
+                        @endif
+
+                        <div class="flex-1 min-w-0 space-y-2">
+                            <label for="cust-photo" class="block text-xs font-bold text-slate-800">Profile Photo (PNG / JPG / WEBP)</label>
+                            <input id="cust-photo" name="profile_photo" type="file" accept="image/*" class="form-control bg-white text-xs">
+                            @if (! empty($customer->profile_photo_path))
+                                <label class="inline-flex items-center gap-2 text-xs text-rose-700 font-medium cursor-pointer">
+                                    <input type="checkbox" name="remove_photo" value="1" class="accent-rose-600">
+                                    <span>Remove current profile photo</span>
+                                </label>
+                            @endif
+                        </div>
+                    </div>
+
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label for="cust-name" class="block text-xs font-semibold text-slate-700 mb-1">Full Name *</label>
+                            <input id="cust-name" name="name" type="text" required value="{{ old('name', $customer->name) }}" class="form-control">
+                        </div>
+                        <div>
+                            <label for="cust-mobile" class="block text-xs font-semibold text-slate-700 mb-1">Mobile Number *</label>
+                            <input id="cust-mobile" name="mobile" type="text" required value="{{ old('mobile', $customer->mobile) }}" class="form-control">
+                        </div>
+                        <div>
+                            <label for="cust-email" class="block text-xs font-semibold text-slate-700 mb-1">Email Address *</label>
+                            <input id="cust-email" name="email" type="email" required value="{{ old('email', $customer->email) }}" class="form-control">
+                        </div>
+                        <div>
+                            <label for="cust-city" class="block text-xs font-semibold text-slate-700 mb-1">City</label>
+                            <input id="cust-city" name="city" type="text" value="{{ old('city', $customer->city) }}" placeholder="e.g. Patna, Bihar" class="form-control">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label for="cust-address" class="block text-xs font-semibold text-slate-700 mb-1">Residential / Correspondence Address</label>
+                            <input id="cust-address" name="address" type="text" value="{{ old('address', $customer->address) }}" placeholder="House No, Street, Area..." class="form-control">
+                        </div>
+                    </div>
+
+                    <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+                        <div class="text-xs font-bold text-slate-800">Change Password (Optional — leave blank to keep existing)</div>
+                        <div class="grid gap-4 sm:grid-cols-3">
+                            <div>
+                                <label for="cust-cur-pw" class="block text-xs font-semibold text-slate-700 mb-1">Current Password</label>
+                                <input id="cust-cur-pw" name="current_password" type="password" class="form-control bg-white">
+                            </div>
+                            <div>
+                                <label for="cust-new-pw" class="block text-xs font-semibold text-slate-700 mb-1">New Password</label>
+                                <input id="cust-new-pw" name="new_password" type="password" minlength="8" class="form-control bg-white">
+                            </div>
+                            <div>
+                                <label for="cust-conf-pw" class="block text-xs font-semibold text-slate-700 mb-1">Confirm New Password</label>
+                                <input id="cust-conf-pw" name="new_password_confirmation" type="password" minlength="8" class="form-control bg-white">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <button type="submit" class="btn-primary">Save Profile Changes</button>
+                    </div>
+                </form>
+            </section>
+        @endif
+
+        {{-- TAB 4: HELPDESK & SUPPORT TICKETS --}}
+        @if ($activeTab === 'support')
+            <div class="grid gap-6 lg:grid-cols-12 items-start">
+                <section class="lg:col-span-5 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-sm space-y-5">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900">Raise a Helpdesk Request</h2>
+                        <p class="text-xs text-slate-600 mt-0.5">Facing any issue with your booking, payment slip, invoice, or site visit? Write to our support team.</p>
+                    </div>
+
+                    <div class="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 text-xs text-emerald-950 space-y-1">
+                        <div class="font-bold">Direct Buyer Support Desk</div>
+                        @if (! empty($siteBrand['phone']))
+                            <div>Phone: <strong>{{ $siteBrand['phone'] }}</strong></div>
+                        @endif
+                        @if (! empty($siteBrand['email']))
+                            <div>Email: <strong>{{ $siteBrand['email'] }}</strong></div>
+                        @endif
+                        <div>Hours: {{ $siteBrand['hours'] ?? 'Mon–Sat, 10:00 AM – 6:30 PM IST' }}</div>
+                    </div>
+
+                    <form method="POST" action="{{ route('customer.tickets.store') }}" class="space-y-4">
+                        @csrf
+                        <div>
+                            <label for="cust-tkt-cat" class="block text-xs font-semibold text-slate-700 mb-1">Issue Category *</label>
+                            <select id="cust-tkt-cat" name="category" required class="form-control">
+                                <option value="BOOKING">Plot Booking / Allotment</option>
+                                <option value="PAYMENT">Payment / Receipt Issue</option>
+                                <option value="INVOICE">Invoice / Registry Papers</option>
+                                <option value="SITE_VISIT">Site Visit Assistance</option>
+                                <option value="PROFILE">Account / Profile Update</option>
+                                <option value="GENERAL">Other Query</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="cust-tkt-sub" class="block text-xs font-semibold text-slate-700 mb-1">Subject *</label>
+                            <input id="cust-tkt-sub" name="subject" type="text" required placeholder="e.g. Receipt slip correction for Plot A-101" class="form-control">
+                        </div>
+
+                        <div>
+                            <label for="cust-tkt-msg" class="block text-xs font-semibold text-slate-700 mb-1">Details / Message *</label>
+                            <textarea id="cust-tkt-msg" name="message" rows="4" required placeholder="Please describe your question or issue clearly..." class="form-control"></textarea>
+                        </div>
+
+                        <button type="submit" class="btn-primary w-full justify-center">Submit Helpdesk Ticket</button>
+                    </form>
+                </section>
+
+                <section class="lg:col-span-7 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-sm space-y-4">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900">My Support Tickets ({{ $tickets->count() }})</h2>
+                        <p class="text-xs text-slate-500">Track team responses and status updates on your submitted issues.</p>
+                    </div>
+
+                    <div class="space-y-3">
+                        @forelse ($tickets as $tkt)
+                            <article class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-2">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span class="font-mono text-xs font-bold text-slate-900">{{ $tkt->ticket_number }}</span>
+                                        <span class="rounded-full bg-white border border-slate-200 px-2.5 py-0.5 text-[10px] font-bold text-slate-700">{{ $tkt->category }}</span>
+                                    </div>
+                                    <span class="rounded-full px-2.5 py-0.5 text-[11px] font-bold {{ in_array($tkt->status, ['RESOLVED', 'CLOSED'], true) ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900' }}">
+                                        {{ $tkt->status }}
+                                    </span>
+                                </div>
+
+                                <h3 class="text-sm font-bold text-slate-900">{{ $tkt->subject }}</h3>
+                                <p class="text-xs text-slate-600 leading-relaxed">{{ $tkt->message }}</p>
+
+                                @if ($tkt->admin_reply)
+                                    <div class="mt-2 rounded-lg border border-emerald-200 bg-emerald-50/80 p-3 text-xs text-emerald-950">
+                                        <div class="font-bold text-emerald-900">Support Team Reply:</div>
+                                        <p class="mt-0.5">{{ $tkt->admin_reply }}</p>
+                                    </div>
+                                @endif
+
+                                <div class="text-[11px] text-slate-400">
+                                    Submitted: {{ $tkt->created_at?->format('d M Y, h:i A') }}
+                                </div>
+                            </article>
+                        @empty
+                            <div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-xs text-slate-500">
+                                You have not raised any helpdesk tickets yet.
+                            </div>
+                        @endforelse
+                    </div>
+                </section>
+            </div>
         @endif
     </div>
 @endsection

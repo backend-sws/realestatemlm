@@ -165,9 +165,13 @@
                         popovertargetaction="toggle"
                         class="inline-flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-left hover:bg-slate-50 hover:border-slate-300 transition cursor-pointer shadow-2xs"
                     >
-                        <span class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-emerald-600 to-teal-700 text-white font-display text-xs font-bold">
-                            {{ $initials ?: 'U' }}
-                        </span>
+                        @if (! empty($user?->profile_photo_path))
+                            <img src="{{ route('profile.photo', $user) }}" alt="{{ $user?->name }} Photo" class="h-8 w-8 rounded-full object-cover border border-emerald-200">
+                        @else
+                            <span class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-emerald-600 to-teal-700 text-white font-display text-xs font-bold">
+                                {{ $initials ?: 'U' }}
+                            </span>
+                        @endif
                         <span class="hidden sm:block leading-tight">
                             <span class="block text-xs font-semibold text-slate-900">{{ $user?->name }}</span>
                             <span class="block text-[10px] font-semibold uppercase tracking-wider text-emerald-700">{{ $role?->label() }}</span>
@@ -210,6 +214,12 @@
                                 </a>
                                 <a href="{{ route('customer.dashboard', ['tab' => 'plots']) }}" class="block rounded-lg px-3 py-2 font-medium text-slate-700 hover:bg-slate-100">
                                     Plots for Sale
+                                </a>
+                                <a href="{{ route('customer.dashboard', ['tab' => 'profile']) }}" class="block rounded-lg px-3 py-2 font-medium text-slate-700 hover:bg-slate-100">
+                                    My Profile &amp; Photo
+                                </a>
+                                <a href="{{ route('customer.dashboard', ['tab' => 'support']) }}" class="block rounded-lg px-3 py-2 font-medium text-slate-700 hover:bg-slate-100">
+                                    Helpdesk &amp; Support
                                 </a>
                             @endif
                             <form method="POST" action="{{ route('logout') }}" class="pt-1 border-t border-slate-100">

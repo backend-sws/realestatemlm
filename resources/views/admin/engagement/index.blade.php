@@ -83,11 +83,11 @@
         {{-- TAB 2: SUPPORT TICKETS --}}
         @if ($activeTab === 'tickets')
             <section class="space-y-4">
-                <x-ui.table id="admin-tickets-table" :caption="'Associate Support Tickets (' . $tickets->total() . ')'">
+                <x-ui.table id="admin-tickets-table" :caption="'Support Tickets — Associates & Customers (' . $tickets->total() . ')'">
                     <thead>
                         <tr>
                             <th scope="col">Ticket No.</th>
-                            <th scope="col">Associate</th>
+                            <th scope="col">Raised By</th>
                             <th scope="col">Subject &amp; Message</th>
                             <th scope="col">Status</th>
                             <th scope="col">Staff Response</th>
@@ -97,7 +97,17 @@
                         @forelse ($tickets as $tkt)
                             <tr>
                                 <th scope="row">{{ $tkt->ticket_number }}</th>
-                                <td data-label="Associate">{{ $tkt->associate?->associate_code }} — {{ $tkt->associate?->user?->name }}</td>
+                                <td data-label="Raised By">
+                                    @if ($tkt->associate)
+                                        <span class="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-800 mr-1">Associate</span>
+                                        {{ $tkt->associate->associate_code }} — {{ $tkt->associate->user?->name }}
+                                    @elseif ($tkt->user)
+                                        <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-800 mr-1">Customer</span>
+                                        {{ $tkt->user->name }} ({{ $tkt->user->mobile }})
+                                    @else
+                                        —
+                                    @endif
+                                </td>
                                 <td data-label="Message" class="text-xs">
                                     <div class="font-bold text-slate-900">{{ $tkt->subject }} ({{ $tkt->category }})</div>
                                     <div class="text-slate-600 mt-0.5">{{ $tkt->message }}</div>

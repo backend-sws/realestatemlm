@@ -38,7 +38,7 @@ class EngagementController extends Controller
                 RewardClaimStatus::Delivered,
                 RewardClaimStatus::RejectedOnHold,
             ],
-            'tickets' => SupportTicket::query()->with(['associate.user', 'resolver'])->latest()->paginate(15, ['*'], 'tickets_page')->withQueryString(),
+            'tickets' => SupportTicket::query()->with(['associate.user', 'user', 'resolver'])->latest()->paginate(15, ['*'], 'tickets_page')->withQueryString(),
             'announcements' => Announcement::query()->with('creator')->latest()->paginate(15, ['*'], 'ann_page')->withQueryString(),
         ]);
     }

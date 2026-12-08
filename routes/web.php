@@ -262,6 +262,7 @@ Route::prefix('associate')
     });
 
 Route::middleware('auth')->group(function (): void {
+    Route::get('/profile-photo/{user}', [DocumentController::class, 'profilePhoto'])->name('profile.photo');
     Route::get('/associates/{associate}/kyc-documents/{type}', [DocumentController::class, 'kycDocument'])->name('documents.kyc');
     Route::get('/payments/{payment}/slip', [DocumentController::class, 'paymentSlip'])->name('documents.payment-slip');
     Route::get('/bookings/{booking}/registry-document', [DocumentController::class, 'registryDocument'])->name('documents.registry');
@@ -276,4 +277,6 @@ Route::prefix('customer')
         Route::get('/dashboard', [CustomerDashboardController::class, 'index'])->name('dashboard');
         Route::get('/bookings/{booking}/invoice', [CustomerDashboardController::class, 'invoice'])->name('bookings.invoice');
         Route::post('/plots/{plot}/inquire', [CustomerDashboardController::class, 'inquirePlot'])->name('plots.inquire');
+        Route::put('/profile', [CustomerDashboardController::class, 'updateProfile'])->name('profile.update');
+        Route::post('/tickets', [CustomerDashboardController::class, 'storeTicket'])->name('tickets.store');
     });

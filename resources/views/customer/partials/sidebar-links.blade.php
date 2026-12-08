@@ -44,4 +44,34 @@
             <span class="sidebar-label truncate">Plots for Sale</span>
         </a>
     </li>
+    <li>
+        <a
+            href="{{ route('customer.dashboard', ['tab' => 'profile']) }}"
+            data-tooltip="My Profile & Photo"
+            @if (! $isInvoice && $currentTab === 'profile') aria-current="page" @endif
+            class="{{ $linkClass(! $isInvoice && $currentTab === 'profile', 'bg-indigo-50/90 border-indigo-200 text-indigo-950') }}"
+        >
+            <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-indigo-100/80 text-indigo-700">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" />
+                </svg>
+            </span>
+            <span class="sidebar-label truncate">My Profile &amp; Photo</span>
+        </a>
+    </li>
+    <li>
+        <a
+            href="{{ route('customer.dashboard', ['tab' => 'support']) }}"
+            data-tooltip="Helpdesk & Support"
+            @if (! $isInvoice && $currentTab === 'support') aria-current="page" @endif
+            class="{{ $linkClass(! $isInvoice && $currentTab === 'support', 'bg-amber-50/90 border-amber-200 text-amber-950') }}"
+        >
+            <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-100/80 text-amber-700">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                </svg>
+            </span>
+            <span class="sidebar-label truncate">Helpdesk &amp; Support</span>
+        </a>
+    </li>
 </ul>
