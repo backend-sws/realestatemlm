@@ -207,21 +207,21 @@ class PhaseFourPayoutsAndReversalsTest extends TestCase
         $noKycLine = PayoutLine::query()->where('payout_batch_id', $batch->id)->where('associate_id', $noKycSeller->id)->firstOrFail();
 
         // Math Reconciliation (A15):
-        // RE-1001 earns Direct ₹20,000 (5% of 4L) + Team Differential ₹2,000 (Rank 2: 7% - 5% = 2% of 1L downline sale) => Total ₹22,000.
-        // TDS = 5% of ₹22,000 = ₹1,100. Loan = ₹1,000. Processing = ₹0. Payable = ₹19,900.
-        $this->assertSame(20000.0, (float) $sellerLine->direct_income);
-        $this->assertSame(2000.0, (float) $sellerLine->team_income);
-        $this->assertSame(22000.0, (float) $sellerLine->total_income);
-        $this->assertSame(1100.0, (float) $sellerLine->tds_amount);
+        // RE-1001 earns Direct ₹1,00,000 (5% of 20L paid) + Team Differential ₹20,000 (Rank 2: 7% - 5% = 2% of 10L downline paid) => Total ₹1,20,000.
+        // TDS = 5% of ₹1,20,000 = ₹6,000. Loan = ₹1,000. Processing = ₹0. Payable = ₹1,13,000.
+        $this->assertSame(100000.0, (float) $sellerLine->direct_income);
+        $this->assertSame(20000.0, (float) $sellerLine->team_income);
+        $this->assertSame(120000.0, (float) $sellerLine->total_income);
+        $this->assertSame(6000.0, (float) $sellerLine->tds_amount);
         $this->assertSame(0.0, (float) $sellerLine->processing_charge);
         $this->assertSame(1000.0, (float) $sellerLine->loan_deduction);
-        $this->assertSame(19900.0, (float) $sellerLine->payable_amount);
+        $this->assertSame(113000.0, (float) $sellerLine->payable_amount);
         $this->assertSame('READY', $sellerLine->paid_status);
 
         // No-KYC seller held in carry_forward with ₹0 payable
         $this->assertSame('ON_HOLD', $noKycLine->paid_status);
         $this->assertSame(0.0, (float) $noKycLine->payable_amount);
-        $this->assertSame(5000.0, (float) $noKycLine->carry_forward);
+        $this->assertSame(50000.0, (float) $noKycLine->carry_forward);
 
         // Finance Admin CANNOT authorize batch release (Super Admin only)
         $this->actingAs($financeAdmin)->post("/admin/payouts/batches/{$batch->id}/authorize", [
@@ -309,7 +309,7 @@ class PhaseFourPayoutsAndReversalsTest extends TestCase
             ->where('booking_id', $booking1->id)
             ->where('income_type', IncomeType::Reversal->value)
             ->firstOrFail();
-        $this->assertSame(-5000.0, (float) $revComm->amount);
+        $this->assertSame(-100000.0, (float) $revComm->amount);
         $this->assertSame($entry1->id, $revComm->reversal_of_id);
 
         $revVol = AssociateBusinessLedger::query()
@@ -318,8 +318,8 @@ class PhaseFourPayoutsAndReversalsTest extends TestCase
             ->firstOrFail();
         $this->assertSame(-2000000.0, (float) $revVol->self_business_delta);
 
-        // Booking 2: ₹2,00,000 brokerage * 5% = ₹10,000 -> Next Batch automatically claws back -₹5,000 in back_forward => Payable ₹5,000!
-        $booking2 = $this->createVerifiedSaleWithCommission($financeAdmin, $seller, 2000000.0, 200000.0, '502');
+        // Booking 2: ₹30,00,000 paid * 5% = ₹1,50,000 -> Next Batch automatically claws back -₹1,00,000 in back_forward => Payable ₹50,000!
+        $booking2 = $this->createVerifiedSaleWithCommission($financeAdmin, $seller, 3000000.0, 200000.0, '502');
         $entry2 = CommissionLedger::query()->where('booking_id', $booking2->id)->firstOrFail();
         $this->actingAs($financeAdmin)->patch("/admin/commissions/entries/{$entry2->id}/decide", [
             'decision' => 'APPROVE',
@@ -333,10 +333,10 @@ class PhaseFourPayoutsAndReversalsTest extends TestCase
         $batch2 = PayoutBatch::query()->latest('id')->firstOrFail();
         $line2 = PayoutLine::query()->where('payout_batch_id', $batch2->id)->firstOrFail();
 
-        $this->assertSame(10000.0, (float) $line2->direct_income);
-        $this->assertSame(-5000.0, (float) $line2->back_forward);
-        $this->assertSame(5000.0, (float) $line2->total_income);
-        $this->assertSame(5000.0, (float) $line2->payable_amount);
+        $this->assertSame(150000.0, (float) $line2->direct_income);
+        $this->assertSame(-100000.0, (float) $line2->back_forward);
+        $this->assertSame(50000.0, (float) $line2->total_income);
+        $this->assertSame(50000.0, (float) $line2->payable_amount);
 
         // Reports Hub & CSV export work for all 7 reports
         foreach (['sales', 'business_volume', 'genealogy', 'commission_detail', 'payout', 'reward', 'audit'] as $rep) {

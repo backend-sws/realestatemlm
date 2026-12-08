@@ -382,10 +382,6 @@
                     $payTab = $activeTab !== '' ? $activeTab : 'batches';
                 @endphp
                 <div class="sidebar-dropdown-items mt-1 ml-4 pl-2.5 border-l border-slate-200 space-y-0.5 pr-1">
-                    <a href="{{ route('admin.brokerage.index') }}" class="{{ $subLinkClass(request()->routeIs('admin.brokerage.*'), 'text-amber-900 bg-amber-50 font-semibold') }}">
-                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.brokerage.*') ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
-                        <span>Brokerage Receipts</span>
-                    </a>
                     <a href="{{ route('admin.commissions.index', ['tab' => 'preview']) }}" class="{{ $subLinkClass(request()->routeIs('admin.commissions.*') && $finTab === 'preview', 'text-amber-900 bg-amber-50 font-semibold') }}">
                         <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.commissions.*') && $finTab === 'preview' ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
                         <span>Commission Preview</span>

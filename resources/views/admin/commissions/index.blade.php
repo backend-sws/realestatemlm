@@ -2,7 +2,7 @@
 
 @section('title', 'Commissions & Volume — ' . config('app.name'))
 @section('page-title', 'Differential Commission Engine & Business Volume')
-@section('page-subtitle', 'Cleared-brokerage chain calculation (max 18% cap), approvals, and Self vs Group Business ledgers')
+@section('page-subtitle', 'Paid-amount chain calculation (max 18% cap), approvals, and Self vs Group Business ledgers')
 
 @section('content')
     <div class="space-y-5 w-full">
@@ -39,7 +39,7 @@
                 <div class="flex flex-wrap items-end justify-between gap-4 border-b border-slate-100 pb-4">
                     <div>
                         <h2 class="text-base font-bold text-slate-900">Differential Payout Preview</h2>
-                        <p class="text-xs text-slate-600">Select an eligible booking to inspect direct + upline chain spread on cleared brokerage (capped at {{ number_format((float) ($settings?->max_commission_cap ?? 18), 0) }}%).</p>
+                        <p class="text-xs text-slate-600">Select an eligible booking to inspect direct + upline chain spread on customer paid amount (capped at {{ number_format((float) ($settings?->max_commission_cap ?? 18), 0) }}%).</p>
                     </div>
 
                     <form method="GET" action="{{ route('admin.commissions.index') }}" class="flex flex-wrap items-end gap-2">
@@ -49,7 +49,7 @@
                             <select name="booking_id" class="form-control">
                                 @forelse ($eligibleBookings as $eb)
                                     <option value="{{ $eb->id }}" @selected($selectedBooking?->id === $eb->id)>
-                                        {{ $eb->booking_number }} — {{ $eb->plot?->plot_number }} (Brokerage ₹{{ number_format($eb->totalClearedBrokerage()) }})
+                                        {{ $eb->booking_number }} — {{ $eb->plot?->plot_number }} (Paid ₹{{ number_format($eb->totalPaidAmount()) }})
                                     </option>
                                 @empty
                                     <option value="">No commission-eligible bookings yet</option>
@@ -63,7 +63,7 @@
                 @if ($preview !== null && $selectedBooking !== null)
                     <div class="grid gap-3 sm:grid-cols-4">
                         <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Cleared Brokerage Base</div>
+                            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Customer Paid Base</div>
                             <div class="mt-1 text-xl font-bold text-slate-900">₹{{ number_format($preview['commission_base'], 2) }}</div>
                         </div>
                         <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4">
@@ -125,7 +125,7 @@
                     </x-ui.table>
                 @else
                     <div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-10 text-center text-sm text-slate-500">
-                        No commission-eligible booking available yet. Verify full customer payment, sale verification, and cleared brokerage receipt first.
+                        No commission-eligible booking available yet. Record a customer payment on a booking first.
                     </div>
                 @endif
             </section>

@@ -166,50 +166,32 @@ class PhaseTwoWorkflowTest extends TestCase
             'plot_id' => $plot->id,
             'seller_associate_id' => $seller->id,
             'agreed_price' => 2000000,
-            'token_amount' => 200000,
+            'token_amount' => 0,
             'payment_mode' => 'BANK_TRANSFER',
         ]);
         $booking = Booking::query()->where('plot_id', $plot->id)->firstOrFail();
 
-        // A06: Booking with token alone is NOT commission eligible
+        // A06: Booking with 0 payment is NOT commission eligible
         $this->assertFalse($booking->fresh()->isCommissionEligible());
 
-        // Complete remaining payment
+        // First customer installment (₹2,00,000) -> becomes eligible immediately & generates commission on ₹2,00,000
+        $this->actingAs($financeAdmin)->post("/admin/bookings/{$booking->id}/payments", [
+            'paid_amount' => 200000,
+            'payment_mode' => 'BANK_TRANSFER',
+            'bank_reference' => 'UTR100001',
+        ]);
+        $this->assertTrue($booking->fresh()->isCommissionEligible());
+        $this->assertSame(200000.0, $booking->fresh()->totalPaidAmount());
+
+        // Second customer installment (₹18,00,000) -> incremental commission generated on ₹18,00,000
         $this->actingAs($financeAdmin)->post("/admin/bookings/{$booking->id}/payments", [
             'paid_amount' => 1800000,
             'payment_mode' => 'BANK_TRANSFER',
             'bank_reference' => 'UTR123456',
         ]);
-        $this->assertFalse($booking->fresh()->isCommissionEligible());
-
-        // Verify sale
-        $this->actingAs($superAdmin)->patch("/admin/bookings/{$booking->id}/verify", [
-            'registry_status' => 'VERIFIED',
-            'verify_sale' => '1',
-            'notes' => 'All buyer and RERA docs verified',
-        ]);
-        $this->assertFalse($booking->fresh()->isCommissionEligible());
-
-        // Role guard: Project Manager cannot confirm brokerage
-        $this->actingAs($projectManager)->post('/admin/brokerage', [
-            'booking_id' => $booking->id,
-            'invoice_number' => 'INV-UNAUTH',
-            'gross_brokerage' => 47200,
-            'cleared_date' => now()->toDateString(),
-        ])->assertStatus(403);
-
-        // A07: Finance confirms brokerage = 47200 gross - 7200 GST = 40000 commissionable base
-        $this->actingAs($financeAdmin)->post('/admin/brokerage', [
-            'booking_id' => $booking->id,
-            'invoice_number' => 'INV-2026-001',
-            'gross_brokerage' => 47200,
-            'gst_tax_component' => 7200,
-            'external_broker_share' => 0,
-            'cleared_date' => now()->toDateString(),
-        ])->assertRedirect(route('admin.brokerage.index'));
 
         $booking->refresh();
-        $this->assertSame(40000.0, $booking->totalClearedBrokerage());
+        $this->assertSame(2000000.0, $booking->totalPaidAmount());
         $this->assertTrue($booking->isCommissionEligible());
     }
 }

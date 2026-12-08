@@ -113,31 +113,48 @@ class BusinessVolumeService extends BaseService
                 throw new BusinessRuleException('Cancelled bookings cannot receive business volume credit.', 'BOOKING_CANCELLED');
             }
 
-            if (! $locked->isCommissionEligible() && $locked->sale_verified_at === null) {
-                throw new BusinessRuleException('Sale must be verified or commission eligible before crediting business volume.', 'SALE_NOT_VERIFIED');
+            if (! $locked->isCommissionEligible() && $locked->sale_verified_at === null && $locked->totalPaidAmount() <= 0) {
+                throw new BusinessRuleException('Customer payment must be recorded before crediting business volume.', 'SALE_NOT_VERIFIED');
             }
 
-            if (AssociateBusinessLedger::query()->where('booking_id', $locked->id)->where('entry_type', 'CREDIT')->exists()) {
-                return $this->ok("Business volume already credited for {$locked->booking_number}.");
+            $totalPaid = round($locked->totalPaidAmount(), 2);
+            $alreadyCredited = round((float) AssociateBusinessLedger::query()
+                ->where('booking_id', $locked->id)
+                ->where('associate_id', $locked->seller_associate_id)
+                ->where('entry_type', 'CREDIT')
+                ->sum('self_business_delta'), 2);
+
+            $volumeAmount = round($totalPaid - $alreadyCredited, 2);
+            if ($volumeAmount <= 0.0) {
+                return $this->ok("Business volume already up-to-date for {$locked->booking_number}.");
             }
 
             $settings = CompanySettings::query()->latest('policy_version')->first();
             $window = $this->periodWindow($settings?->qualification_period);
-            $volumeAmount = $locked->netPayablePrice();
 
             $seller = Associate::query()->with('sponsor')->findOrFail($locked->seller_associate_id);
 
             // Credit seller's Self Business only (own sales excluded from Group Business)
-            AssociateBusinessLedger::query()->create([
-                'associate_id' => $seller->id,
-                'booking_id' => $locked->id,
-                'self_business_delta' => $volumeAmount,
-                'group_business_delta' => 0.00,
-                'period_key' => $window['key'],
-                'entry_type' => 'CREDIT',
-                'notes' => "Direct sale {$locked->booking_number}",
-                'created_by' => $actor->id,
-            ]);
+            $sellerLedger = AssociateBusinessLedger::query()
+                ->where('associate_id', $seller->id)
+                ->where('booking_id', $locked->id)
+                ->where('entry_type', 'CREDIT')
+                ->first();
+
+            if ($sellerLedger !== null) {
+                $sellerLedger->increment('self_business_delta', $volumeAmount);
+            } else {
+                AssociateBusinessLedger::query()->create([
+                    'associate_id' => $seller->id,
+                    'booking_id' => $locked->id,
+                    'self_business_delta' => $volumeAmount,
+                    'group_business_delta' => 0.00,
+                    'period_key' => $window['key'],
+                    'entry_type' => 'CREDIT',
+                    'notes' => "Direct sale {$locked->booking_number}",
+                    'created_by' => $actor->id,
+                ]);
+            }
 
             // Walk upline sponsor chain with cycle protection
             $visited = [$seller->id => true];
@@ -150,16 +167,26 @@ class BusinessVolumeService extends BaseService
                 }
                 $visited[$current->id] = true;
 
-                AssociateBusinessLedger::query()->create([
-                    'associate_id' => $current->id,
-                    'booking_id' => $locked->id,
-                    'self_business_delta' => 0.00,
-                    'group_business_delta' => $volumeAmount,
-                    'period_key' => $window['key'],
-                    'entry_type' => 'CREDIT',
-                    'notes' => "Downline sale {$locked->booking_number} by {$seller->associate_code}",
-                    'created_by' => $actor->id,
-                ]);
+                $uplineLedger = AssociateBusinessLedger::query()
+                    ->where('associate_id', $current->id)
+                    ->where('booking_id', $locked->id)
+                    ->where('entry_type', 'CREDIT')
+                    ->first();
+
+                if ($uplineLedger !== null) {
+                    $uplineLedger->increment('group_business_delta', $volumeAmount);
+                } else {
+                    AssociateBusinessLedger::query()->create([
+                        'associate_id' => $current->id,
+                        'booking_id' => $locked->id,
+                        'self_business_delta' => 0.00,
+                        'group_business_delta' => $volumeAmount,
+                        'period_key' => $window['key'],
+                        'entry_type' => 'CREDIT',
+                        'notes' => "Downline sale {$locked->booking_number} by {$seller->associate_code}",
+                        'created_by' => $actor->id,
+                    ]);
+                }
 
                 $uplineCount++;
                 $current = $current->sponsor_id ? Associate::query()->find($current->sponsor_id) : null;

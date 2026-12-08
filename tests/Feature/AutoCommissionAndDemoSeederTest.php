@@ -89,31 +89,31 @@ class AutoCommissionAndDemoSeederTest extends TestCase
             'customer_lead_id' => $lead->id,
             'plot_id' => $plot->id,
             'seller_associate_id' => $childAssoc->id,
-            'agreed_price' => 1000000,
-            'token_amount' => 1000000,
+            'agreed_price' => 1800000,
+            'token_amount' => 0,
             'payment_mode' => 'BANK_TRANSFER',
         ])->assertRedirect(route('admin.bookings.index'));
 
         $booking = Booking::query()->where('plot_id', $plot->id)->firstOrFail();
 
-        // Record brokerage first (still not verified) -> 0 commissions yet
-        $this->actingAs($financeAdmin)->post('/admin/brokerage', [
-            'booking_id' => $booking->id,
-            'invoice_number' => 'INV-AUTO-1',
-            'gross_brokerage' => 40000,
-            'cleared_date' => now()->toDateString(),
-        ])->assertRedirect(route('admin.brokerage.index'));
-
+        // Zero paid -> 0 commissions yet
         $this->assertSame(0, CommissionLedger::query()->where('booking_id', $booking->id)->count());
 
-        // Sales Admin verifies sale -> crosses eligibility gate -> auto-generates Volume & Commission WITHOUT calling /generate!
-        $this->actingAs($salesAdmin)->patch("/admin/bookings/{$booking->id}/verify", [
-            'registry_status' => 'VERIFIED',
-            'verify_sale' => '1',
-            'notes' => 'Auto commission trigger check',
+        // Installment 1: Customer pays ₹3,00,000 -> auto-generates Volume & Commission on ₹3,00,000!
+        $this->actingAs($financeAdmin)->post("/admin/bookings/{$booking->id}/payments", [
+            'paid_amount' => 300000,
+            'payment_mode' => 'BANK_TRANSFER',
+            'bank_reference' => 'UTR-AUTO-1',
         ])->assertRedirect(route('admin.bookings.index'));
 
         $this->assertTrue($booking->fresh()->isCommissionEligible());
+
+        // Installment 2: Customer pays ₹7,00,000 -> auto-generates incremental Volume & Commission on ₹7,00,000 (total ₹10,00,000)!
+        $this->actingAs($financeAdmin)->post("/admin/bookings/{$booking->id}/payments", [
+            'paid_amount' => 700000,
+            'payment_mode' => 'UPI',
+            'bank_reference' => 'UPI-AUTO-2',
+        ])->assertRedirect(route('admin.bookings.index'));
 
         // Seller gets Self Business = 10,00,000, Root gets Group Business = 10,00,000
         $this->assertDatabaseHas('associate_business_ledgers', [
@@ -129,12 +129,15 @@ class AutoCommissionAndDemoSeederTest extends TestCase
             'group_business_delta' => 1000000.00,
         ]);
 
-        // Commission auto-created in ELIGIBLE state (Seller 5% = ₹2,000; Root 7% - 5% = 2% = ₹800)
+        // Commission auto-created across installments:
+        // Installment 1 (₹3L): Seller 5% = ₹15,000; Root ranked up to 7% after ₹3L Group Volume
+        // Installment 2 (₹7L): Seller 5% = ₹35,000 (Total ₹50,000); Root 7% - 5% = 2% of ₹7L = ₹14,000
+        $sellerTotal = (float) CommissionLedger::query()->where('booking_id', $booking->id)->where('associate_id', $childAssoc->id)->sum('amount');
+        $rootTotal = (float) CommissionLedger::query()->where('booking_id', $booking->id)->where('associate_id', $rootAssoc->id)->sum('amount');
         $sellerLedger = CommissionLedger::query()->where('booking_id', $booking->id)->where('associate_id', $childAssoc->id)->firstOrFail();
-        $rootLedger = CommissionLedger::query()->where('booking_id', $booking->id)->where('associate_id', $rootAssoc->id)->firstOrFail();
 
-        $this->assertSame(2000.0, (float) $sellerLedger->amount);
-        $this->assertSame(800.0, (float) $rootLedger->amount);
+        $this->assertSame(50000.0, $sellerTotal);
+        $this->assertSame(14000.0, $rootTotal);
         $this->assertSame(CommissionStatus::Eligible, $sellerLedger->status);
     }
 

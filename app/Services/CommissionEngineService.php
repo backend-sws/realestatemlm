@@ -10,7 +10,6 @@ use App\Enums\UserRole;
 use App\Exceptions\BusinessRuleException;
 use App\Exceptions\UnauthorizedActionException;
 use App\Models\Associate;
-use App\Models\AssociateBusinessLedger;
 use App\Models\Booking;
 use App\Models\CommissionLedger;
 use App\Models\CompanySettings;
@@ -49,29 +48,33 @@ class CommissionEngineService extends BaseService
 
         if (! $booking->isCommissionEligible()) {
             throw new BusinessRuleException(
-                "Booking {$booking->booking_number} is not eligible for commission calculation (verify sale, payments, and cleared brokerage first).",
+                "Booking {$booking->booking_number} has no customer payments eligible for commission calculation yet.",
                 'SALE_NOT_ELIGIBLE',
             );
         }
 
-        $commissionBase = round($booking->totalClearedBrokerage(), 2);
-        if ($commissionBase <= 0.0) {
+        $totalPaid = round($booking->totalPaidAmount(), 2);
+        if ($totalPaid <= 0.0) {
             throw new BusinessRuleException(
-                "Booking {$booking->booking_number} has zero cleared commissionable brokerage.",
-                'NO_CLEARED_BROKERAGE',
+                "Booking {$booking->booking_number} has zero customer payments recorded.",
+                'NO_PAID_AMOUNT',
             );
         }
+
+        $alreadyCommissioned = round((float) CommissionLedger::query()
+            ->where('booking_id', $booking->id)
+            ->where('income_type', IncomeType::Direct->value)
+            ->where('status', '!=', CommissionStatus::Reversed->value)
+            ->sum('commission_base'), 2);
+
+        $uncommissionedDelta = round($totalPaid - $alreadyCommissioned, 2);
+        $commissionBase = $uncommissionedDelta > 0.0 ? $uncommissionedDelta : $totalPaid;
 
         $settings = CompanySettings::query()->latest('policy_version')->firstOrFail();
         $effectiveCap = min((float) $settings->max_commission_cap, 18.00);
         $maxChainPayout = round(($commissionBase * $effectiveCap) / 100, 2);
 
-        $alreadyCredited = AssociateBusinessLedger::query()
-            ->where('booking_id', $booking->id)
-            ->where('entry_type', 'CREDIT')
-            ->exists();
-
-        $pendingVolume = ($simulateVolumeCredit && ! $alreadyCredited) ? $booking->netPayablePrice() : 0.0;
+        $pendingVolume = $simulateVolumeCredit && $uncommissionedDelta > 0.0 ? $uncommissionedDelta : 0.0;
 
         $seller = Associate::query()->with(['user', 'sponsor'])->findOrFail($booking->seller_associate_id);
 
@@ -202,6 +205,17 @@ class CommissionEngineService extends BaseService
                 );
             }
 
+            $totalPaid = round($lockedBooking->totalPaidAmount(), 2);
+            $alreadyCommissioned = round((float) CommissionLedger::query()
+                ->where('booking_id', $lockedBooking->id)
+                ->where('income_type', IncomeType::Direct->value)
+                ->where('status', '!=', CommissionStatus::Reversed->value)
+                ->sum('commission_base'), 2);
+
+            if ($totalPaid <= $alreadyCommissioned) {
+                return $this->ok("All paid amounts for {$lockedBooking->booking_number} are already commissioned.");
+            }
+
             $settings = CompanySettings::query()->latest('policy_version')->firstOrFail();
 
             if ($settings->rank_snapshot_timing !== 'pre_sale') {
@@ -216,13 +230,14 @@ class CommissionEngineService extends BaseService
 
             $createdCount = 0;
             $initialStatus = $settings->live_payout_enabled ? CommissionStatus::Eligible : CommissionStatus::Pending;
+            $paidKeySuffix = number_format($totalPaid, 2, '.', '');
 
             foreach ($preview['lines'] as $line) {
                 if ($line['amount'] <= 0.0) {
                     continue;
                 }
 
-                $idempotencyKey = "{$lockedBooking->id}:{$line['associate_id']}:{$line['income_type']->value}";
+                $idempotencyKey = "{$lockedBooking->id}:{$line['associate_id']}:{$line['income_type']->value}:paid-{$paidKeySuffix}";
 
                 if (CommissionLedger::query()->where('idempotency_key', $idempotencyKey)->exists()) {
                     continue;

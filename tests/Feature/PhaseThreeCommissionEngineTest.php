@@ -111,8 +111,8 @@ class PhaseThreeCommissionEngineTest extends TestCase
         SalePayment::query()->create([
             'booking_id' => $booking->id,
             'installment_no' => 1,
-            'due_amount' => $plotPrice,
-            'paid_amount' => $plotPrice,
+            'due_amount' => $brokerage,
+            'paid_amount' => $brokerage,
             'payment_mode' => 'BANK_TRANSFER',
             'bank_reference' => 'UTR-'.$plotSuffix,
             'receipt_number' => 'RCPT-'.$plotSuffix.'-'.uniqid(),
@@ -204,14 +204,14 @@ class PhaseThreeCommissionEngineTest extends TestCase
         $this->actingAs($financeAdmin)->post("/admin/commissions/{$sale->id}/generate")
             ->assertRedirect(route('admin.commissions.index', ['tab' => 'ledger']));
 
-        // A11: Seller got Self Business = 20,00,000 and Group Business = 0; Uplines got Group Business = 20,00,000; Unrelated branch got 0
+        // A11: Seller got Self Business = 50,000 and Group Business = 0; Uplines got Group Business = 50,000; Unrelated branch got 0
         $sellerRow = AssociateBusinessLedger::query()->where('booking_id', $sale->id)->where('associate_id', $seller->id)->firstOrFail();
-        $this->assertSame(2000000.0, (float) $sellerRow->self_business_delta);
+        $this->assertSame(50000.0, (float) $sellerRow->self_business_delta);
         $this->assertSame(0.0, (float) $sellerRow->group_business_delta);
 
         $midRow = AssociateBusinessLedger::query()->where('booking_id', $sale->id)->where('associate_id', $midLow->id)->firstOrFail();
         $this->assertSame(0.0, (float) $midRow->self_business_delta);
-        $this->assertSame(2000000.0, (float) $midRow->group_business_delta);
+        $this->assertSame(50000.0, (float) $midRow->group_business_delta);
 
         // A12: Unrelated branch receives ZERO business credit & ZERO commission
         $this->assertFalse(AssociateBusinessLedger::query()->where('booking_id', $sale->id)->where('associate_id', $unrelated->id)->exists());
