@@ -295,6 +295,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initLandSubdivisionTools();
     initGenealogyCanvases();
     initSmartTables();
+    initSearchableSelects();
 });
 
 /**
@@ -1937,5 +1938,212 @@ function initSmartTables() {
                 renderPage();
             });
         });
+    });
+}
+
+/**
+ * Enhances entity & large <select> dropdowns with live search filtering while keeping native form/validation/change events intact.
+ */
+function initSearchableSelects() {
+    const entityPattern = /associate|sponsor|customer|lead|project|block|plot|closing|expense_head|rank|user_id|category|source|parent_plot|seller|buyer/i;
+
+    const closeAllDropdowns = (exceptWrapper = null) => {
+        document.querySelectorAll('.ss-wrapper.is-open').forEach((wrap) => {
+            if (wrap !== exceptWrapper) {
+                wrap.classList.remove('is-open');
+                wrap.querySelector('.ss-dropdown')?.classList.add('hidden');
+            }
+        });
+    };
+
+    document.addEventListener('click', (e) => {
+        const target = e.target;
+        if (!(target instanceof Element) || !target.closest('.ss-wrapper')) {
+            closeAllDropdowns();
+        }
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            closeAllDropdowns();
+        }
+    });
+
+    document.querySelectorAll('select').forEach((select) => {
+        if (
+            select.dataset.ssInit === '1' ||
+            select.dataset.searchable === 'false' ||
+            select.hasAttribute('multiple') ||
+            select.hasAttribute('data-pager-size')
+        ) {
+            return;
+        }
+
+        const nameAttr = select.getAttribute('name') || select.id || '';
+        const shouldEnhance =
+            select.dataset.searchable === 'true' ||
+            select.options.length >= 6 ||
+            entityPattern.test(nameAttr);
+
+        if (!shouldEnhance) {
+            return;
+        }
+
+        select.dataset.ssInit = '1';
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'ss-wrapper relative w-full';
+        select.parentNode?.insertBefore(wrapper, select);
+        wrapper.appendChild(select);
+
+        select.style.position = 'absolute';
+        select.style.inset = '0';
+        select.style.opacity = '0';
+        select.style.pointerEvents = 'none';
+        select.style.width = '100%';
+        select.style.height = '100%';
+        select.tabIndex = -1;
+
+        const trigger = document.createElement('button');
+        trigger.type = 'button';
+        trigger.className = 'ss-trigger form-control w-full flex items-center justify-between gap-2 text-left bg-white';
+        if (select.disabled) {
+            trigger.disabled = true;
+            trigger.classList.add('opacity-60', 'cursor-not-allowed');
+        }
+
+        const labelSpan = document.createElement('span');
+        labelSpan.className = 'truncate';
+
+        const chevron = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        chevron.setAttribute('width', '14');
+        chevron.setAttribute('height', '14');
+        chevron.setAttribute('viewBox', '0 0 24 24');
+        chevron.setAttribute('fill', 'none');
+        chevron.setAttribute('stroke', 'currentColor');
+        chevron.setAttribute('stroke-width', '2');
+        chevron.setAttribute('class', 'shrink-0 text-slate-400');
+        chevron.innerHTML = '<polyline points="6 9 12 15 18 9" />';
+
+        trigger.appendChild(labelSpan);
+        trigger.appendChild(chevron);
+
+        const dropdown = document.createElement('div');
+        dropdown.className = 'ss-dropdown hidden absolute left-0 right-0 z-50 mt-1 rounded-xl border border-slate-200 bg-white shadow-xl overflow-hidden';
+
+        const searchWrap = document.createElement('div');
+        searchWrap.className = 'p-2 border-b border-slate-100 bg-slate-50';
+
+        const searchInput = document.createElement('input');
+        searchInput.type = 'search';
+        searchInput.placeholder = 'Search...';
+        searchInput.className = 'w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-emerald-700';
+        searchWrap.appendChild(searchInput);
+
+        const listEl = document.createElement('ul');
+        listEl.className = 'max-h-60 overflow-y-auto py-1 text-xs divide-y divide-slate-50';
+        listEl.setAttribute('role', 'listbox');
+
+        dropdown.appendChild(searchWrap);
+        dropdown.appendChild(listEl);
+        wrapper.appendChild(trigger);
+        wrapper.appendChild(dropdown);
+
+        const syncLabel = () => {
+            const selectedOption = select.options[select.selectedIndex];
+            labelSpan.textContent = selectedOption ? selectedOption.textContent.trim() : 'Select...';
+        };
+
+        const renderOptions = (filterText = '') => {
+            const query = filterText.trim().toLowerCase();
+            listEl.innerHTML = '';
+            let matchCount = 0;
+
+            Array.from(select.options).forEach((opt, idx) => {
+                const text = opt.textContent.trim();
+                if (query !== '' && !text.toLowerCase().includes(query)) {
+                    return;
+                }
+                matchCount++;
+
+                const li = document.createElement('li');
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                const isSelected = idx === select.selectedIndex;
+                btn.className = `w-full px-3 py-2 text-left transition flex items-center justify-between gap-2 ${
+                    opt.disabled
+                        ? 'text-slate-400 cursor-not-allowed bg-slate-50'
+                        : isSelected
+                            ? 'bg-emerald-50 text-emerald-900 font-semibold'
+                            : 'text-slate-700 hover:bg-slate-100'
+                }`;
+                btn.textContent = text;
+                btn.disabled = opt.disabled;
+
+                btn.addEventListener('click', () => {
+                    if (opt.disabled) {
+                        return;
+                    }
+                    select.selectedIndex = idx;
+                    syncLabel();
+                    closeAllDropdowns();
+                    select.dispatchEvent(new Event('change', { bubbles: true }));
+                });
+
+                li.appendChild(btn);
+                listEl.appendChild(li);
+            });
+
+            if (matchCount === 0) {
+                const emptyLi = document.createElement('li');
+                emptyLi.className = 'px-3 py-3 text-center text-slate-400';
+                emptyLi.textContent = 'No matching options';
+                listEl.appendChild(emptyLi);
+            }
+        };
+
+        trigger.addEventListener('click', () => {
+            if (select.disabled) {
+                return;
+            }
+            const willOpen = dropdown.classList.contains('hidden');
+            closeAllDropdowns(wrapper);
+            if (willOpen) {
+                searchInput.value = '';
+                renderOptions('');
+                dropdown.classList.remove('hidden');
+                wrapper.classList.add('is-open');
+                setTimeout(() => searchInput.focus(), 10);
+            } else {
+                dropdown.classList.add('hidden');
+                wrapper.classList.remove('is-open');
+            }
+        });
+
+        searchInput.addEventListener('input', () => {
+            renderOptions(searchInput.value);
+        });
+
+        select.addEventListener('change', syncLabel);
+
+        const form = select.closest('form');
+        if (form) {
+            form.addEventListener('reset', () => {
+                setTimeout(syncLabel, 10);
+            });
+        }
+
+        const observer = new MutationObserver(() => {
+            trigger.disabled = select.disabled;
+            trigger.classList.toggle('opacity-60', select.disabled);
+            trigger.classList.toggle('cursor-not-allowed', select.disabled);
+            syncLabel();
+            if (wrapper.classList.contains('is-open')) {
+                renderOptions(searchInput.value);
+            }
+        });
+        observer.observe(select, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
+
+        syncLabel();
     });
 }
