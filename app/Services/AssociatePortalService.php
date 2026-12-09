@@ -135,7 +135,7 @@ class AssociatePortalService extends BaseService
         $likeTerm = $searchTerm !== '' ? '%'.$searchTerm.'%' : null;
 
         $teamPlotBookingsQuery = Booking::query()
-            ->with(['plot.project', 'plot.block', 'seller.user', 'payments'])
+            ->with(['plot.project', 'plot.block', 'plot.plcCharge', 'seller.user', 'payments'])
             ->whereIn('seller_associate_id', $teamAssociateIds)
             ->whereNull('cancelled_at');
 

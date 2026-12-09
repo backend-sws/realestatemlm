@@ -390,6 +390,37 @@ function initDesktopSidebarToggle() {
                 }
             });
         });
+
+        const sidebarScrollNav = shell.querySelector('.admin-desktop-sidebar .sidebar-scroll');
+        if (sidebarScrollNav) {
+            const scrollStorageKey = 're_admin_sidebar_scroll_top';
+            try {
+                const savedScrollTop = sessionStorage.getItem(scrollStorageKey);
+                if (savedScrollTop !== null) {
+                    const parsed = Number.parseInt(savedScrollTop, 10);
+                    if (!Number.isNaN(parsed)) {
+                        requestAnimationFrame(() => {
+                            sidebarScrollNav.scrollTop = parsed;
+                        });
+                    }
+                }
+            } catch {
+                // Ignore storage errors
+            }
+
+            const saveScroll = () => {
+                try {
+                    sessionStorage.setItem(scrollStorageKey, String(sidebarScrollNav.scrollTop));
+                } catch {
+                    // Ignore storage errors
+                }
+            };
+
+            sidebarScrollNav.addEventListener('scroll', saveScroll, { passive: true });
+            sidebarScrollNav.querySelectorAll('a').forEach((link) => {
+                link.addEventListener('click', saveScroll);
+            });
+        }
     }
 }
 

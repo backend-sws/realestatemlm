@@ -34,12 +34,13 @@ class PayoutBatchService extends BaseService
         string $periodStart,
         string $periodEnd,
         ?string $notes = null,
+        bool $filterByPeriodDates = false,
     ): ServiceResult {
         if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::FinanceAdmin)) {
             throw new UnauthorizedActionException('Only Super Admin or Finance Admin can generate payout batches.');
         }
 
-        return $this->runInTransaction(function () use ($actor, $periodStart, $periodEnd, $notes): ServiceResult {
+        return $this->runInTransaction(function () use ($actor, $periodStart, $periodEnd, $notes, $filterByPeriodDates): ServiceResult {
             $settings = CompanySettings::query()->latest('policy_version')->firstOrFail();
 
             if (! $settings->live_payout_enabled) {
@@ -49,11 +50,17 @@ class PayoutBatchService extends BaseService
                 );
             }
 
-            $approvedLedgers = CommissionLedger::query()
+            $approvedLedgersQuery = CommissionLedger::query()
                 ->whereNull('payout_batch_id')
-                ->where('status', CommissionStatus::Approved->value)
-                ->lockForUpdate()
-                ->get();
+                ->where('status', CommissionStatus::Approved->value);
+
+            if ($filterByPeriodDates) {
+                $approvedLedgersQuery
+                    ->whereDate('created_at', '>=', $periodStart)
+                    ->whereDate('created_at', '<=', $periodEnd);
+            }
+
+            $approvedLedgers = $approvedLedgersQuery->lockForUpdate()->get();
 
             $unrolledCarryLines = PayoutLine::query()
                 ->where('carry_forward', '!=', 0)
@@ -329,6 +336,76 @@ class PayoutBatchService extends BaseService
             );
 
             return $this->ok("Payout line #{$lockedLine->id} updated to {$targetStatus}.", $lockedLine->fresh());
+        });
+    }
+
+    /**
+     * Reverse a generated closing / payout batch if no line has been paid out yet.
+     */
+    public function reverseBatch(User $actor, PayoutBatch $batch, ?string $reason = null): ServiceResult
+    {
+        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::FinanceAdmin)) {
+            throw new UnauthorizedActionException('Only Super Admin or Finance Admin can reverse closing batches.');
+        }
+
+        return $this->runInTransaction(function () use ($actor, $batch, $reason): ServiceResult {
+            $lockedBatch = PayoutBatch::query()->lockForUpdate()->findOrFail($batch->id);
+
+            if ($lockedBatch->status === PayoutStatus::Cancelled) {
+                throw new BusinessRuleException('This closing period is already reversed.', 'ALREADY_REVERSED');
+            }
+
+            if ($lockedBatch->status === PayoutStatus::Paid) {
+                throw new BusinessRuleException('Fully paid closing batches cannot be reversed.', 'BATCH_ALREADY_PAID');
+            }
+
+            $hasPaidLines = PayoutLine::query()
+                ->where('payout_batch_id', $lockedBatch->id)
+                ->where('paid_status', 'PAID')
+                ->exists();
+
+            if ($hasPaidLines) {
+                throw new BusinessRuleException(
+                    'Cannot reverse closing because one or more payout lines are already marked PAID.',
+                    'LINES_ALREADY_PAID',
+                );
+            }
+
+            CommissionLedger::query()
+                ->where('payout_batch_id', $lockedBatch->id)
+                ->update([
+                    'payout_batch_id' => null,
+                    'status' => CommissionStatus::Approved->value,
+                ]);
+
+            PayoutLine::query()
+                ->where('rolled_into_batch_id', $lockedBatch->id)
+                ->update(['rolled_into_batch_id' => null]);
+
+            PayoutLine::query()
+                ->where('payout_batch_id', $lockedBatch->id)
+                ->update([
+                    'paid_status' => 'CANCELLED',
+                    'remarks' => 'Reversed with closing batch '.$lockedBatch->batch_code,
+                ]);
+
+            $before = $lockedBatch->only(['status', 'notes']);
+
+            $lockedBatch->update([
+                'status' => PayoutStatus::Cancelled,
+                'notes' => trim(($lockedBatch->notes ? $lockedBatch->notes.' | ' : '').'Reversed by '.$actor->name.($reason ? ": {$reason}" : '')),
+            ]);
+
+            $this->recordAudit(
+                action: 'PAYOUT_BATCH_REVERSED',
+                entityType: PayoutBatch::class,
+                entityId: $lockedBatch->id,
+                before: $before,
+                after: $lockedBatch->only(['status', 'notes']),
+                reason: $reason ?? 'Closing reversed from Accounts module',
+            );
+
+            return $this->ok("Closing {$lockedBatch->batch_code} reversed and commissions restored.", $lockedBatch->fresh());
         });
     }
 }

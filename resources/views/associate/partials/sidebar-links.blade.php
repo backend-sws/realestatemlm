@@ -37,10 +37,10 @@
 
     {{-- Profile --}}
     <li>
-        <details class="sidebar-group" @if ($currentTab === 'kyc') open @endif>
+        <details class="sidebar-group" @if (in_array($currentTab, ['profile', 'kyc'], true) || request()->routeIs('associate.welcome-letter')) open @endif>
             <summary
                 data-tooltip="Profile & Bank / KYC"
-                class="{{ $linkClass($currentTab === 'kyc', 'bg-indigo-50/90 border-indigo-200 text-indigo-950') }} justify-between cursor-pointer list-none"
+                class="{{ $linkClass(in_array($currentTab, ['profile', 'kyc'], true) || request()->routeIs('associate.welcome-letter'), 'bg-indigo-50/90 border-indigo-200 text-indigo-950') }} justify-between cursor-pointer list-none"
             >
                 <span class="flex items-center gap-2.5 min-w-0">
                     <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-indigo-100/80 text-indigo-700">
@@ -55,6 +55,14 @@
                 </svg>
             </summary>
             <div class="sidebar-dropdown-items mt-1 ml-4 pl-2.5 border-l border-slate-200 space-y-0.5 pr-1">
+                <a href="{{ route('associate.welcome-letter') }}" target="_blank" class="{{ $subLinkClass(request()->routeIs('associate.welcome-letter'), 'text-indigo-900 bg-indigo-50 font-semibold') }}">
+                    <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('associate.welcome-letter') ? 'bg-indigo-600' : 'bg-slate-300' }}"></span>
+                    <span>Welcome Letter</span>
+                </a>
+                <a href="{{ route('associate.dashboard', ['tab' => 'profile']) }}" class="{{ $subLinkClass($currentTab === 'profile', 'text-indigo-900 bg-indigo-50 font-semibold') }}">
+                    <span class="h-1.5 w-1.5 rounded-full {{ $currentTab === 'profile' ? 'bg-indigo-600' : 'bg-slate-300' }}"></span>
+                    <span>View/Edit Profile</span>
+                </a>
                 <a href="{{ route('associate.dashboard', ['tab' => 'kyc']) }}" class="{{ $subLinkClass($currentTab === 'kyc', 'text-indigo-900 bg-indigo-50 font-semibold') }}">
                     <span class="h-1.5 w-1.5 rounded-full {{ $currentTab === 'kyc' ? 'bg-indigo-600' : 'bg-slate-300' }}"></span>
                     <span>Bank Detail &amp; KYC Upload</span>
@@ -65,10 +73,13 @@
 
     {{-- Genealogy --}}
     <li>
-        <details class="sidebar-group" @if ($currentTab === 'network') open @endif>
+        @php
+            $isGenealogyActive = in_array($currentTab, ['direct-members', 'downline-members', 'network'], true);
+        @endphp
+        <details class="sidebar-group" @if ($isGenealogyActive) open @endif>
             <summary
                 data-tooltip="Genealogy"
-                class="{{ $linkClass($currentTab === 'network', 'bg-teal-50/90 border-teal-200 text-teal-950') }} justify-between cursor-pointer list-none"
+                class="{{ $linkClass($isGenealogyActive, 'bg-teal-50/90 border-teal-200 text-teal-950') }} justify-between cursor-pointer list-none"
             >
                 <span class="flex items-center gap-2.5 min-w-0">
                     <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-teal-100/80 text-teal-700">
@@ -83,9 +94,17 @@
                 </svg>
             </summary>
             <div class="sidebar-dropdown-items mt-1 ml-4 pl-2.5 border-l border-slate-200 space-y-0.5 pr-1">
+                <a href="{{ route('associate.dashboard', ['tab' => 'direct-members']) }}" class="{{ $subLinkClass($currentTab === 'direct-members', 'text-teal-900 bg-teal-50 font-semibold') }}">
+                    <span class="h-1.5 w-1.5 rounded-full {{ $currentTab === 'direct-members' ? 'bg-teal-600' : 'bg-slate-300' }}"></span>
+                    <span>Direct Member</span>
+                </a>
+                <a href="{{ route('associate.dashboard', ['tab' => 'downline-members']) }}" class="{{ $subLinkClass($currentTab === 'downline-members', 'text-teal-900 bg-teal-50 font-semibold') }}">
+                    <span class="h-1.5 w-1.5 rounded-full {{ $currentTab === 'downline-members' ? 'bg-teal-600' : 'bg-slate-300' }}"></span>
+                    <span>Downline Members</span>
+                </a>
                 <a href="{{ route('associate.dashboard', ['tab' => 'network']) }}" class="{{ $subLinkClass($currentTab === 'network', 'text-teal-900 bg-teal-50 font-semibold') }}">
                     <span class="h-1.5 w-1.5 rounded-full {{ $currentTab === 'network' ? 'bg-teal-600' : 'bg-slate-300' }}"></span>
-                    <span>Team Tree &amp; Downline</span>
+                    <span>Network Tree</span>
                 </a>
             </div>
         </details>

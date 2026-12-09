@@ -15,6 +15,9 @@ use App\Services\RewardService;
 use App\Services\SupportAndAnnouncementService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -33,7 +36,7 @@ class DashboardController extends Controller
 
         abort_if($associate === null, 403, 'Associate profile is required.');
 
-        $activeTab = in_array($request->string('tab')->toString(), ['overview', 'network', 'leads', 'income', 'rewards', 'kyc', 'support', 'plots', 'team-plots', 'plan', 'business-datewise', 'emi-report'], true)
+        $activeTab = in_array($request->string('tab')->toString(), ['overview', 'profile', 'direct-members', 'downline-members', 'network', 'leads', 'income', 'rewards', 'kyc', 'support', 'plots', 'team-plots', 'plan', 'business-datewise', 'emi-report'], true)
             ? $request->string('tab')->toString()
             : 'overview';
 
@@ -149,5 +152,94 @@ class DashboardController extends Controller
             'entries' => $entries,
             'settings' => $settings,
         ]);
+    }
+
+    public function welcomeLetter(Request $request): View
+    {
+        $user = $request->user()->load('associate');
+        $associate = $user->associate;
+        abort_if($associate === null, 403, 'Associate profile is required.');
+
+        $settings = CompanySettings::query()->latest('policy_version')->first();
+
+        return view('associate.welcome-letter', [
+            'associate' => $associate,
+            'user' => $user,
+            'settings' => $settings,
+        ]);
+    }
+
+    public function updateProfile(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        $associate = $user->associate;
+        abort_if($associate === null, 403, 'Associate profile is required.');
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'min:2', 'max:120'],
+            'mobile' => ['required', 'string', 'min:10', 'max:20', Rule::unique('users', 'mobile')->ignore($user->id)],
+            'email' => ['required', 'email', 'max:160', Rule::unique('users', 'email')->ignore($user->id)],
+            'father_husband_name' => ['nullable', 'string', 'max:150'],
+            'gender' => ['nullable', 'string', 'in:Male,Female,Other'],
+            'date_of_birth' => ['nullable', 'date'],
+            'aadhar_number' => ['nullable', 'string', 'max:20'],
+            'country' => ['nullable', 'string', 'max:80'],
+            'state' => ['nullable', 'string', 'max:100'],
+            'city' => ['nullable', 'string', 'max:100'],
+            'landmark' => ['nullable', 'string', 'max:150'],
+            'pincode' => ['nullable', 'string', 'max:20'],
+            'address' => ['nullable', 'string', 'max:255'],
+            'nominee_name' => ['nullable', 'string', 'max:150'],
+            'nominee_relation' => ['nullable', 'string', 'max:80'],
+            'profile_photo' => ['nullable', 'image', 'max:4096'],
+            'remove_photo' => ['nullable', 'boolean'],
+            'current_password' => ['nullable', 'string'],
+            'new_password' => ['nullable', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        if (! empty($validated['new_password'])) {
+            if (empty($validated['current_password']) || ! Hash::check($validated['current_password'], $user->password)) {
+                return back()
+                    ->withInput($request->except(['current_password', 'new_password', 'new_password_confirmation']))
+                    ->withErrors(['current_password' => 'Current password is incorrect.']);
+            }
+            $user->password = $validated['new_password'];
+        }
+
+        if ($request->boolean('remove_photo') && $user->profile_photo_path) {
+            Storage::disk('local')->delete($user->profile_photo_path);
+            $user->profile_photo_path = null;
+        }
+
+        if ($request->hasFile('profile_photo')) {
+            if ($user->profile_photo_path) {
+                Storage::disk('local')->delete($user->profile_photo_path);
+            }
+            $user->profile_photo_path = $request->file('profile_photo')->store("avatars/{$user->id}", 'local');
+        }
+
+        $user->name = $validated['name'];
+        $user->mobile = $validated['mobile'];
+        $user->email = $validated['email'];
+        $user->save();
+
+        $associate->update([
+            'father_husband_name' => $validated['father_husband_name'] ?? null,
+            'gender' => $validated['gender'] ?? null,
+            'date_of_birth' => $validated['date_of_birth'] ?? null,
+            'aadhar_number' => $validated['aadhar_number'] ?? null,
+            'country' => $validated['country'] ?? 'India',
+            'state' => $validated['state'] ?? null,
+            'city' => $validated['city'] ?? null,
+            'landmark' => $validated['landmark'] ?? null,
+            'pincode' => $validated['pincode'] ?? null,
+            'address' => $validated['address'] ?? null,
+            'nominee_name' => $validated['nominee_name'] ?? null,
+            'nominee_relation' => $validated['nominee_relation'] ?? null,
+        ]);
+
+        return redirect()
+            ->route('associate.dashboard', ['tab' => 'profile'])
+            ->with('status', 'Associate profile updated successfully.');
     }
 }

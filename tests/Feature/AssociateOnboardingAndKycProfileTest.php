@@ -113,6 +113,11 @@ class AssociateOnboardingAndKycProfileTest extends TestCase
         $this->assertSame('Re-check bank passbook photo.', $associate->fresh()->kyc_rejection_reason);
 
         $this->actingAs($superAdmin)->get(route('admin.associates.downline-report'))->assertOk()->assertSee('Downline Report');
+        $this->actingAs($superAdmin)->get(route('admin.associates.login-report', ['associate_id' => $associate->associate_code]))
+            ->assertOk()
+            ->assertSee('Associate Login Report')
+            ->assertSee('Search Criteria')
+            ->assertSee($associate->associate_code);
         $this->actingAs($superAdmin)->get(route('admin.associates.business-report'))->assertOk()->assertSee('Business Report');
 
         $slab = RankSlab::query()->firstOrFail();

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 84" width="280" height="84">
+  <defs>
+    <linearGradient id="sunGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#ea580c"/>
+    </linearGradient>
+    <linearGradient id="roofGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f3d6e"/>
+      <stop offset="100%" stop-color="#1e5a96"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rising sun behind roofs -->
+  <circle cx="48" cy="30" r="15" fill="url(#sunGrad)" opacity="0.92"/>
+
+  <!-- Left tree accent -->
+  <path d="M16 58 L22 38 L28 58 Z" fill="#15803d"/>
+  <rect x="21" y="58" width="2" height="5" fill="#78350f"/>
+
+  <!-- Primary house/roof silhouette -->
+  <path d="M24 54 L48 31 L72 54 L65 54 L48 38 L31 54 Z" fill="url(#roofGrad)"/>
+  <path d="M34 54 L48 41 L62 54 L62 63 L34 63 Z" fill="#ffffff" stroke="#0f3d6e" stroke-width="2"/>
+  <rect x="44" y="50" width="8" height="8" rx="1" fill="#0f3d6e"/>
+
+  <!-- Secondary building -->
+  <path d="M58 55 L74 40 L90 55 L85 55 L74 45 L63 55 Z" fill="#034f2f"/>
+  <path d="M64 55 L74 46 L84 55 L84 63 L64 63 Z" fill="#f8fafc" stroke="#034f2f" stroke-width="1.8"/>
+
+  <!-- Ground swoosh -->
+  <path d="M12 65 Q52 59 94 65" fill="none" stroke="#15803d" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- Brand Wordmark -->
+  <text x="104" y="39" font-family="Arial, Helvetica, sans-serif" font-size="23" font-weight="800" fill="#0f3d6e" letter-spacing="0.5">REALESTATE</text>
+  <text x="105" y="55" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="700" fill="#d97706" letter-spacing="1.6">ASSOCIATE NETWORK</text>
+  <text x="105" y="69" font-family="Arial, Helvetica, sans-serif" font-size="9.5" font-weight="700" fill="#034f2f" letter-spacing="0.9">DEVELOPERS &amp; LAND ADVISORY</text>
+</svg>

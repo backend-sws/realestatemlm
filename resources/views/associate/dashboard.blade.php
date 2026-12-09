@@ -243,7 +243,104 @@
             </div>
         @endif
 
-        {{-- TAB 2: PRIVACY-SCOPED TEAM TREE & NETWORK (A16) --}}
+        {{-- TAB 2A: DIRECT MEMBERS --}}
+        @if ($activeTab === 'direct-members')
+            @php
+                $directMembers = $downlines->where('depth', 1)->values();
+            @endphp
+            <section class="space-y-6">
+                <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900">Direct Members ({{ $directMembers->count() }})</h2>
+                        <p class="text-xs text-slate-600 mt-0.5">Associates sponsored directly by you ({{ $associate->associate_code }}). Personal contact &amp; KYC documents stay privacy-protected.</p>
+                    </div>
+                    <button type="button" data-copy-text="{{ $referralStats['team_invite_url'] }}" class="btn-primary btn-sm">
+                        Copy Team Invite Link
+                    </button>
+                </div>
+
+                <x-ui.table id="associate-direct-members-table" :caption="'Direct Sponsored Members (' . $directMembers->count() . ' Associates)'">
+                    <thead>
+                        <tr>
+                            <th scope="col">S.L.</th>
+                            <th scope="col">Associate ID</th>
+                            <th scope="col">Name</th>
+                            <th scope="col">Status &amp; KYC</th>
+                            <th scope="col">Self Business (₹)</th>
+                            <th scope="col">Group Business (₹)</th>
+                            <th scope="col">Joined</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($directMembers as $index => $member)
+                            <tr>
+                                <td data-label="S.L.">{{ $index + 1 }}</td>
+                                <th scope="row">{{ $member['associate_code'] }}</th>
+                                <td data-label="Name">{{ $member['name'] }}</td>
+                                <td data-label="KYC">{{ $member['status'] }} • {{ $member['kyc_status'] }}</td>
+                                <td data-label="Self">₹{{ number_format($member['self_business']) }}</td>
+                                <td data-label="Group">₹{{ number_format($member['group_business']) }}</td>
+                                <td data-label="Joined" class="text-xs text-slate-500">{{ $member['joined_at'] }}</td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="7" class="text-center text-slate-500 py-8">No direct members yet. Share your referral code <strong class="font-mono">{{ $associate->referral_code }}</strong> to onboard direct associates.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </x-ui.table>
+            </section>
+        @endif
+
+        {{-- TAB 2B: DOWNLINE MEMBERS (ALL LEVELS) --}}
+        @if ($activeTab === 'downline-members')
+            <section class="space-y-6">
+                <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900">Downline Members ({{ $downlines->count() }})</h2>
+                        <p class="text-xs text-slate-600 mt-0.5">Complete multi-level downline list up to 5 levels (privacy-protected — personal contact &amp; KYC documents are hidden).</p>
+                    </div>
+                    <button type="button" data-copy-text="{{ $referralStats['team_invite_url'] }}" class="btn-primary btn-sm">
+                        Copy Team Invite Link
+                    </button>
+                </div>
+
+                <x-ui.table id="associate-downline-table" :caption="'My Downline Network (' . $downlines->count() . ' Associates • Privacy Protected)'">
+                    <thead>
+                        <tr>
+                            <th scope="col">S.L.</th>
+                            <th scope="col">Associate ID</th>
+                            <th scope="col">Name</th>
+                            <th scope="col">Level</th>
+                            <th scope="col">Status &amp; KYC</th>
+                            <th scope="col">Self Business (₹)</th>
+                            <th scope="col">Group Business (₹)</th>
+                            <th scope="col">Joined</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($downlines as $index => $member)
+                            <tr>
+                                <td data-label="S.L.">{{ $index + 1 }}</td>
+                                <th scope="row">{{ $member['associate_code'] }}</th>
+                                <td data-label="Name">{{ $member['name'] }}</td>
+                                <td data-label="Level">Level {{ $member['depth'] }}</td>
+                                <td data-label="KYC">{{ $member['status'] }} • {{ $member['kyc_status'] }}</td>
+                                <td data-label="Self">₹{{ number_format($member['self_business']) }}</td>
+                                <td data-label="Group">₹{{ number_format($member['group_business']) }}</td>
+                                <td data-label="Joined" class="text-xs text-slate-500">{{ $member['joined_at'] }}</td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="8" class="text-center text-slate-500 py-8">No downline associates yet. Share your referral code <strong class="font-mono">{{ $associate->referral_code }}</strong> to onboard team members.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </x-ui.table>
+            </section>
+        @endif
+
+        {{-- TAB 2C: NETWORK TREE (A16) --}}
         @if ($activeTab === 'network')
             <section class="space-y-6">
                 <x-ui.genealogy-canvas
@@ -266,37 +363,6 @@
 
                     @include('associate.partials.tree-node', ['node' => $downlineTree])
                 </div>
-
-                <x-ui.table id="associate-downline-table" :caption="'My Downline Network (' . $downlines->count() . ' Associates • Privacy Protected)'">
-                    <thead>
-                        <tr>
-                            <th scope="col">Associate ID</th>
-                            <th scope="col">Name</th>
-                            <th scope="col">Level</th>
-                            <th scope="col">Status &amp; KYC</th>
-                            <th scope="col">Self Business (₹)</th>
-                            <th scope="col">Group Business (₹)</th>
-                            <th scope="col">Joined</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse ($downlines as $member)
-                            <tr>
-                                <th scope="row">{{ $member['associate_code'] }}</th>
-                                <td data-label="Name">{{ $member['name'] }}</td>
-                                <td data-label="Level">Level {{ $member['depth'] }}</td>
-                                <td data-label="KYC">{{ $member['status'] }} • {{ $member['kyc_status'] }}</td>
-                                <td data-label="Self">₹{{ number_format($member['self_business']) }}</td>
-                                <td data-label="Group">₹{{ number_format($member['group_business']) }}</td>
-                                <td data-label="Joined" class="text-xs text-slate-500">{{ $member['joined_at'] }}</td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="7" class="text-center text-slate-500 py-8">No downline associates yet. Share your referral code <strong class="font-mono">{{ $associate->referral_code }}</strong> to onboard team members.</td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </x-ui.table>
             </section>
         @endif
 
@@ -591,6 +657,190 @@
                     </tbody>
                 </x-ui.table>
             </section>
+        @endif
+
+        {{-- TAB 5B: VIEW / EDIT PROFILE --}}
+        @if ($activeTab === 'profile')
+            <div class="grid gap-6 lg:grid-cols-12 items-start">
+                <section class="lg:col-span-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
+                    <div class="flex items-center gap-4 border-b border-slate-100 pb-4">
+                        @if ($user->profile_photo_path)
+                            <img src="{{ route('profile.photo', $user) }}" alt="{{ $user->name }}" class="h-16 w-16 rounded-full object-cover border border-slate-200 shrink-0">
+                        @else
+                            <div class="h-16 w-16 rounded-full bg-emerald-100 text-emerald-900 flex items-center justify-center text-xl font-bold shrink-0">
+                                {{ strtoupper(substr((string) $user->name, 0, 2)) }}
+                            </div>
+                        @endif
+                        <div class="min-w-0">
+                            <h2 class="text-base font-bold text-slate-900 truncate">{{ $user->name }}</h2>
+                            <p class="text-xs font-mono text-slate-600">{{ $associate->associate_code }}</p>
+                            <span class="mt-1 inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase {{ $associate->kyc_status === \App\Enums\KycStatus::Verified ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900' }}">
+                                KYC: {{ $associate->kyc_status->label() }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <dl class="space-y-2.5 text-xs">
+                        <div class="flex justify-between gap-2">
+                            <dt class="text-slate-500">Current Rank</dt>
+                            <dd class="font-semibold text-slate-900">{{ $associate->rankSlab?->name ?? 'Associate' }}</dd>
+                        </div>
+                        <div class="flex justify-between gap-2">
+                            <dt class="text-slate-500">Sponsor</dt>
+                            <dd class="font-semibold text-slate-900 text-right">
+                                {{ $associate->sponsor?->user?->name ? $associate->sponsor->user->name . ' (' . $associate->sponsor->associate_code . ')' : 'Direct / Root' }}
+                            </dd>
+                        </div>
+                        <div class="flex justify-between gap-2">
+                            <dt class="text-slate-500">Mobile</dt>
+                            <dd class="font-semibold text-slate-900">{{ $user->mobile }}</dd>
+                        </div>
+                        <div class="flex justify-between gap-2">
+                            <dt class="text-slate-500">Email</dt>
+                            <dd class="font-semibold text-slate-900 truncate">{{ $user->email }}</dd>
+                        </div>
+                        <div class="flex justify-between gap-2">
+                            <dt class="text-slate-500">Account Status</dt>
+                            <dd class="font-semibold text-emerald-700">{{ ucfirst(strtolower((string) ($associate->status ?? 'ACTIVE'))) }}</dd>
+                        </div>
+                        <div class="flex justify-between gap-2">
+                            <dt class="text-slate-500">Joined On</dt>
+                            <dd class="font-semibold text-slate-900">{{ $associate->created_at?->format('d M Y') ?? '—' }}</dd>
+                        </div>
+                    </dl>
+
+                    <div class="pt-3 border-t border-slate-100 flex flex-wrap gap-2">
+                        <a href="{{ route('associate.welcome-letter') }}" target="_blank" class="btn-outline btn-xs">Open Welcome Letter</a>
+                        <a href="{{ route('associate.dashboard', ['tab' => 'kyc']) }}" class="btn-outline btn-xs">Bank &amp; KYC Details</a>
+                    </div>
+                </section>
+
+                <section class="lg:col-span-8 rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+                    <div class="admin-card-header px-6 py-4">
+                        <h2 class="font-display text-base font-bold text-slate-900">View / Edit Associate Profile</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Update your personal, contact, address, nominee details, or login password.</p>
+                    </div>
+                    <form method="POST" action="{{ route('associate.profile.update') }}" enctype="multipart/form-data" class="p-6 space-y-6">
+                        @csrf
+                        @method('PUT')
+
+                        <div>
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Personal Information</h3>
+                            <div class="grid gap-4 sm:grid-cols-2">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Full Name *</label>
+                                    <input type="text" name="name" value="{{ old('name', $user->name) }}" required class="form-control">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Mobile Number *</label>
+                                    <input type="text" name="mobile" value="{{ old('mobile', $user->mobile) }}" required class="form-control">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Email Address *</label>
+                                    <input type="email" name="email" value="{{ old('email', $user->email) }}" required class="form-control">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Father / Husband Name</label>
+                                    <input type="text" name="father_husband_name" value="{{ old('father_husband_name', $associate->father_husband_name) }}" class="form-control">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Gender</label>
+                                    <select name="gender" class="form-control">
+                                        <option value="">Select Gender</option>
+                                        <option value="Male" @selected(old('gender', $associate->gender) === 'Male')>Male</option>
+                                        <option value="Female" @selected(old('gender', $associate->gender) === 'Female')>Female</option>
+                                        <option value="Other" @selected(old('gender', $associate->gender) === 'Other')>Other</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Date of Birth</label>
+                                    <input type="date" name="date_of_birth" value="{{ old('date_of_birth', $associate->date_of_birth?->format('Y-m-d')) }}" class="form-control">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Aadhar Number</label>
+                                    <input type="text" name="aadhar_number" value="{{ old('aadhar_number', $associate->aadhar_number) }}" class="form-control" placeholder="12-digit Aadhar number">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Profile Photo</label>
+                                    <input type="file" name="profile_photo" accept="image/*" class="form-control text-xs">
+                                    @if ($user->profile_photo_path)
+                                        <label class="mt-1.5 inline-flex items-center gap-1.5 text-xs text-rose-600">
+                                            <input type="checkbox" name="remove_photo" value="1">
+                                            <span>Remove current photo</span>
+                                        </label>
+                                    @endif
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="pt-4 border-t border-slate-100">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Address Details</h3>
+                            <div class="grid gap-4 sm:grid-cols-2">
+                                <div class="sm:col-span-2">
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Full Address</label>
+                                    <input type="text" name="address" value="{{ old('address', $associate->address) }}" class="form-control" placeholder="House / Street / Village / Mohalla">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Landmark</label>
+                                    <input type="text" name="landmark" value="{{ old('landmark', $associate->landmark) }}" class="form-control">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">City</label>
+                                    <input type="text" name="city" value="{{ old('city', $associate->city) }}" class="form-control">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">State</label>
+                                    <input type="text" name="state" value="{{ old('state', $associate->state) }}" class="form-control">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Country</label>
+                                    <input type="text" name="country" value="{{ old('country', $associate->country ?? 'India') }}" class="form-control">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Pincode</label>
+                                    <input type="text" name="pincode" value="{{ old('pincode', $associate->pincode) }}" class="form-control">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="pt-4 border-t border-slate-100">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Nominee Details</h3>
+                            <div class="grid gap-4 sm:grid-cols-2">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nominee Name</label>
+                                    <input type="text" name="nominee_name" value="{{ old('nominee_name', $associate->nominee_name) }}" class="form-control">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nominee Relation</label>
+                                    <input type="text" name="nominee_relation" value="{{ old('nominee_relation', $associate->nominee_relation) }}" class="form-control" placeholder="Spouse / Son / Daughter / Father">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="pt-4 border-t border-slate-100">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Change Password (Optional)</h3>
+                            <div class="grid gap-4 sm:grid-cols-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Current Password</label>
+                                    <input type="password" name="current_password" class="form-control" autocomplete="current-password">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">New Password</label>
+                                    <input type="password" name="new_password" class="form-control" autocomplete="new-password">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Confirm Password</label>
+                                    <input type="password" name="new_password_confirmation" class="form-control" autocomplete="new-password">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-end pt-2">
+                            <button type="submit" class="btn-primary">Save Profile</button>
+                        </div>
+                    </form>
+                </section>
+            </div>
         @endif
 
         {{-- TAB 6: ASSOCIATE SELF-KYC & DOCUMENT UPLOAD --}}
@@ -891,8 +1141,11 @@
                                 <th scope="col">Name</th>
                                 <th scope="col">Project</th>
                                 <th scope="col">Plot No.</th>
+                                <th scope="col">Plot Type</th>
                                 <th scope="col">Area</th>
-                                <th scope="col">Total Price</th>
+                                <th scope="col">Rate / Sq.ft</th>
+                                <th scope="col">Extra Price</th>
+                                <th scope="col">Price</th>
                                 <th scope="col">Paid Amount</th>
                                 <th scope="col">Rest Amount</th>
                             </tr>
@@ -900,6 +1153,7 @@
                         <tbody>
                             @php
                                 $sumArea = 0.0;
+                                $sumExtra = 0.0;
                                 $sumTotal = 0.0;
                                 $sumPaid = 0.0;
                                 $sumRest = 0.0;
@@ -907,10 +1161,14 @@
                             @forelse ($teamPlotBookings as $idx => $tb)
                                 @php
                                     $area = (float) ($tb->plot?->area ?? 0);
+                                    $ratePerSqft = $tb->plot?->ratePerUnit() ?? 0.0;
+                                    $extraPrice = (float) ($tb->plot?->premium_discount ?? 0);
+                                    $plotType = $tb->plot?->property_type ?: ($tb->plot?->plcCharge?->name ?? 'Plot');
                                     $total = $tb->netPayablePrice();
                                     $paid = $tb->totalPaidAmount();
                                     $rest = max(0.0, $total - $paid);
                                     $sumArea += $area;
+                                    $sumExtra += $extraPrice;
                                     $sumTotal += $total;
                                     $sumPaid += $paid;
                                     $sumRest += $rest;
@@ -922,22 +1180,27 @@
                                     <td data-label="Name">{{ $tb->seller?->user?->name }}</td>
                                     <td data-label="Project">{{ $tb->plot?->project?->name }}</td>
                                     <td data-label="Plot No" class="font-bold text-[#034F2F]">{{ $tb->plot?->plot_number }}</td>
-                                    <td data-label="Area">{{ number_format($area, 0) }}</td>
-                                    <td data-label="Total">₹{{ number_format($total, 0) }}</td>
+                                    <td data-label="Plot Type">{{ $plotType }}</td>
+                                    <td data-label="Area">{{ number_format($area, 0) }} {{ $tb->plot?->unit ?? 'sq.ft' }}</td>
+                                    <td data-label="Rate / Sq.ft">₹{{ number_format($ratePerSqft, 2) }}</td>
+                                    <td data-label="Extra Price">₹{{ number_format($extraPrice, 0) }}</td>
+                                    <td data-label="Price">₹{{ number_format($total, 0) }}</td>
                                     <td data-label="Paid" class="font-semibold text-emerald-700">₹{{ number_format($paid, 0) }}</td>
                                     <td data-label="Rest" class="font-semibold text-amber-700">₹{{ number_format($rest, 0) }}</td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="10" class="text-center text-slate-500 py-8">No team plot bookings recorded yet.</td>
+                                    <td colspan="13" class="text-center text-slate-500 py-8">No team plot bookings recorded yet.</td>
                                 </tr>
                             @endforelse
                         </tbody>
                         @if ($teamPlotBookings->isNotEmpty())
                             <tfoot>
                                 <tr class="bg-[#eaf7f0] font-bold text-[#034F2F]">
-                                    <td colspan="6" class="text-right">Total</td>
+                                    <td colspan="7" class="text-right">Total</td>
                                     <td>{{ number_format($sumArea, 0) }}</td>
+                                    <td>—</td>
+                                    <td>₹{{ number_format($sumExtra, 0) }}</td>
                                     <td>₹{{ number_format($sumTotal, 0) }}</td>
                                     <td>₹{{ number_format($sumPaid, 0) }}</td>
                                     <td>₹{{ number_format($sumRest, 0) }}</td>

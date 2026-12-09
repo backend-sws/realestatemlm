@@ -6,15 +6,32 @@ namespace Database\Seeders;
 
 use App\Models\CompanySettings;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
 
 class CompanySettingsSeeder extends Seeder
 {
     public function run(): void
     {
-        CompanySettings::query()->firstOrCreate(
+        $defaultLogoStoragePath = 'branding/default-company-logo.svg';
+        $sourceLogoPath = public_path('images/company-logo.svg');
+
+        if (File::exists($sourceLogoPath) && ! Storage::disk('local')->exists($defaultLogoStoragePath)) {
+            Storage::disk('local')->put($defaultLogoStoragePath, File::get($sourceLogoPath));
+        }
+
+        $defaultAddress = "HO : Plot No. 59, Bypass Road, Patna - 800020\nBO : NH-20, Near Main Market, Bihar Sharif - 803101";
+        $defaultPhone = '+91 98765 43210';
+        $defaultEmail = 'support@realestate-network.in';
+
+        $settings = CompanySettings::query()->firstOrCreate(
             ['policy_version' => 1],
             [
                 'company_name' => 'RealEstate Associate Sales Network',
+                'logo_path' => File::exists($sourceLogoPath) ? $defaultLogoStoragePath : null,
+                'office_address' => $defaultAddress,
+                'support_phone' => $defaultPhone,
+                'support_email' => $defaultEmail,
                 'currency' => 'INR',
                 'timezone' => 'Asia/Kolkata',
                 'max_commission_cap' => 18.00,
@@ -35,5 +52,24 @@ class CompanySettingsSeeder extends Seeder
                 'live_payout_enabled' => false,
             ]
         );
+
+        $updates = [];
+
+        if (blank($settings->logo_path) && Storage::disk('local')->exists($defaultLogoStoragePath)) {
+            $updates['logo_path'] = $defaultLogoStoragePath;
+        }
+        if (blank($settings->office_address)) {
+            $updates['office_address'] = $defaultAddress;
+        }
+        if (blank($settings->support_phone)) {
+            $updates['support_phone'] = $defaultPhone;
+        }
+        if (blank($settings->support_email)) {
+            $updates['support_email'] = $defaultEmail;
+        }
+
+        if ($updates !== []) {
+            $settings->update($updates);
+        }
     }
 }

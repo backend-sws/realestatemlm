@@ -58,20 +58,22 @@ class PhaseFiveAssociatePortalTest extends TestCase
             'activated_at' => now(),
         ]);
 
-        foreach (['overview', 'network', 'leads', 'income', 'rewards', 'support'] as $tab) {
+        foreach (['overview', 'profile', 'direct-members', 'downline-members', 'network', 'leads', 'income', 'rewards', 'support'] as $tab) {
             $this->actingAs($assocUser)->get("/associate/dashboard?tab={$tab}")->assertOk();
         }
 
         // A16 Strict Cross-Member Privacy: Upline sees code & name, NEVER downline PAN, bank, IFSC, email, or mobile
-        $this->actingAs($assocUser)->get('/associate/dashboard?tab=network')
-            ->assertOk()
-            ->assertSee('DOWN-99')
-            ->assertSee('Private Downline Member')
-            ->assertDontSee('SECRETPAN9')
-            ->assertDontSee('999988887777')
-            ->assertDontSee('SBIN0009999')
-            ->assertDontSee('secretdownline@test.com')
-            ->assertDontSee('9899900099');
+        foreach (['direct-members', 'downline-members', 'network'] as $genealogyTab) {
+            $this->actingAs($assocUser)->get("/associate/dashboard?tab={$genealogyTab}")
+                ->assertOk()
+                ->assertSee('DOWN-99')
+                ->assertSee('Private Downline Member')
+                ->assertDontSee('SECRETPAN9')
+                ->assertDontSee('999988887777')
+                ->assertDontSee('SBIN0009999')
+                ->assertDontSee('secretdownline@test.com')
+                ->assertDontSee('9899900099');
+        }
 
         // Associate can register their own client lead
         $this->actingAs($assocUser)->post('/associate/leads', [
@@ -282,6 +284,46 @@ class PhaseFiveAssociatePortalTest extends TestCase
 
         $this->actingAs($assocUser)->get('/associate/dashboard?tab=team-plots&from_date=2026-01-01&to_date=2026-12-31&search=RE-')
             ->assertOk()
-            ->assertSee('My Team Plot Booking Details');
+            ->assertSee('My Team Plot Booking Details')
+            ->assertSee('Plot Type')
+            ->assertSee('Rate / Sq.ft')
+            ->assertSee('Extra Price')
+            ->assertSee('Price');
+
+        $this->actingAs($assocUser)->get(route('associate.welcome-letter'))
+            ->assertOk()
+            ->assertSee('WELCOME LETTER')
+            ->assertSee($assoc->associate_code)
+            ->assertSee('Authorized Signatory')
+            ->assertSee('PRINT');
+
+        $this->actingAs($assocUser)->get('/associate/dashboard?tab=profile')
+            ->assertOk()
+            ->assertSee('View / Edit Associate Profile')
+            ->assertSee('Personal Information');
+
+        $this->actingAs($assocUser)->put(route('associate.profile.update'), [
+            'name' => 'Updated Associate Name',
+            'mobile' => $assocUser->mobile,
+            'email' => $assocUser->email,
+            'father_husband_name' => 'Ramesh Kumar',
+            'gender' => 'Male',
+            'city' => 'Patna',
+            'state' => 'Bihar',
+            'pincode' => '800020',
+            'address' => 'Plot 12, Bypass Road',
+            'nominee_name' => 'Sunita Devi',
+            'nominee_relation' => 'Spouse',
+        ])->assertRedirect(route('associate.dashboard', ['tab' => 'profile']));
+
+        $this->assertDatabaseHas('users', [
+            'id' => $assocUser->id,
+            'name' => 'Updated Associate Name',
+        ]);
+        $this->assertDatabaseHas('associates', [
+            'id' => $assoc->id,
+            'city' => 'Patna',
+            'nominee_name' => 'Sunita Devi',
+        ]);
     }
 }

@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Admin\AccountsController;
+use App\Http\Controllers\Admin\AdvanceManagementController;
 use App\Http\Controllers\Admin\AssociateController;
 use App\Http\Controllers\Admin\AssociateManagementController;
 use App\Http\Controllers\Admin\BookingController;
@@ -113,7 +115,15 @@ Route::prefix('admin')
             Route::get('/associates/create', [AssociateManagementController::class, 'create'])->middleware('role:super_admin,sales_admin')->name('associates.create');
             Route::get('/associates/kyc-report', [AssociateManagementController::class, 'kycReport'])->name('associates.kyc-report');
             Route::get('/associates/downline-report', [AssociateManagementController::class, 'downlineReport'])->name('associates.downline-report');
+            Route::get('/associates/login-report', [AssociateManagementController::class, 'loginReport'])->name('associates.login-report');
             Route::get('/associates/business-report', [AssociateManagementController::class, 'businessReport'])->name('associates.business-report');
+
+            // Advance Management
+            Route::get('/advance/payment', [AdvanceManagementController::class, 'payment'])->name('advance.payment');
+            Route::post('/advance/payment', [AdvanceManagementController::class, 'storePayment'])->middleware('role:super_admin,finance_admin')->name('advance.payment.store');
+            Route::get('/advance/repayment', [AdvanceManagementController::class, 'repayment'])->name('advance.repayment');
+            Route::post('/advance/repayment', [AdvanceManagementController::class, 'storeRepayment'])->middleware('role:super_admin,finance_admin')->name('advance.repayment.store');
+            Route::get('/advance/ledger', [AdvanceManagementController::class, 'ledger'])->name('advance.ledger');
             Route::get('/associates/edit-rank', [AssociateManagementController::class, 'editRankForm'])->middleware('role:super_admin,sales_admin')->name('associates.edit-rank');
             Route::put('/associates/edit-rank', [AssociateManagementController::class, 'updateRank'])->middleware('role:super_admin,sales_admin')->name('associates.edit-rank.update');
             Route::patch('/associates/{associate}/kyc-decision', [AssociateManagementController::class, 'quickKycDecision'])->middleware('role:super_admin,finance_admin')->name('associates.kyc-decision');
@@ -307,6 +317,27 @@ Route::prefix('admin')
             ->middleware('role:super_admin,finance_admin,auditor')
             ->name('reports.export');
 
+        // Accounts Module (Closing, Expenses, Direct/Level Income, Transaction & Business Reports)
+        Route::prefix('accounts')
+            ->name('accounts.')
+            ->middleware('role:super_admin,finance_admin,auditor')
+            ->group(function (): void {
+                Route::get('/closing-generate', [AccountsController::class, 'generateClosing'])->name('closing-generate');
+                Route::post('/closing-generate', [AccountsController::class, 'storeClosing'])->name('closing-generate.store');
+                Route::get('/closing-reverse', [AccountsController::class, 'reverseClosing'])->name('closing-reverse');
+                Route::post('/closing-reverse', [AccountsController::class, 'destroyClosing'])->name('closing-reverse.store');
+                Route::get('/expense-heads', [AccountsController::class, 'expenseHeads'])->name('expense-heads');
+                Route::post('/expense-heads', [AccountsController::class, 'storeExpenseHead'])->name('expense-heads.store');
+                Route::put('/expense-heads/{expenseHead}', [AccountsController::class, 'updateExpenseHead'])->name('expense-heads.update');
+                Route::get('/expenses/create', [AccountsController::class, 'createExpense'])->name('expenses.create');
+                Route::post('/expenses', [AccountsController::class, 'storeExpense'])->name('expenses.store');
+                Route::get('/expense-report', [AccountsController::class, 'expenseReport'])->name('expense-report');
+                Route::get('/direct-income-report', [AccountsController::class, 'directIncomeReport'])->name('direct-income-report');
+                Route::get('/level-income-report', [AccountsController::class, 'levelIncomeReport'])->name('level-income-report');
+                Route::get('/transaction-report', [AccountsController::class, 'transactionReport'])->name('transaction-report');
+                Route::get('/business-report', [AccountsController::class, 'businessReport'])->name('business-report');
+            });
+
         // Phase 5: Admin Rewards, Announcements & Associate Support Hub
         Route::get('/engagement', [EngagementController::class, 'index'])
             ->middleware('role:super_admin,finance_admin,sales_admin,auditor')
@@ -338,7 +369,9 @@ Route::prefix('associate')
         Route::post('/rewards/{slab}/claim', [AssociateDashboardController::class, 'claimReward'])->name('rewards.claim');
         Route::post('/tickets', [AssociateDashboardController::class, 'storeTicket'])->name('tickets.store');
         Route::post('/kyc', [AssociateDashboardController::class, 'submitKyc'])->name('kyc.submit');
+        Route::put('/profile', [AssociateDashboardController::class, 'updateProfile'])->name('profile.update');
         Route::get('/payouts/{payoutLine}/statement', [AssociateDashboardController::class, 'payoutStatement'])->name('payouts.statement');
+        Route::get('/welcome-letter', [AssociateDashboardController::class, 'welcomeLetter'])->name('welcome-letter');
     });
 
 Route::middleware('auth')->group(function (): void {

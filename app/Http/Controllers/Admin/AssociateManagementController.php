@@ -228,4 +228,33 @@ class AssociateManagementController extends Controller
             ->route('admin.associates.edit-rank', ['associate_id' => $associate->id])
             ->with('status', 'Associate rank updated for '.$associate->associate_code.'.');
     }
+
+    public function loginReport(Request $request): View
+    {
+        $name = trim($request->string('name')->toString());
+        $mobile = trim($request->string('mobile')->toString());
+        $associateId = trim($request->string('associate_id')->toString());
+        $fromDate = $request->string('from_date')->toString();
+        $toDate = $request->string('to_date')->toString();
+
+        $associates = Associate::query()
+            ->with(['user', 'rankSlab'])
+            ->when($name !== '', fn ($q) => $q->whereHas('user', fn ($uq) => $uq->where('name', 'like', "%{$name}%")))
+            ->when($mobile !== '', fn ($q) => $q->whereHas('user', fn ($uq) => $uq->where('mobile', 'like', "%{$mobile}%")))
+            ->when($associateId !== '', fn ($q) => $q->where('associate_code', 'like', "%{$associateId}%"))
+            ->when($fromDate !== '', fn ($q) => $q->whereHas('user', fn ($uq) => $uq->whereDate('last_login_at', '>=', $fromDate)))
+            ->when($toDate !== '', fn ($q) => $q->whereHas('user', fn ($uq) => $uq->whereDate('last_login_at', '<=', $toDate)))
+            ->orderByDesc('id')
+            ->paginate(20)
+            ->withQueryString();
+
+        return view('admin.associates.login-report', [
+            'associates' => $associates,
+            'name' => $name,
+            'mobile' => $mobile,
+            'associateId' => $associateId,
+            'fromDate' => $fromDate,
+            'toDate' => $toDate,
+        ]);
+    }
 }

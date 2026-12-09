@@ -164,6 +164,10 @@
                         <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.genealogy.*') ? 'bg-teal-600' : 'bg-slate-300' }}"></span>
                         <span>Treeview Report</span>
                     </a>
+                    <a href="{{ route('admin.associates.login-report') }}" class="{{ $subLinkClass(request()->routeIs('admin.associates.login-report'), 'text-teal-900 bg-teal-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.associates.login-report') ? 'bg-teal-600' : 'bg-slate-300' }}"></span>
+                        <span>Associate Login Report</span>
+                    </a>
                     <a href="{{ route('admin.associates.business-report') }}" class="{{ $subLinkClass(request()->routeIs('admin.associates.business-report'), 'text-teal-900 bg-teal-50 font-semibold') }}">
                         <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.associates.business-report') ? 'bg-teal-600' : 'bg-slate-300' }}"></span>
                         <span>Business Report</span>
@@ -171,6 +175,44 @@
                     <a href="{{ route('admin.associates.edit-rank') }}" class="{{ $subLinkClass(request()->routeIs('admin.associates.edit-rank*'), 'text-teal-900 bg-teal-50 font-semibold') }}">
                         <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.associates.edit-rank*') ? 'bg-teal-600' : 'bg-slate-300' }}"></span>
                         <span>Edit Associate Rank</span>
+                    </a>
+                </div>
+            </details>
+        </li>
+    @endif
+
+    {{-- 4b. Advance Management --}}
+    @if ($access['finance'] ?? $access['associates'] ?? false)
+        <li>
+            <details class="sidebar-group" @if (request()->routeIs('admin.advance.*')) open @endif>
+                <summary
+                    data-tooltip="Advance Management"
+                    class="{{ $linkClass(request()->routeIs('admin.advance.*'), 'bg-amber-50/90 border-amber-200 text-amber-950') }} justify-between cursor-pointer list-none"
+                >
+                    <span class="flex items-center gap-2.5 min-w-0">
+                        <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-100/80 text-amber-700">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                                <rect x="2" y="5" width="20" height="14" rx="2" /><line x1="2" y1="10" x2="22" y2="10" />
+                            </svg>
+                        </span>
+                        <span class="sidebar-label truncate">Advance Management</span>
+                    </span>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="sidebar-chevron shrink-0 text-slate-400 transition-transform duration-150" aria-hidden="true">
+                        <polyline points="6 9 12 15 18 9" />
+                    </svg>
+                </summary>
+                <div class="sidebar-dropdown-items mt-1 ml-4 pl-2.5 border-l border-slate-200 space-y-0.5 pr-1">
+                    <a href="{{ route('admin.advance.payment') }}" class="{{ $subLinkClass(request()->routeIs('admin.advance.payment'), 'text-amber-900 bg-amber-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.advance.payment') ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
+                        <span>Advance Payment</span>
+                    </a>
+                    <a href="{{ route('admin.advance.repayment') }}" class="{{ $subLinkClass(request()->routeIs('admin.advance.repayment'), 'text-amber-900 bg-amber-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.advance.repayment') ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
+                        <span>Advance Repayment</span>
+                    </a>
+                    <a href="{{ route('admin.advance.ledger') }}" class="{{ $subLinkClass(request()->routeIs('admin.advance.ledger'), 'text-amber-900 bg-amber-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.advance.ledger') ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
+                        <span>Associate Ledger</span>
                     </a>
                 </div>
             </details>
@@ -371,10 +413,10 @@
     {{-- 10. Accounts / Finance & Payouts --}}
     @if ($access['finance'] ?? false)
         <li>
-            <details class="sidebar-group" @if (request()->routeIs('admin.brokerage.*', 'admin.commissions.*', 'admin.payouts.*', 'admin.reports.*')) open @endif>
+            <details class="sidebar-group" @if (request()->routeIs('admin.accounts.*', 'admin.brokerage.*', 'admin.commissions.*', 'admin.payouts.*', 'admin.reports.*')) open @endif>
                 <summary
                     data-tooltip="Accounts & Finance"
-                    class="{{ $linkClass(request()->routeIs('admin.brokerage.*', 'admin.commissions.*', 'admin.payouts.*', 'admin.reports.*'), 'bg-amber-50/90 border-amber-200 text-amber-950') }} justify-between cursor-pointer list-none"
+                    class="{{ $linkClass(request()->routeIs('admin.accounts.*', 'admin.brokerage.*', 'admin.commissions.*', 'admin.payouts.*', 'admin.reports.*'), 'bg-amber-50/90 border-amber-200 text-amber-950') }} justify-between cursor-pointer list-none"
                 >
                     <span class="flex items-center gap-2.5 min-w-0">
                         <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-100/80 text-amber-700">
@@ -382,7 +424,7 @@
                                 <rect x="2" y="5" width="20" height="14" rx="2" /><line x1="2" y1="10" x2="22" y2="10" />
                             </svg>
                         </span>
-                        <span class="sidebar-label truncate">Accounts &amp; Payouts</span>
+                        <span class="sidebar-label truncate">Accounts</span>
                     </span>
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="sidebar-chevron shrink-0 text-slate-400 transition-transform duration-150" aria-hidden="true">
                         <polyline points="6 9 12 15 18 9" />
@@ -393,6 +435,43 @@
                     $payTab = $activeTab !== '' ? $activeTab : 'batches';
                 @endphp
                 <div class="sidebar-dropdown-items mt-1 ml-4 pl-2.5 border-l border-slate-200 space-y-0.5 pr-1">
+                    <a href="{{ route('admin.accounts.closing-generate') }}" class="{{ $subLinkClass(request()->routeIs('admin.accounts.closing-generate*'), 'text-amber-900 bg-amber-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.accounts.closing-generate*') ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
+                        <span>Generate Closing</span>
+                    </a>
+                    <a href="{{ route('admin.accounts.closing-reverse') }}" class="{{ $subLinkClass(request()->routeIs('admin.accounts.closing-reverse*'), 'text-rose-900 bg-rose-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.accounts.closing-reverse*') ? 'bg-rose-600' : 'bg-slate-300' }}"></span>
+                        <span>Reverse Closing</span>
+                    </a>
+                    <a href="{{ route('admin.accounts.expense-heads') }}" class="{{ $subLinkClass(request()->routeIs('admin.accounts.expense-heads*'), 'text-amber-900 bg-amber-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.accounts.expense-heads*') ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
+                        <span>Add Expense Head</span>
+                    </a>
+                    <a href="{{ route('admin.accounts.expenses.create') }}" class="{{ $subLinkClass(request()->routeIs('admin.accounts.expenses.*'), 'text-amber-900 bg-amber-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.accounts.expenses.*') ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
+                        <span>Add Expense</span>
+                    </a>
+                    <a href="{{ route('admin.accounts.expense-report') }}" class="{{ $subLinkClass(request()->routeIs('admin.accounts.expense-report'), 'text-amber-900 bg-amber-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.accounts.expense-report') ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
+                        <span>Expense Report</span>
+                    </a>
+                    <a href="{{ route('admin.accounts.direct-income-report') }}" class="{{ $subLinkClass(request()->routeIs('admin.accounts.direct-income-report'), 'text-amber-900 bg-amber-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.accounts.direct-income-report') ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
+                        <span>Direct Income Report</span>
+                    </a>
+                    <a href="{{ route('admin.accounts.level-income-report') }}" class="{{ $subLinkClass(request()->routeIs('admin.accounts.level-income-report'), 'text-amber-900 bg-amber-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.accounts.level-income-report') ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
+                        <span>Level Income Report</span>
+                    </a>
+                    <a href="{{ route('admin.accounts.transaction-report') }}" class="{{ $subLinkClass(request()->routeIs('admin.accounts.transaction-report'), 'text-amber-900 bg-amber-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.accounts.transaction-report') ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
+                        <span>Transaction Report</span>
+                    </a>
+                    <a href="{{ route('admin.accounts.business-report') }}" class="{{ $subLinkClass(request()->routeIs('admin.accounts.business-report'), 'text-amber-900 bg-amber-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.accounts.business-report') ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
+                        <span>Business Report</span>
+                    </a>
+                    <div class="my-1 border-t border-slate-200/80"></div>
                     <a href="{{ route('admin.commissions.index', ['tab' => 'preview']) }}" class="{{ $subLinkClass(request()->routeIs('admin.commissions.*') && $finTab === 'preview', 'text-amber-900 bg-amber-50 font-semibold') }}">
                         <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.commissions.*') && $finTab === 'preview' ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
                         <span>Commission Preview</span>
