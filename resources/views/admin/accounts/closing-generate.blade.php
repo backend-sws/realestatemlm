@@ -6,6 +6,16 @@
 
 @section('content')
     <div class="space-y-6">
+        @if (! ($livePayoutEnabled ?? false))
+            <div class="rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 text-xs text-amber-950 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <strong class="font-bold">Live Payouts Disabled:</strong>
+                    <span>Company Policy me <em>Live Payouts</em> abhi OFF hai. Closing generate karne se pehle Settings → Policy Settings me <strong>Enable Live Payouts</strong> on karein.</span>
+                </div>
+                <a href="{{ route('admin.settings.index', ['tab' => 'policy']) }}" class="btn-outline btn-xs">Open Policy Settings</a>
+            </div>
+        @endif
+
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div class="rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 p-5 text-white shadow-sm">
                 <p class="text-xs font-semibold uppercase tracking-wider text-emerald-100">Pending Direct Income</p>

@@ -11,6 +11,7 @@ use App\Exceptions\BusinessRuleException;
 use App\Http\Controllers\Controller;
 use App\Models\AssociateAdvanceTransaction;
 use App\Models\CommissionLedger;
+use App\Models\CompanySettings;
 use App\Models\Expense;
 use App\Models\ExpenseHead;
 use App\Models\PayoutBatch;
@@ -65,6 +66,8 @@ class AccountsController extends Controller
             ->limit(15)
             ->get();
 
+        $settings = CompanySettings::query()->latest('policy_version')->first();
+
         return view('admin.accounts.closing-generate', [
             'defaultFromDate' => $defaultFromDate,
             'defaultToDate' => now()->format('Y-m-d'),
@@ -72,6 +75,7 @@ class AccountsController extends Controller
             'pendingLevel' => $pendingLevel,
             'eligibleAssociates' => $eligibleAssociates,
             'recentClosings' => $recentClosings,
+            'livePayoutEnabled' => (bool) ($settings?->live_payout_enabled ?? false),
         ]);
     }
 
@@ -357,7 +361,7 @@ class AccountsController extends Controller
             ->limit(250)
             ->get()
             ->each(function (AssociateAdvanceTransaction $adv) use ($transactions): void {
-                $isAdvance = $adv->transaction_type === 'ADVANCE';
+                $isAdvance = $adv->type === 'ADVANCE';
                 $transactions->push([
                     'date' => $adv->payment_date?->format('Y-m-d'),
                     'ref' => 'ADV-'.str_pad((string) $adv->id, 4, '0', STR_PAD_LEFT),
@@ -367,8 +371,8 @@ class AccountsController extends Controller
                     'direction' => $isAdvance ? 'DEBIT' : 'CREDIT',
                     'amount' => (float) $adv->amount,
                     'mode' => $adv->payment_mode,
-                    'txn_id' => $adv->reference_number ?? '—',
-                    'remark' => $adv->remarks ?? '—',
+                    'txn_id' => $adv->transaction_ref ?? '—',
+                    'remark' => $adv->notes ?? '—',
                 ]);
             });
 
