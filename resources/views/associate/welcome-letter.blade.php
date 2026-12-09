@@ -42,8 +42,11 @@
             border-bottom: 1.5px solid #111827;
         }
         .brand-logo img {
-            max-height: 78px;
+            max-height: 76px;
+            max-width: 240px;
             width: auto;
+            height: auto;
+            object-fit: contain;
             display: block;
         }
         .brand-title-fallback {

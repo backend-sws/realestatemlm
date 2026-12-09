@@ -53,7 +53,7 @@
                 <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-4 mb-4">
                     <div class="flex items-center gap-2.5 min-w-0">
                         @if (! empty($siteBrand['logo_url']))
-                            <img src="{{ $siteBrand['logo_url'] }}" alt="{{ $siteBrand['name'] }} Logo" class="h-8 w-8 shrink-0 rounded-lg object-contain bg-white border border-white/20 p-0.5">
+                            <img src="{{ $siteBrand['logo_url'] }}" alt="{{ $siteBrand['name'] }} Logo" style="width: 32px; height: 32px; max-width: 32px; max-height: 32px; object-fit: contain;" class="h-8 w-8 shrink-0 rounded-lg object-contain bg-white border border-white/20 p-0.5">
                         @else
                             <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#034F2F] to-[#009966] text-white font-display font-bold text-xs shadow-sm" aria-hidden="true">{{ $siteBrand['initials'] ?? 'RE' }}</span>
                         @endif
@@ -83,7 +83,7 @@
             <div class="sidebar-brand-wrap h-16 px-4 flex items-center gap-3 border-b border-white/10 border-t-3 border-t-[#EC7308] shrink-0">
                 <a href="{{ $homeRoute }}" class="flex items-center gap-3 text-white no-underline min-w-0" data-tooltip="Dashboard Overview">
                     @if (! empty($siteBrand['logo_url']))
-                        <img src="{{ $siteBrand['logo_url'] }}" alt="{{ $siteBrand['name'] }} Logo" class="h-9 w-9 shrink-0 rounded-xl object-contain bg-white border border-white/20 p-0.5 shadow-2xs">
+                        <img src="{{ $siteBrand['logo_url'] }}" alt="{{ $siteBrand['name'] }} Logo" style="width: 36px; height: 36px; max-width: 36px; max-height: 36px; object-fit: contain;" class="h-9 w-9 shrink-0 rounded-xl object-contain bg-white border border-white/20 p-0.5 shadow-2xs">
                     @else
                         <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#034F2F] via-[#009966] to-[#EC7308] text-white font-display font-bold text-xs tracking-wider shadow-sm" aria-hidden="true">{{ $siteBrand['initials'] ?? 'RE' }}</span>
                     @endif

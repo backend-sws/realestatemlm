@@ -45,7 +45,7 @@
         <div class="header-inner">
             <a class="text-[#001935] no-underline flex items-center gap-2.5 sm:gap-3 min-w-0" href="{{ route('landing') }}">
                 @if (! empty($siteBrand['logo_url']))
-                    <img src="{{ $siteBrand['logo_url'] }}" alt="{{ $siteBrand['name'] }} Logo" class="h-10 sm:h-11 w-auto max-w-[130px] sm:max-w-[150px] shrink-0 object-contain rounded-sm">
+                    <img src="{{ $siteBrand['logo_url'] }}" alt="{{ $siteBrand['name'] }} Logo" style="height: 44px; max-height: 44px; width: auto; max-width: 150px; object-fit: contain; flex-shrink: 0;" class="h-10 sm:h-11 w-auto max-w-[130px] sm:max-w-[150px] shrink-0 object-contain rounded-sm">
                 @else
                     <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#034F2F] to-[#009966] text-white font-display font-bold tracking-wider text-sm shadow-xs" aria-hidden="true">{{ $siteBrand['initials'] ?? 'RE' }}</span>
                 @endif
@@ -157,7 +157,7 @@
             <div class="lg:col-span-4 space-y-4">
                 <div class="flex items-center gap-3">
                     @if (! empty($siteBrand['logo_url']))
-                        <img src="{{ $siteBrand['logo_url'] }}" alt="{{ $siteBrand['name'] }} Logo" class="h-11 w-auto max-w-[140px] object-contain rounded-sm bg-white p-1">
+                        <img src="{{ $siteBrand['logo_url'] }}" alt="{{ $siteBrand['name'] }} Logo" style="height: 44px; max-height: 44px; width: auto; max-width: 140px; object-fit: contain; flex-shrink: 0;" class="h-11 w-auto max-w-[140px] object-contain rounded-sm bg-white p-1">
                     @else
                         <span class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#EC7308] text-white font-display font-bold tracking-wider text-sm" aria-hidden="true">{{ $siteBrand['initials'] ?? 'RE' }}</span>
                     @endif

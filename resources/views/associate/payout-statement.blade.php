@@ -161,7 +161,7 @@
     <div class="statement-box">
         <div class="brand-header">
             @if ($settings?->logo_path)
-                <img src="{{ route('brand.asset', ['type' => 'logo']) }}" alt="{{ $companyName }} Logo">
+                <img src="{{ route('brand.asset', ['type' => 'logo']) }}" alt="{{ $companyName }} Logo" style="max-height: 64px; max-width: 220px; width: auto; height: auto; object-fit: contain;">
             @else
                 <div class="brand-name">{{ $companyName }}</div>
             @endif
