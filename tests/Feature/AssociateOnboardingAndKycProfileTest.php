@@ -118,6 +118,10 @@ class AssociateOnboardingAndKycProfileTest extends TestCase
             ->assertSee('Associate Login Report')
             ->assertSee('Search Criteria')
             ->assertSee($associate->associate_code);
+        $this->actingAs($superAdmin)->get(route('admin.associates.direct-downline', ['associate_id' => $associate->sponsor_id]))
+            ->assertOk()
+            ->assertSee('Direct Downline Report')
+            ->assertSee($associate->associate_code);
         $this->actingAs($superAdmin)->get(route('admin.associates.business-report'))->assertOk()->assertSee('Business Report');
 
         $slab = RankSlab::query()->firstOrFail();

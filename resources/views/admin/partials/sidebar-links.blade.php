@@ -156,6 +156,10 @@
                         <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.associates.kyc-report') ? 'bg-teal-600' : 'bg-slate-300' }}"></span>
                         <span>Associate KYC Report</span>
                     </a>
+                    <a href="{{ route('admin.associates.direct-downline') }}" class="{{ $subLinkClass(request()->routeIs('admin.associates.direct-downline'), 'text-teal-900 bg-teal-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.associates.direct-downline') ? 'bg-teal-600' : 'bg-slate-300' }}"></span>
+                        <span>Direct Downline</span>
+                    </a>
                     <a href="{{ route('admin.associates.downline-report') }}" class="{{ $subLinkClass(request()->routeIs('admin.associates.downline-report'), 'text-teal-900 bg-teal-50 font-semibold') }}">
                         <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.associates.downline-report') ? 'bg-teal-600' : 'bg-slate-300' }}"></span>
                         <span>Downline Report</span>

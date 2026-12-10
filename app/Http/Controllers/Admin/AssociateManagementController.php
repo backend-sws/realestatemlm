@@ -88,7 +88,20 @@ class AssociateManagementController extends Controller
         return $this->respondWithResult($request, $result, 'admin.associates.kyc-report');
     }
 
+    public function directDownlineReport(Request $request): View
+    {
+        return view('admin.associates.downline-report', $this->buildDownlinePayload($request, directOnly: true));
+    }
+
     public function downlineReport(Request $request): View
+    {
+        return view('admin.associates.downline-report', $this->buildDownlinePayload($request, directOnly: false));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function buildDownlinePayload(Request $request, bool $directOnly = false): array
     {
         $associates = Associate::query()->with('user')->orderBy('associate_code')->get();
         $selectedId = $request->integer('associate_id');
@@ -110,7 +123,7 @@ class AssociateManagementController extends Controller
             $bySponsor = $all->groupBy('sponsor_id');
             $visited = [$selectedAssociate->id => true];
 
-            $walk = function (int $parentId, int $level) use (&$walk, $bySponsor, &$visited, &$downlineRows): void {
+            $walk = function (int $parentId, int $level) use (&$walk, $bySponsor, &$visited, &$downlineRows, $directOnly): void {
                 foreach ($bySponsor->get($parentId, collect()) as $child) {
                     if (isset($visited[$child->id])) {
                         continue;
@@ -121,7 +134,7 @@ class AssociateManagementController extends Controller
                         'associate' => $child,
                         'self_business' => (float) ($child->self_business_sum ?? 0),
                     ]);
-                    if ($level < 12) {
+                    if (! $directOnly && $level < 12) {
                         $walk($child->id, $level + 1);
                     }
                 }
@@ -130,12 +143,13 @@ class AssociateManagementController extends Controller
             $walk($selectedAssociate->id, 1);
         }
 
-        return view('admin.associates.downline-report', [
+        return [
             'associates' => $associates,
             'selectedAssociate' => $selectedAssociate,
             'selectedId' => $selectedId,
             'downlineRows' => $downlineRows,
-        ]);
+            'directOnly' => $directOnly,
+        ];
     }
 
     public function businessReport(Request $request): View

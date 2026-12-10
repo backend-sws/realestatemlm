@@ -3,6 +3,7 @@
         ['route' => 'admin.associates.create', 'label' => 'Add Associate'],
         ['route' => 'admin.associates.index', 'label' => 'Associate Report'],
         ['route' => 'admin.associates.kyc-report', 'label' => 'Associate KYC Report'],
+        ['route' => 'admin.associates.direct-downline', 'label' => 'Direct Downline'],
         ['route' => 'admin.associates.downline-report', 'label' => 'Downline Report'],
         ['route' => 'admin.genealogy.index', 'label' => 'Treeview Report'],
         ['route' => 'admin.associates.login-report', 'label' => 'Associate Login Report'],

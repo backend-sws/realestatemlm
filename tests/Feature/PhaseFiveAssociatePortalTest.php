@@ -288,7 +288,8 @@ class PhaseFiveAssociatePortalTest extends TestCase
             ->assertSee('Plot Type')
             ->assertSee('Rate / Sq.ft')
             ->assertSee('Extra Price')
-            ->assertSee('Price');
+            ->assertSee('Price')
+            ->assertSee('Total Price');
 
         $this->actingAs($assocUser)->get(route('associate.welcome-letter'))
             ->assertOk()

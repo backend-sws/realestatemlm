@@ -1146,6 +1146,7 @@
                                 <th scope="col">Rate / Sq.ft</th>
                                 <th scope="col">Extra Price</th>
                                 <th scope="col">Price</th>
+                                <th scope="col">Total Price</th>
                                 <th scope="col">Paid Amount</th>
                                 <th scope="col">Rest Amount</th>
                             </tr>
@@ -1154,6 +1155,7 @@
                             @php
                                 $sumArea = 0.0;
                                 $sumExtra = 0.0;
+                                $sumBasePrice = 0.0;
                                 $sumTotal = 0.0;
                                 $sumPaid = 0.0;
                                 $sumRest = 0.0;
@@ -1163,12 +1165,14 @@
                                     $area = (float) ($tb->plot?->area ?? 0);
                                     $ratePerSqft = $tb->plot?->ratePerUnit() ?? 0.0;
                                     $extraPrice = (float) ($tb->plot?->premium_discount ?? 0);
+                                    $basePrice = (float) ($tb->plot?->base_price ?? $tb->agreed_price ?? 0);
                                     $plotType = $tb->plot?->property_type ?: ($tb->plot?->plcCharge?->name ?? 'Plot');
                                     $total = $tb->netPayablePrice();
                                     $paid = $tb->totalPaidAmount();
                                     $rest = max(0.0, $total - $paid);
                                     $sumArea += $area;
                                     $sumExtra += $extraPrice;
+                                    $sumBasePrice += $basePrice;
                                     $sumTotal += $total;
                                     $sumPaid += $paid;
                                     $sumRest += $rest;
@@ -1184,13 +1188,14 @@
                                     <td data-label="Area">{{ number_format($area, 0) }} {{ $tb->plot?->unit ?? 'sq.ft' }}</td>
                                     <td data-label="Rate / Sq.ft">₹{{ number_format($ratePerSqft, 2) }}</td>
                                     <td data-label="Extra Price">₹{{ number_format($extraPrice, 0) }}</td>
-                                    <td data-label="Price">₹{{ number_format($total, 0) }}</td>
+                                    <td data-label="Price">₹{{ number_format($basePrice, 0) }}</td>
+                                    <td data-label="Total Price" class="font-bold">₹{{ number_format($total, 0) }}</td>
                                     <td data-label="Paid" class="font-semibold text-emerald-700">₹{{ number_format($paid, 0) }}</td>
                                     <td data-label="Rest" class="font-semibold text-amber-700">₹{{ number_format($rest, 0) }}</td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="13" class="text-center text-slate-500 py-8">No team plot bookings recorded yet.</td>
+                                    <td colspan="14" class="text-center text-slate-500 py-8">No team plot bookings recorded yet.</td>
                                 </tr>
                             @endforelse
                         </tbody>
@@ -1201,6 +1206,7 @@
                                     <td>{{ number_format($sumArea, 0) }}</td>
                                     <td>—</td>
                                     <td>₹{{ number_format($sumExtra, 0) }}</td>
+                                    <td>₹{{ number_format($sumBasePrice, 0) }}</td>
                                     <td>₹{{ number_format($sumTotal, 0) }}</td>
                                     <td>₹{{ number_format($sumPaid, 0) }}</td>
                                     <td>₹{{ number_format($sumRest, 0) }}</td>

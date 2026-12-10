@@ -114,6 +114,7 @@ Route::prefix('admin')
             Route::get('/associates', [AssociateController::class, 'index'])->name('associates.index');
             Route::get('/associates/create', [AssociateManagementController::class, 'create'])->middleware('role:super_admin,sales_admin')->name('associates.create');
             Route::get('/associates/kyc-report', [AssociateManagementController::class, 'kycReport'])->name('associates.kyc-report');
+            Route::get('/associates/direct-downline', [AssociateManagementController::class, 'directDownlineReport'])->name('associates.direct-downline');
             Route::get('/associates/downline-report', [AssociateManagementController::class, 'downlineReport'])->name('associates.downline-report');
             Route::get('/associates/login-report', [AssociateManagementController::class, 'loginReport'])->name('associates.login-report');
             Route::get('/associates/business-report', [AssociateManagementController::class, 'businessReport'])->name('associates.business-report');

@@ -1,7 +1,10 @@
+@php
+    $isDirect = (bool) ($directOnly ?? false);
+@endphp
 @extends('layouts.admin')
 
-@section('title', 'Downline Report — Associate Management')
-@section('page-title', 'Associate Management — Downline Report')
+@section('title', ($isDirect ? 'Direct Downline Report' : 'Downline Report') . ' — Associate Management')
+@section('page-title', 'Associate Management — ' . ($isDirect ? 'Direct Downline Report' : 'Downline Report'))
 
 @section('content')
     <div class="space-y-5 w-full">
@@ -9,10 +12,12 @@
 
         <section class="rounded-2xl border border-emerald-200 bg-white shadow-xs overflow-hidden">
             <div class="admin-card-header px-5 py-3.5">
-                <h2 class="font-display text-sm font-bold tracking-wide uppercase">Select Associate for Downline Report</h2>
+                <h2 class="font-display text-sm font-bold tracking-wide uppercase">
+                    Select Associate for {{ $isDirect ? 'Direct Downline (Level 1)' : 'Downline Report' }}
+                </h2>
             </div>
 
-            <form method="GET" action="{{ route('admin.associates.downline-report') }}" class="p-4 grid gap-3 sm:grid-cols-3 items-end">
+            <form method="GET" action="{{ route($isDirect ? 'admin.associates.direct-downline' : 'admin.associates.downline-report') }}" class="p-4 grid gap-3 sm:grid-cols-3 items-end">
                 <div class="sm:col-span-2">
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Associate</label>
                     <select name="associate_id" class="form-control">
@@ -24,7 +29,7 @@
                     </select>
                 </div>
                 <div>
-                    <button type="submit" class="btn-primary">View Downlines</button>
+                    <button type="submit" class="btn-primary">{{ $isDirect ? 'View Direct Downlines' : 'View Downlines' }}</button>
                 </div>
             </form>
         </section>
@@ -32,10 +37,10 @@
         <section class="rounded-2xl border border-emerald-200 bg-white shadow-xs overflow-hidden">
             <div class="admin-card-header-soft px-5 py-3.5 flex items-center justify-between gap-3">
                 <h3 class="font-display text-sm font-bold text-[#034F2F]">
-                    Downline Network {{ $selectedAssociate ? '— ' . $selectedAssociate->associate_code . ' (' . $selectedAssociate->user?->name . ')' : '' }}
+                    {{ $isDirect ? 'Direct Sponsored Associates' : 'Downline Network' }} {{ $selectedAssociate ? '— ' . $selectedAssociate->associate_code . ' (' . $selectedAssociate->user?->name . ')' : '' }}
                 </h3>
                 <span class="rounded-full bg-white px-3 py-1 text-xs font-bold text-[#034F2F] border border-emerald-200">
-                    {{ $downlineRows->count() }} Downline(s)
+                    {{ $downlineRows->count() }} {{ $isDirect ? 'Direct Member(s)' : 'Downline(s)' }}
                 </span>
             </div>
 
