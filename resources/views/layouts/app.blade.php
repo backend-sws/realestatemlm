@@ -220,7 +220,12 @@
         <div class="border-t border-white/15 bg-[#023B23]">
             <div class="max-w-[84rem] mx-auto px-4 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-3 text-xs text-emerald-100/90">
                 <span>© {{ date('Y') }} {{ $siteBrand['name'] ?? config('app.name', 'RealEstate Advisory') }}. All rights reserved.</span>
-                <span>Clear Title Plotted Townships • Transparent Allotment &amp; Registry</span>
+                <span>
+                    Website Developed by
+                    <a href="https://startupwebsupport.com/" target="_blank" rel="noopener noreferrer" class="font-semibold text-[#FDE68A] hover:underline">
+                        StartupWebSupport – Website Development Company in Patna
+                    </a>
+                </span>
             </div>
         </div>
     </footer>
