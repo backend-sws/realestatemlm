@@ -12,6 +12,9 @@
                 <span class="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide {{ $associate->kyc_status === \App\Enums\KycStatus::Verified ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200' }}">
                     KYC: {{ $associate->kyc_status->label() }}
                 </span>
+                <span class="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide bg-indigo-50 text-indigo-900 border border-indigo-200">
+                    Rank: {{ $rankEval['name'] ?? ($associate->rankSlab?->name ?? 'Default') }} ({{ number_format((float) ($rankEval['rate'] ?? ($associate->rankSlab?->commission_rate ?? 0)), 2) }}%)
+                </span>
                 <span class="text-slate-300 hidden sm:inline">|</span>
                 <span class="text-slate-600">ID: <strong class="font-mono text-[#034F2F]">{{ $associate->associate_code }}</strong></span>
                 <span class="text-slate-300">|</span>
@@ -265,6 +268,7 @@
                             <th scope="col">S.L.</th>
                             <th scope="col">Associate ID</th>
                             <th scope="col">Name</th>
+                            <th scope="col">Rank &amp; %</th>
                             <th scope="col">Status &amp; KYC</th>
                             <th scope="col">Self Business (₹)</th>
                             <th scope="col">Group Business (₹)</th>
@@ -277,6 +281,7 @@
                                 <td data-label="S.L.">{{ $index + 1 }}</td>
                                 <th scope="row">{{ $member['associate_code'] }}</th>
                                 <td data-label="Name">{{ $member['name'] }}</td>
+                                <td data-label="Rank"><span class="rounded-full bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[11px] font-bold text-indigo-900">{{ $member['rank_name'] ?? 'Default' }} ({{ number_format((float) ($member['rank_rate'] ?? 0), 2) }}%)</span></td>
                                 <td data-label="KYC">{{ $member['status'] }} • {{ $member['kyc_status'] }}</td>
                                 <td data-label="Self">₹{{ number_format($member['self_business']) }}</td>
                                 <td data-label="Group">₹{{ number_format($member['group_business']) }}</td>
@@ -284,7 +289,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="text-center text-slate-500 py-8">No direct members yet. Share your referral code <strong class="font-mono">{{ $associate->referral_code }}</strong> to onboard direct associates.</td>
+                                <td colspan="8" class="text-center text-slate-500 py-8">No direct members yet. Share your referral code <strong class="font-mono">{{ $associate->referral_code }}</strong> to onboard direct associates.</td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -311,6 +316,7 @@
                             <th scope="col">S.L.</th>
                             <th scope="col">Associate ID</th>
                             <th scope="col">Name</th>
+                            <th scope="col">Rank &amp; %</th>
                             <th scope="col">Level</th>
                             <th scope="col">Status &amp; KYC</th>
                             <th scope="col">Self Business (₹)</th>
@@ -324,6 +330,7 @@
                                 <td data-label="S.L.">{{ $index + 1 }}</td>
                                 <th scope="row">{{ $member['associate_code'] }}</th>
                                 <td data-label="Name">{{ $member['name'] }}</td>
+                                <td data-label="Rank"><span class="rounded-full bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[11px] font-bold text-indigo-900">{{ $member['rank_name'] ?? 'Default' }} ({{ number_format((float) ($member['rank_rate'] ?? 0), 2) }}%)</span></td>
                                 <td data-label="Level">Level {{ $member['depth'] }}</td>
                                 <td data-label="KYC">{{ $member['status'] }} • {{ $member['kyc_status'] }}</td>
                                 <td data-label="Self">₹{{ number_format($member['self_business']) }}</td>
@@ -332,7 +339,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="8" class="text-center text-slate-500 py-8">No downline associates yet. Share your referral code <strong class="font-mono">{{ $associate->referral_code }}</strong> to onboard team members.</td>
+                                <td colspan="9" class="text-center text-slate-500 py-8">No downline associates yet. Share your referral code <strong class="font-mono">{{ $associate->referral_code }}</strong> to onboard team members.</td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -683,7 +690,7 @@
                     <dl class="space-y-2.5 text-xs">
                         <div class="flex justify-between gap-2">
                             <dt class="text-slate-500">Current Rank</dt>
-                            <dd class="font-semibold text-slate-900">{{ $associate->rankSlab?->name ?? 'Associate' }}</dd>
+                            <dd class="font-semibold text-indigo-900">{{ $rankEval['name'] ?? ($associate->rankSlab?->name ?? 'Associate') }} ({{ number_format((float) ($rankEval['rate'] ?? ($associate->rankSlab?->commission_rate ?? 0)), 2) }}%)</dd>
                         </div>
                         <div class="flex justify-between gap-2">
                             <dt class="text-slate-500">Sponsor</dt>

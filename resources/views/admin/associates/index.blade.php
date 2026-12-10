@@ -55,6 +55,7 @@
                     <tr>
                         <th scope="col">Associate ID</th>
                         <th scope="col">Name & Contact</th>
+                        <th scope="col">Rank &amp; %</th>
                         <th scope="col">Referral Code</th>
                         <th scope="col">Sponsor</th>
                         <th scope="col">KYC</th>
@@ -69,6 +70,15 @@
                             <td data-label="Name">
                                 <div class="font-semibold text-slate-900">{{ $associate->user?->name }}</div>
                                 <div class="text-xs text-slate-500 font-mono">{{ $associate->user?->mobile }}</div>
+                            </td>
+                            <td data-label="Rank">
+                                @if ($associate->rankSlab)
+                                    <span class="inline-flex items-center gap-1 rounded-full bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 text-xs font-bold text-indigo-900">
+                                        {{ $associate->rankSlab->name }} ({{ number_format((float) $associate->rankSlab->commission_rate, 2) }}%)
+                                    </span>
+                                @else
+                                    <span class="text-xs text-slate-400">Default Slab</span>
+                                @endif
                             </td>
                             <td data-label="Referral Code"><span class="font-mono text-xs">{{ $associate->referral_code }}</span></td>
                             <td data-label="Sponsor">{{ $associate->sponsor ? $associate->sponsor->associate_code . ' (' . $associate->sponsor->user?->name . ')' : 'Company Root' }}</td>
@@ -97,7 +107,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="text-center text-slate-500 py-8">No matching associates found.</td>
+                            <td colspan="8" class="text-center text-slate-500 py-8">No matching associates found.</td>
                         </tr>
                     @endforelse
                 </tbody>

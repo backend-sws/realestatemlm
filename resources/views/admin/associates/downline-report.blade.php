@@ -51,6 +51,7 @@
                             <th scope="col">Level</th>
                             <th scope="col">Associate ID</th>
                             <th scope="col">Name &amp; Mobile</th>
+                            <th scope="col">Rank &amp; %</th>
                             <th scope="col">Sponsor</th>
                             <th scope="col">Self Business (₹)</th>
                             <th scope="col">KYC</th>
@@ -70,6 +71,11 @@
                                 <td data-label="Name">
                                     <div class="font-semibold text-[#001935]">{{ $member->user?->name }}</div>
                                     <div class="text-xs text-slate-500">{{ $member->user?->mobile }}</div>
+                                </td>
+                                <td data-label="Rank">
+                                    <span class="rounded-full bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[11px] font-bold text-indigo-900">
+                                        {{ $member->rankSlab?->name ?? 'Default' }} ({{ number_format((float) ($member->rankSlab?->commission_rate ?? 0), 2) }}%)
+                                    </span>
                                 </td>
                                 <td data-label="Sponsor">{{ $member->sponsor?->associate_code ?? 'Root' }}</td>
                                 <td data-label="Self Business" class="font-semibold">₹{{ number_format($row['self_business'], 2) }}</td>

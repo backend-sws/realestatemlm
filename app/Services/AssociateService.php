@@ -26,7 +26,7 @@ class AssociateService extends BaseService
     public function listAssociates(?string $search = null, ?string $kycFilter = null, ?string $statusFilter = null): LengthAwarePaginator
     {
         return Associate::query()
-            ->with(['user', 'sponsor.user'])
+            ->with(['user', 'sponsor.user', 'rankSlab'])
             ->when($search !== null && trim($search) !== '', function ($query) use ($search): void {
                 $term = '%'.trim($search).'%';
                 $query->where(function ($q) use ($term): void {

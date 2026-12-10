@@ -373,9 +373,9 @@ class AssociatePortalService extends BaseService
 
         for ($depth = 1; $depth <= $maxDepth && $frontier !== []; $depth++) {
             $children = Associate::query()
-                ->with('user:id,name')
+                ->with(['user:id,name', 'rankSlab:id,name,commission_rate'])
                 ->whereIn('sponsor_id', $frontier)
-                ->get(['id', 'user_id', 'associate_code', 'sponsor_id', 'kyc_status', 'status', 'activated_at', 'created_at']);
+                ->get(['id', 'user_id', 'associate_code', 'sponsor_id', 'rank_slab_id', 'kyc_status', 'status', 'activated_at', 'created_at']);
 
             $nextFrontier = [];
             foreach ($children as $child) {
@@ -390,6 +390,8 @@ class AssociatePortalService extends BaseService
                 $rows->push([
                     'associate_code' => $child->associate_code,
                     'name' => $child->user?->name ?? 'Associate',
+                    'rank_name' => $child->rankSlab?->name ?? 'Default',
+                    'rank_rate' => (float) ($child->rankSlab?->commission_rate ?? 0),
                     'depth' => $depth,
                     'kyc_status' => $child->kyc_status->label(),
                     'status' => $child->status,
