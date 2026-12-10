@@ -26,7 +26,7 @@
                     <div class="mb-6">
                         <p class="eyebrow">Welcome Back</p>
                         <h2 class="mt-1 font-display text-2xl font-bold text-[#001935]">Account Sign In</h2>
-                        <p class="text-sm text-[#52606D] mt-1">Enter your registered email and password to continue.</p>
+                        <p class="text-sm text-[#52606D] mt-1">Enter your registered email, Associate ID, or mobile and password to continue.</p>
                     </div>
 
                     @if ($errors->has('general') || $errors->has('business_rule'))
@@ -40,8 +40,9 @@
 
                         <x-ui.form-field
                             name="email"
-                            label="Email Address"
-                            type="email"
+                            label="Email Address or Associate ID"
+                            type="text"
+                            placeholder="email@example.com or RE-1001"
                             autocomplete="username"
                             autocorrect="off"
                             autocapitalize="none"

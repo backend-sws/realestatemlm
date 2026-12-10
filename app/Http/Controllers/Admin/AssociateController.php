@@ -48,7 +48,21 @@ class AssociateController extends Controller
     {
         $result = $this->associateService->createAssociateByAdmin($request->user(), $request->validated());
 
-        return $this->respondWithResult($request, $result, 'admin.associates.index');
+        $response = $this->respondWithResult($request, $result, 'admin.associates.index');
+
+        if ($result->success && $result->data instanceof Associate) {
+            $associate = $result->data->loadMissing('user');
+            $response->with('created_associate_credentials', [
+                'name' => $associate->user?->name,
+                'associate_code' => $associate->associate_code,
+                'referral_code' => $associate->referral_code,
+                'email' => $associate->user?->email,
+                'mobile' => $associate->user?->mobile,
+                'password' => (string) $request->validated('password'),
+            ]);
+        }
+
+        return $response;
     }
 
     public function update(Request $request, Associate $associate): RedirectResponse

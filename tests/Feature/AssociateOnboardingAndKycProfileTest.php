@@ -132,5 +132,13 @@ class AssociateOnboardingAndKycProfileTest extends TestCase
             'reason' => 'Initial rank assignment',
         ])->assertRedirect(route('admin.associates.edit-rank', ['associate_id' => $associate->id]));
         $this->assertSame($slab->id, $associate->fresh()->rank_slab_id);
+
+        // Associate can log in using their Associate ID
+        auth()->logout();
+        $this->post(route('login.submit'), [
+            'email' => strtolower($associate->associate_code),
+            'password' => 'Password@123',
+        ])->assertRedirect(route('associate.dashboard'));
+        $this->assertAuthenticatedAs($associate->user);
     }
 }

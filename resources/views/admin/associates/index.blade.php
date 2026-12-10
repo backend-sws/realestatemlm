@@ -8,6 +8,47 @@
     <div class="space-y-5 w-full">
         @include('admin.associates._nav')
 
+        @if ($creds = session('created_associate_credentials'))
+            @php
+                $shareText = "Associate Login Details\nName: {$creds['name']}\nAssociate ID: {$creds['associate_code']}\nEmail: {$creds['email']}\nPassword: {$creds['password']}\nLogin URL: " . route('login');
+            @endphp
+            <section class="rounded-2xl border-2 border-emerald-400 bg-emerald-50/90 p-5 shadow-sm space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="font-display text-sm font-bold text-emerald-950 uppercase tracking-wide">
+                            Associate Created — Share Login Credentials
+                        </h2>
+                        <p class="text-xs text-emerald-800">Associate can sign in using their <strong>Associate ID</strong>, <strong>Email</strong>, or <strong>Mobile</strong>.</p>
+                    </div>
+                    <button type="button" data-copy-text="{{ $shareText }}" class="btn-primary btn-sm">
+                        Copy ID &amp; Password
+                    </button>
+                </div>
+                <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5 bg-white rounded-xl border border-emerald-200 p-4 text-xs">
+                    <div>
+                        <div class="text-slate-500">Associate ID</div>
+                        <div class="font-mono font-bold text-sm text-[#034F2F]">{{ $creds['associate_code'] }}</div>
+                    </div>
+                    <div>
+                        <div class="text-slate-500">Password</div>
+                        <div class="font-mono font-bold text-sm text-rose-700">{{ $creds['password'] }}</div>
+                    </div>
+                    <div>
+                        <div class="text-slate-500">Name</div>
+                        <div class="font-semibold text-slate-900">{{ $creds['name'] }}</div>
+                    </div>
+                    <div>
+                        <div class="text-slate-500">Mobile</div>
+                        <div class="font-mono text-slate-800">{{ $creds['mobile'] }}</div>
+                    </div>
+                    <div>
+                        <div class="text-slate-500">Email</div>
+                        <div class="font-mono text-slate-800 truncate">{{ $creds['email'] }}</div>
+                    </div>
+                </div>
+            </section>
+        @endif
+
         {{-- Search & Filters + Onboard CTA --}}
         <div class="flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
             <search class="w-full sm:flex-1 sm:min-w-[240px]">

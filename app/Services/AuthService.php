@@ -27,12 +27,34 @@ class AuthService extends BaseService
      */
     public function login(array $credentials, bool $remember = false): ServiceResult
     {
-        $email = $this->normalizeEmail($credentials['email']) ?? '';
+        $rawInput = trim((string) ($credentials['email'] ?? ''));
+        $email = '';
 
-        if (! Auth::attempt(['email' => $email, 'password' => $credentials['password']], $remember)) {
+        if (str_contains($rawInput, '@')) {
+            $email = $this->normalizeEmail($rawInput) ?? '';
+        } else {
+            $associate = Associate::query()
+                ->with('user')
+                ->whereRaw('UPPER(associate_code) = ?', [strtoupper($rawInput)])
+                ->first();
+
+            if ($associate?->user !== null) {
+                $email = $associate->user->email;
+            } else {
+                $mobile = $this->normalizeMobile($rawInput);
+                if ($mobile !== null) {
+                    $userByMobile = User::query()->where('mobile', $mobile)->first();
+                    if ($userByMobile !== null) {
+                        $email = $userByMobile->email;
+                    }
+                }
+            }
+        }
+
+        if ($email === '' || ! Auth::attempt(['email' => $email, 'password' => $credentials['password']], $remember)) {
             return $this->fail(
-                'Invalid email address or password.',
-                ['email' => 'Invalid email address or password.'],
+                'Invalid email / Associate ID or password.',
+                ['email' => 'Invalid email / Associate ID or password.'],
                 422,
             );
         }
