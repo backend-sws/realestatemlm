@@ -72,12 +72,15 @@
                                 <div class="text-xs text-slate-500 font-mono">{{ $associate->user?->mobile }}</div>
                             </td>
                             <td data-label="Rank">
-                                @if ($associate->rankSlab)
-                                    <span class="inline-flex items-center gap-1 rounded-full bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 text-xs font-bold text-indigo-900">
-                                        {{ $associate->rankSlab->name }} ({{ number_format((float) $associate->rankSlab->commission_rate, 2) }}%)
+                                @php
+                                    $displaySlab = $associate->rankSlab ?? $rankSlabs->first();
+                                @endphp
+                                @if ($displaySlab)
+                                    <span class="inline-flex items-center gap-1 rounded-full {{ $associate->rankSlab ? 'bg-indigo-50 border-indigo-200 text-indigo-900' : 'bg-slate-100 border-slate-200 text-slate-700' }} border px-2.5 py-0.5 text-xs font-bold">
+                                        {{ $displaySlab->name }} ({{ number_format((float) $displaySlab->commission_rate, 2) }}%)
                                     </span>
                                 @else
-                                    <span class="text-xs text-slate-400">Default Slab</span>
+                                    <span class="text-xs text-slate-400">—</span>
                                 @endif
                             </td>
                             <td data-label="Referral Code"><span class="font-mono text-xs">{{ $associate->referral_code }}</span></td>

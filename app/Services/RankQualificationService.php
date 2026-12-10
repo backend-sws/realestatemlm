@@ -85,6 +85,11 @@ class RankQualificationService extends BaseService
             true,
         );
 
+        $assignedSlab = $associate->rank_slab_id
+            ? ($slabs->firstWhere('id', $associate->rank_slab_id) ?? RankSlab::query()->find($associate->rank_slab_id))
+            : null;
+
+        $volumeSlab = null;
         foreach ($slabs as $slab) {
             $min = (float) $slab->group_business_min;
             $max = (float) $slab->group_business_max;
@@ -103,19 +108,32 @@ class RankQualificationService extends BaseService
                 continue;
             }
 
-            // Pick highest qualifying slab where groupBusiness >= min and self gate holds
-            $rate = min((float) $slab->commission_rate, $cap);
+            $volumeSlab = $slab;
+            break;
+        }
+
+        $effectiveSlab = $volumeSlab;
+        if ($assignedSlab !== null && ($volumeSlab === null || (int) $assignedSlab->rank_level > (int) $volumeSlab->rank_level)) {
+            $effectiveSlab = $assignedSlab;
+        }
+
+        if ($effectiveSlab !== null) {
+            $rate = min((float) $effectiveSlab->commission_rate, $cap);
+            $isAssignedOverride = $assignedSlab !== null && $effectiveSlab->id === $assignedSlab->id
+                && ($volumeSlab === null || (int) $assignedSlab->rank_level > (int) $volumeSlab->rank_level);
 
             return [
-                'rank_level' => (int) $slab->rank_level,
-                'rank_code' => $slab->rank_code,
-                'name' => $slab->name,
+                'rank_level' => (int) $effectiveSlab->rank_level,
+                'rank_code' => $effectiveSlab->rank_code,
+                'name' => $effectiveSlab->name,
                 'rate' => round($rate, 2),
                 'self_business' => $selfBusiness,
                 'group_business' => $groupBusiness,
                 'qualified' => true,
                 'using_draft_slabs' => $usingDraft,
-                'reason' => $usingDraft ? 'Evaluated via draft slab preview' : 'Qualified under Policy v'.$resolvedSettings->policy_version,
+                'reason' => $isAssignedOverride
+                    ? 'Assigned rank slab ('.$effectiveSlab->name.')'
+                    : ($usingDraft ? 'Evaluated via draft slab preview' : 'Qualified under Policy v'.$resolvedSettings->policy_version),
             ];
         }
 

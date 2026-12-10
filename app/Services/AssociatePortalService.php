@@ -386,12 +386,13 @@ class AssociatePortalService extends BaseService
                 $nextFrontier[] = $child->id;
 
                 $vol = $this->volumeService->totalsForAssociate($child, $settings?->qualification_period);
+                $childEval = $this->rankService->evaluateAssociate($child, $settings, allowDraftFallback: true);
 
                 $rows->push([
                     'associate_code' => $child->associate_code,
                     'name' => $child->user?->name ?? 'Associate',
-                    'rank_name' => $child->rankSlab?->name ?? 'Default',
-                    'rank_rate' => (float) ($child->rankSlab?->commission_rate ?? 0),
+                    'rank_name' => $childEval['name'],
+                    'rank_rate' => $childEval['rate'],
                     'depth' => $depth,
                     'kyc_status' => $child->kyc_status->label(),
                     'status' => $child->status,
