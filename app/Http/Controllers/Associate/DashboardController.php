@@ -36,15 +36,17 @@ class DashboardController extends Controller
 
         abort_if($associate === null, 403, 'Associate profile is required.');
 
-        $activeTab = in_array($request->string('tab')->toString(), ['overview', 'profile', 'direct-members', 'downline-members', 'network', 'leads', 'income', 'rewards', 'kyc', 'support', 'plots', 'team-plots', 'plan', 'business-datewise', 'emi-report'], true)
+        $activeTab = in_array($request->string('tab')->toString(), ['overview', 'profile', 'direct-members', 'downline-members', 'network', 'leads', 'income', 'rewards', 'kyc', 'support', 'plots', 'plot-availability', 'team-plots', 'plan', 'business-datewise', 'emi-report'], true)
             ? $request->string('tab')->toString()
             : 'overview';
 
         $fromDate = $request->string('from_date')->toString() ?: null;
         $toDate = $request->string('to_date')->toString() ?: null;
         $search = $request->string('search')->toString() ?: null;
+        $projectId = $request->filled('project_id') ? $request->integer('project_id') : null;
+        $blockId = $request->filled('project_block_id') ? $request->integer('project_block_id') : null;
 
-        $payload = $this->portalService->getPortalPayload($associate, $fromDate, $toDate, $search);
+        $payload = $this->portalService->getPortalPayload($associate, $fromDate, $toDate, $search, $projectId, $blockId);
         $payload['user'] = $user;
         $payload['activeTab'] = $activeTab;
 

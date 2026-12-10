@@ -108,9 +108,13 @@
                                 </td>
                                 <td data-label="Actions">
                                     <div class="flex flex-wrap items-center gap-1.5">
-                                        @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::FinanceAdmin))
-                                            <button type="button" command="show-modal" commandfor="kyc-approve-{{ $assoc->id }}" class="btn-primary btn-sm">Approve</button>
-                                            <button type="button" command="show-modal" commandfor="kyc-reject-{{ $assoc->id }}" class="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-800 hover:bg-rose-100 cursor-pointer">Reject</button>
+                                        @if (auth()->user()->canAccess('btn.approve') && auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::FinanceAdmin))
+                                            @if ($assoc->kyc_status !== \App\Enums\KycStatus::Verified)
+                                                <button type="button" command="show-modal" commandfor="kyc-approve-{{ $assoc->id }}" class="btn-primary btn-sm">Approve</button>
+                                            @endif
+                                            @if ($assoc->kyc_status !== \App\Enums\KycStatus::Rejected)
+                                                <button type="button" command="show-modal" commandfor="kyc-reject-{{ $assoc->id }}" class="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-800 hover:bg-rose-100 cursor-pointer">Reject</button>
+                                            @endif
                                         @endif
                                         <a href="{{ route('admin.associates.show', $assoc) }}" class="btn-secondary btn-sm">Profile →</a>
                                     </div>

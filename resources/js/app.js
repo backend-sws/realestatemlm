@@ -2052,7 +2052,8 @@ function initSearchableSelects() {
         dropdown.appendChild(searchWrap);
         dropdown.appendChild(listEl);
         wrapper.appendChild(trigger);
-        document.body.appendChild(dropdown);
+        const portalHost = select.closest('dialog') || document.body;
+        portalHost.appendChild(dropdown);
         wrapper._ssDropdown = dropdown;
 
         const positionDropdown = () => {

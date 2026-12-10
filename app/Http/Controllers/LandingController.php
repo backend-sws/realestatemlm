@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Enums\PlotStatus;
 use App\Http\Requests\LandingInquiryRequest;
 use App\Models\CompanySettings;
+use App\Models\Project;
 use App\Services\LandingCmsService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -39,6 +41,23 @@ class LandingController extends Controller
         ]);
 
         return view('public.projects', $payload);
+    }
+
+    public function projectShow(Project $project): View
+    {
+        $plots = $project->plots()
+            ->where('is_subdivided_parent', false)
+            ->with('block')
+            ->orderBy('plot_number')
+            ->get();
+
+        $availableCount = $plots->where('status', PlotStatus::Available)->count();
+
+        return view('public.project-show', [
+            'project' => $project->load('blocks'),
+            'plots' => $plots,
+            'availableCount' => $availableCount,
+        ]);
     }
 
     public function gallery(): View

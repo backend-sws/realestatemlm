@@ -112,10 +112,13 @@
 
     {{-- Plot Details --}}
     <li>
-        <details class="sidebar-group" @if (in_array($currentTab, ['plots', 'team-plots'], true)) open @endif>
+        @php
+            $isPlotsActive = in_array($currentTab, ['plots', 'plot-availability', 'team-plots'], true);
+        @endphp
+        <details class="sidebar-group" @if ($isPlotsActive) open @endif>
             <summary
                 data-tooltip="Plot Details"
-                class="{{ $linkClass(in_array($currentTab, ['plots', 'team-plots'], true), 'bg-sky-50/90 border-sky-200 text-sky-950') }} justify-between cursor-pointer list-none"
+                class="{{ $linkClass($isPlotsActive, 'bg-sky-50/90 border-sky-200 text-sky-950') }} justify-between cursor-pointer list-none"
             >
                 <span class="flex items-center gap-2.5 min-w-0">
                     <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-sky-100/80 text-sky-700">
@@ -133,6 +136,10 @@
                 <a href="{{ route('associate.dashboard', ['tab' => 'plots']) }}" class="{{ $subLinkClass($currentTab === 'plots', 'text-sky-900 bg-sky-50 font-semibold') }}">
                     <span class="h-1.5 w-1.5 rounded-full {{ $currentTab === 'plots' ? 'bg-sky-600' : 'bg-slate-300' }}"></span>
                     <span>View Plots</span>
+                </a>
+                <a href="{{ route('associate.dashboard', ['tab' => 'plot-availability']) }}" class="{{ $subLinkClass($currentTab === 'plot-availability', 'text-sky-900 bg-sky-50 font-semibold') }}">
+                    <span class="h-1.5 w-1.5 rounded-full {{ $currentTab === 'plot-availability' ? 'bg-sky-600' : 'bg-slate-300' }}"></span>
+                    <span>Plot Availability (Visual)</span>
                 </a>
                 <a href="{{ route('associate.dashboard', ['tab' => 'team-plots']) }}" class="{{ $subLinkClass($currentTab === 'team-plots', 'text-sky-900 bg-sky-50 font-semibold') }}">
                     <span class="h-1.5 w-1.5 rounded-full {{ $currentTab === 'team-plots' ? 'bg-sky-600' : 'bg-slate-300' }}"></span>

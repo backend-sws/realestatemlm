@@ -39,7 +39,7 @@ class AssociatePortalService extends BaseService
      *
      * @return array<string, mixed>
      */
-    public function getPortalPayload(Associate $associate, ?string $fromDate = null, ?string $toDate = null, ?string $search = null): array
+    public function getPortalPayload(Associate $associate, ?string $fromDate = null, ?string $toDate = null, ?string $search = null, ?int $projectId = null, ?int $blockId = null): array
     {
         $associate->loadMissing(['user', 'sponsor.user']);
         $settings = CompanySettings::query()->latest('policy_version')->first();
@@ -324,6 +324,39 @@ class AssociatePortalService extends BaseService
             'announcements' => Announcement::query()->where('is_active', true)->orderByDesc('is_pinned')->latest('published_at')->limit(15)->get(),
             'tickets' => $associate->supportTickets()->latest()->limit(20)->get(),
             'activeProjects' => Project::query()->where('status', 'ACTIVE')->orderBy('name')->get(),
+            ...$this->buildVisualAvailabilityPayload($projectId, $blockId),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function buildVisualAvailabilityPayload(?int $projectId, ?int $blockId): array
+    {
+        $visualProjects = Project::query()->where('status', 'ACTIVE')->with('blocks')->orderBy('name')->get();
+        $selectedVisualProjectId = $projectId ?: ($visualProjects->first()?->id ?? 0);
+        $selectedVisualProject = $selectedVisualProjectId > 0
+            ? $visualProjects->firstWhere('id', $selectedVisualProjectId)
+            : null;
+
+        $visualPlots = collect();
+        if ($selectedVisualProject !== null) {
+            $visualPlots = Plot::query()
+                ->with(['block', 'plcCharge'])
+                ->where('project_id', $selectedVisualProject->id)
+                ->where('is_subdivided_parent', false)
+                ->when($blockId && $blockId > 0, fn ($q) => $q->where('project_block_id', $blockId))
+                ->orderBy('block_sector')
+                ->orderBy('plot_number')
+                ->get();
+        }
+
+        return [
+            'visualProjects' => $visualProjects,
+            'selectedVisualProject' => $selectedVisualProject,
+            'selectedVisualProjectId' => $selectedVisualProjectId,
+            'selectedVisualBlockId' => $blockId ?? 0,
+            'visualPlots' => $visualPlots,
         ];
     }
 

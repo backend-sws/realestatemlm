@@ -144,6 +144,7 @@ class PermissionService
                 'module.engagement',
                 'btn.create',
                 'btn.edit',
+                'btn.delete',
                 'btn.approve',
                 'btn.export',
             ], true);
@@ -166,6 +167,7 @@ class PermissionService
                 'module.accounts',
                 'btn.create',
                 'btn.edit',
+                'btn.delete',
                 'btn.approve',
                 'btn.export',
                 'btn.reverse',

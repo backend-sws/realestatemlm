@@ -257,7 +257,7 @@
                 @if ($liveFeaturedProjects->isNotEmpty())
                     @foreach ($liveFeaturedProjects->take(3) as $project)
                         <article class="group rounded-2xl overflow-hidden bg-white border border-[#001935]/12 shadow-sm hover:shadow-md transition flex flex-col">
-                            <div class="relative overflow-hidden">
+                            <a href="{{ route('public.projects.show', $project) }}" class="block relative overflow-hidden">
                                 <img
                                     src="{{ asset($project->cover_image_path ?? 'images/plot-green-valley.jpg') }}"
                                     alt="{{ $project->name }}"
@@ -269,13 +269,15 @@
                                 <span class="absolute top-3 right-3 rounded-full bg-[#D95F02] px-3 py-1 text-[11px] font-bold text-white shadow-xs">
                                     {{ $project->available_plots_count }} Plots Available
                                 </span>
-                            </div>
+                            </a>
                             <div class="p-6 flex-1 flex flex-col justify-between gap-4">
                                 <div class="space-y-1.5">
                                     <div class="text-[11px] font-bold uppercase tracking-wider text-[#009966]">
                                         {{ $project->project_code }} • Clear Title Township
                                     </div>
-                                    <h3 class="font-display font-bold text-lg text-[#001935]">{{ $project->name }}</h3>
+                                    <h3 class="font-display font-bold text-lg text-[#001935]">
+                                        <a href="{{ route('public.projects.show', $project) }}" class="hover:text-[#034F2F] transition">{{ $project->name }}</a>
+                                    </h3>
                                     <p class="text-xs text-[#52606D]">{{ $project->location }}</p>
                                 </div>
                                 <div class="pt-4 border-t border-slate-100 flex items-center justify-between gap-2">

@@ -44,9 +44,6 @@
                         <datalist id="assoc-sponsor-datalist">
                             @foreach ($sponsors as $sp)
                                 <option value="{{ $sp->associate_code }}">{{ $sp->associate_code }} — {{ $sp->user?->name }}</option>
-                                @if ($sp->referral_code)
-                                    <option value="{{ $sp->referral_code }}">{{ $sp->referral_code }} — {{ $sp->user?->name }}</option>
-                                @endif
                             @endforeach
                         </datalist>
                         @error('sponsor_code')

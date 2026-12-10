@@ -282,6 +282,10 @@ class PhaseFiveAssociatePortalTest extends TestCase
             ->assertSee('Installment #')
             ->assertSee('Due Amount');
 
+        $this->actingAs($assocUser)->get('/associate/dashboard?tab=plot-availability')
+            ->assertOk()
+            ->assertSee('Plot Availability');
+
         $this->actingAs($assocUser)->get('/associate/dashboard?tab=team-plots&from_date=2026-01-01&to_date=2026-12-31&search=RE-')
             ->assertOk()
             ->assertSee('My Team Plot Booking Details')

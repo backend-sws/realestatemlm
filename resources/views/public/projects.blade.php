@@ -174,18 +174,20 @@
                     @foreach ($allProjects as $project)
                         <article class="rounded-2xl overflow-hidden bg-white border border-[#001935]/12 shadow-sm flex flex-col justify-between">
                             <div>
-                                <div class="relative overflow-hidden">
-                                    <img src="{{ asset($project->cover_image_path ?? 'images/plot-green-valley.jpg') }}" alt="{{ $project->name }}" class="w-full aspect-[16/10] object-cover">
+                                <a href="{{ route('public.projects.show', $project) }}" class="block relative overflow-hidden group">
+                                    <img src="{{ asset($project->cover_image_path ?? 'images/plot-green-valley.jpg') }}" alt="{{ $project->name }}" class="w-full aspect-[16/10] object-cover group-hover:scale-[1.03] transition duration-300">
                                     <span class="absolute top-3 right-3 rounded-full bg-[#D95F02] px-3 py-1 text-[11px] font-bold text-white shadow-xs">
                                         {{ $project->available_plots_count }} Plots Available
                                     </span>
-                                </div>
+                                </a>
                                 <div class="p-6 space-y-2">
                                     <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-wider text-[#009966]">
                                         <span>{{ $project->project_code }}</span>
                                         <span>{{ $project->status === 'ACTIVE' ? 'Approved Township' : 'Upcoming Phase' }}</span>
                                     </div>
-                                    <h3 class="font-display font-bold text-lg text-[#001935]">{{ $project->name }}</h3>
+                                    <h3 class="font-display font-bold text-lg text-[#001935]">
+                                        <a href="{{ route('public.projects.show', $project) }}" class="hover:text-[#034F2F] transition">{{ $project->name }}</a>
+                                    </h3>
                                     <p class="text-xs text-[#52606D]">{{ $project->location }}</p>
                                     @if ($project->description)
                                         <p class="text-xs text-[#52606D] leading-relaxed pt-1">{{ $project->description }}</p>

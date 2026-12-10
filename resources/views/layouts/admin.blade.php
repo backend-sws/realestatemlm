@@ -231,6 +231,7 @@
             </header>
 
             <main class="flex-1 p-3 sm:p-6 lg:p-8 w-full min-w-0">
+                @include('partials.flash-alerts')
                 @yield('content')
             </main>
         </div>
@@ -244,6 +245,16 @@
             <x-ui.toast
                 :type="session('toast.type', 'info')"
                 :message="session('toast.message')"
+            />
+        @elseif (session('status') || session('success'))
+            <x-ui.toast
+                type="success"
+                :message="session('status') ?? session('success')"
+            />
+        @elseif (session('error'))
+            <x-ui.toast
+                type="error"
+                :message="session('error')"
             />
         @endif
     </div>

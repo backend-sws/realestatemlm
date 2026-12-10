@@ -330,14 +330,14 @@
                             <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.projects.show') && $pTab === 'map' ? 'bg-sky-600' : 'bg-slate-300' }}"></span>
                             <span>Visual Plot Map</span>
                         </a>
-                        <a href="{{ route('admin.projects.show', ['project' => $currentProject, 'tab' => 'parcels']) }}" class="{{ $subLinkClass(request()->routeIs('admin.projects.show') && $pTab === 'parcels', 'text-sky-900 bg-sky-50 font-semibold') }}">
+                        <!-- <a href="{{ route('admin.projects.show', ['project' => $currentProject, 'tab' => 'parcels']) }}" class="{{ $subLinkClass(request()->routeIs('admin.projects.show') && $pTab === 'parcels', 'text-sky-900 bg-sky-50 font-semibold') }}">
                             <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.projects.show') && $pTab === 'parcels' ? 'bg-sky-600' : 'bg-slate-300' }}"></span>
                             <span>Mother Land Bank</span>
                         </a>
                         <a href="{{ route('admin.projects.show', ['project' => $currentProject, 'tab' => 'inventory']) }}" class="{{ $subLinkClass(request()->routeIs('admin.projects.show') && $pTab === 'inventory', 'text-sky-900 bg-sky-50 font-semibold') }}">
                             <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.projects.show') && $pTab === 'inventory' ? 'bg-sky-600' : 'bg-slate-300' }}"></span>
                             <span>Plot Table &amp; Pricing</span>
-                        </a>
+                        </a> -->
                     @endif
                 </div>
             </details>
