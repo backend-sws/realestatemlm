@@ -125,6 +125,12 @@ class RolesAndPermissionsTest extends TestCase
             ],
         ])->assertRedirect();
 
+        $this->actingAs($projectManager)->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('Plot Management')
+            ->assertSee('Booking')
+            ->assertSee('Associate Management')
+            ->assertSee('Customer Management');
         $this->actingAs($projectManager)->get(route('admin.bookings.new'))->assertOk();
         $this->actingAs($projectManager)->get(route('admin.bookings.index'))->assertOk();
         $this->actingAs($projectManager)->get(route('admin.associates.create'))->assertOk();

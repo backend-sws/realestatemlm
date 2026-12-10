@@ -143,14 +143,7 @@ class AdminDashboardService extends BaseService
 
         $monthlySeries = $this->buildMonthlyChartSeries();
 
-        $moduleAccess = [
-            'projects' => $viewer->hasRole(UserRole::SuperAdmin, UserRole::ProjectManager, UserRole::Auditor),
-            'sales' => $viewer->hasRole(UserRole::SuperAdmin, UserRole::SalesAdmin, UserRole::Auditor),
-            'finance' => $viewer->hasRole(UserRole::SuperAdmin, UserRole::FinanceAdmin, UserRole::Auditor),
-            'associates' => $viewer->hasRole(UserRole::SuperAdmin, UserRole::SalesAdmin, UserRole::FinanceAdmin, UserRole::Auditor),
-            'settings' => $viewer->hasRole(UserRole::SuperAdmin),
-            'audit' => $viewer->hasRole(UserRole::SuperAdmin, UserRole::FinanceAdmin, UserRole::Auditor),
-        ];
+        $moduleAccess = PermissionService::moduleAccessFor($viewer);
 
         return [
             'viewer' => $viewer,
