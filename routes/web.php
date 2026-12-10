@@ -78,6 +78,8 @@ Route::prefix('admin')
     ->middleware(['auth', 'role:super_admin,sales_admin,project_manager,finance_admin,auditor'])
     ->group(function (): void {
         Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
+        Route::get('/change-password', [AdminDashboardController::class, 'showChangePassword'])->name('change-password');
+        Route::put('/change-password', [AdminDashboardController::class, 'updateChangePassword'])->name('change-password.update');
 
         Route::middleware('role:super_admin')->group(function (): void {
             Route::get('/landing-cms', [LandingCmsController::class, 'index'])->name('landing-cms.index');
@@ -117,9 +119,9 @@ Route::prefix('admin')
             Route::post('/genealogy/change-sponsor', [GenealogyController::class, 'changeSponsor'])->name('genealogy.change-sponsor');
         });
 
-        Route::middleware('role:super_admin,sales_admin,finance_admin,auditor')->group(function (): void {
+        Route::middleware('permission:module.associates')->group(function (): void {
             Route::get('/associates', [AssociateController::class, 'index'])->name('associates.index');
-            Route::get('/associates/create', [AssociateManagementController::class, 'create'])->middleware('role:super_admin,sales_admin')->name('associates.create');
+            Route::get('/associates/create', [AssociateManagementController::class, 'create'])->middleware('permission:btn.create')->name('associates.create');
             Route::get('/associates/kyc-report', [AssociateManagementController::class, 'kycReport'])->name('associates.kyc-report');
             Route::get('/associates/direct-downline', [AssociateManagementController::class, 'directDownlineReport'])->name('associates.direct-downline');
             Route::get('/associates/downline-report', [AssociateManagementController::class, 'downlineReport'])->name('associates.downline-report');
@@ -129,19 +131,19 @@ Route::prefix('admin')
             // Advance Management
             Route::middleware('permission:module.advance')->group(function (): void {
                 Route::get('/advance/payment', [AdvanceManagementController::class, 'payment'])->name('advance.payment');
-                Route::post('/advance/payment', [AdvanceManagementController::class, 'storePayment'])->middleware('role:super_admin,finance_admin')->name('advance.payment.store');
+                Route::post('/advance/payment', [AdvanceManagementController::class, 'storePayment'])->middleware('permission:btn.create')->name('advance.payment.store');
                 Route::get('/advance/repayment', [AdvanceManagementController::class, 'repayment'])->name('advance.repayment');
-                Route::post('/advance/repayment', [AdvanceManagementController::class, 'storeRepayment'])->middleware('role:super_admin,finance_admin')->name('advance.repayment.store');
+                Route::post('/advance/repayment', [AdvanceManagementController::class, 'storeRepayment'])->middleware('permission:btn.create')->name('advance.repayment.store');
                 Route::get('/advance/ledger', [AdvanceManagementController::class, 'ledger'])->name('advance.ledger');
             });
-            Route::get('/associates/edit-rank', [AssociateManagementController::class, 'editRankForm'])->middleware('role:super_admin,sales_admin')->name('associates.edit-rank');
-            Route::put('/associates/edit-rank', [AssociateManagementController::class, 'updateRank'])->middleware('role:super_admin,sales_admin')->name('associates.edit-rank.update');
-            Route::patch('/associates/{associate}/kyc-decision', [AssociateManagementController::class, 'quickKycDecision'])->middleware('role:super_admin,finance_admin')->name('associates.kyc-decision');
+            Route::get('/associates/edit-rank', [AssociateManagementController::class, 'editRankForm'])->middleware('permission:btn.edit')->name('associates.edit-rank');
+            Route::put('/associates/edit-rank', [AssociateManagementController::class, 'updateRank'])->middleware('permission:btn.edit')->name('associates.edit-rank.update');
+            Route::patch('/associates/{associate}/kyc-decision', [AssociateManagementController::class, 'quickKycDecision'])->middleware('permission:btn.approve')->name('associates.kyc-decision');
 
-            Route::post('/associates', [AssociateController::class, 'store'])->middleware('role:super_admin,sales_admin')->name('associates.store');
-            Route::put('/associates/{associate}', [AssociateController::class, 'update'])->middleware('role:super_admin,sales_admin')->name('associates.update');
+            Route::post('/associates', [AssociateController::class, 'store'])->middleware('permission:btn.create')->name('associates.store');
+            Route::put('/associates/{associate}', [AssociateController::class, 'update'])->middleware('permission:btn.edit')->name('associates.update');
             Route::get('/associates/{associate}', [AssociateController::class, 'show'])->name('associates.show');
-            Route::put('/associates/{associate}/kyc', [AssociateController::class, 'updateKyc'])->middleware('role:super_admin,finance_admin')->name('associates.kyc.update');
+            Route::put('/associates/{associate}/kyc', [AssociateController::class, 'updateKyc'])->middleware('permission:btn.approve')->name('associates.kyc.update');
 
             Route::get('/genealogy', [GenealogyController::class, 'index'])->name('genealogy.index');
         });
@@ -208,57 +210,53 @@ Route::prefix('admin')
             });
         });
 
-        // Phase 2: Sales Admin + Super Admin (+ Auditor read-only)
-        Route::middleware('role:super_admin,sales_admin,auditor')->group(function (): void {
+        // Leads, Customers & Bookings (Dynamic Role/Permission Controlled)
+        Route::middleware('permission:module.leads')->group(function (): void {
             Route::get('/leads', [LeadController::class, 'index'])->name('leads.index');
             Route::get('/leads/categories', [LeadManagementController::class, 'categories'])->name('leads.categories');
             Route::get('/leads/sources', [LeadManagementController::class, 'sources'])->name('leads.sources');
-            Route::get('/leads/create', [LeadManagementController::class, 'create'])->name('leads.create');
+            Route::get('/leads/create', [LeadManagementController::class, 'create'])->middleware('permission:btn.create')->name('leads.create');
             Route::get('/leads/report', [LeadManagementController::class, 'report'])->name('leads.report');
             Route::get('/leads/follow-ups', [LeadManagementController::class, 'followUps'])->name('leads.follow-ups');
+            Route::post('/leads', [LeadController::class, 'store'])->middleware('permission:btn.create')->name('leads.store');
+            Route::post('/leads/categories', [LeadManagementController::class, 'storeCategory'])->middleware('permission:btn.create')->name('leads.categories.store');
+            Route::put('/leads/categories/{category}', [LeadManagementController::class, 'updateCategory'])->middleware('permission:btn.edit')->name('leads.categories.update');
+            Route::post('/leads/sources', [LeadManagementController::class, 'storeSource'])->middleware('permission:btn.create')->name('leads.sources.store');
+            Route::put('/leads/sources/{source}', [LeadManagementController::class, 'updateSource'])->middleware('permission:btn.edit')->name('leads.sources.update');
+            Route::post('/leads/create', [LeadManagementController::class, 'store'])->middleware('permission:btn.create')->name('leads.create.store');
+            Route::put('/leads/{lead}/manage', [LeadManagementController::class, 'updateLeadRow'])->middleware('permission:btn.edit')->name('leads.manage.update');
+            Route::post('/leads/{lead}/follow-up', [LeadManagementController::class, 'storeFollowUp'])->middleware('permission:btn.create')->name('leads.follow-up.store');
+            Route::put('/leads/{lead}', [LeadController::class, 'update'])->middleware('permission:btn.edit')->name('leads.update');
+            Route::patch('/leads/{lead}/resolve-duplicate', [LeadController::class, 'resolveDuplicate'])->middleware('permission:btn.edit')->name('leads.resolve-duplicate');
+            Route::post('/inquiries/{inquiry}/convert', [LeadController::class, 'convertInquiry'])->middleware('permission:btn.create')->name('inquiries.convert');
+            Route::post('/site-visits', [LeadController::class, 'scheduleVisit'])->middleware('permission:btn.create')->name('site-visits.store');
+            Route::patch('/site-visits/{visit}', [LeadController::class, 'updateVisit'])->middleware('permission:btn.edit')->name('site-visits.update');
+        });
+
+        Route::middleware('permission:module.customers')->group(function (): void {
+            Route::get('/customers', [CustomerManagementController::class, 'index'])->name('customers.index');
+            Route::get('/customers/login-report', [CustomerManagementController::class, 'loginReport'])->name('customers.login-report');
+            Route::get('/customers/create', [CustomerManagementController::class, 'create'])->middleware('permission:btn.create')->name('customers.create');
+            Route::post('/customers', [CustomerManagementController::class, 'store'])->middleware('permission:btn.create')->name('customers.store');
+            Route::get('/customers/{customer}', [CustomerManagementController::class, 'show'])->whereNumber('customer')->name('customers.show');
+            Route::patch('/customers/{customer}/toggle-status', [CustomerManagementController::class, 'toggleStatus'])->whereNumber('customer')->middleware('permission:btn.edit')->name('customers.toggle-status');
+            Route::patch('/customers/{customer}/toggle-profile-lock', [CustomerManagementController::class, 'toggleProfileLock'])->whereNumber('customer')->middleware('permission:btn.approve')->name('customers.toggle-profile-lock');
+        });
+
+        Route::middleware('permission:module.bookings')->group(function (): void {
             Route::get('/bookings', [BookingController::class, 'index'])->name('bookings.index');
             Route::get('/bookings/report', [FlexiBookingController::class, 'report'])->name('bookings.report');
             Route::get('/bookings/ledger', [FlexiBookingController::class, 'ledger'])->name('bookings.ledger');
-
-            Route::get('/customers', [CustomerManagementController::class, 'index'])->name('customers.index');
-            Route::get('/customers/login-report', [CustomerManagementController::class, 'loginReport'])->name('customers.login-report');
-            Route::get('/customers/{customer}', [CustomerManagementController::class, 'show'])->whereNumber('customer')->name('customers.show');
+            Route::get('/bookings/new', [FlexiBookingController::class, 'create'])->middleware('permission:btn.create')->name('bookings.new');
+            Route::post('/bookings/new', [FlexiBookingController::class, 'store'])->middleware('permission:btn.create')->name('bookings.new.store');
+            Route::get('/bookings/reverse', [FlexiBookingController::class, 'reverseForm'])->middleware('permission:btn.reverse')->name('bookings.reverse');
+            Route::post('/bookings/reverse', [FlexiBookingController::class, 'reverseStore'])->middleware('permission:btn.reverse')->name('bookings.reverse.store');
+            Route::post('/bookings', [BookingController::class, 'store'])->middleware('permission:btn.create')->name('bookings.store');
+            Route::put('/bookings/{booking}', [BookingController::class, 'update'])->middleware('permission:btn.edit')->name('bookings.update');
+            Route::patch('/bookings/{booking}/verify', [BookingController::class, 'verifySale'])->middleware('permission:btn.approve')->name('bookings.verify');
+            Route::post('/bookings/{booking}/cancel', [BookingController::class, 'cancel'])->middleware('permission:btn.delete')->name('bookings.cancel');
+            Route::post('/bookings/{booking}/payments', [BookingController::class, 'recordPayment'])->middleware('permission:btn.create')->name('bookings.payments.store');
         });
-
-        Route::middleware('role:super_admin,sales_admin')->group(function (): void {
-            Route::get('/customers/create', [CustomerManagementController::class, 'create'])->name('customers.create');
-            Route::post('/customers', [CustomerManagementController::class, 'store'])->name('customers.store');
-            Route::patch('/customers/{customer}/toggle-status', [CustomerManagementController::class, 'toggleStatus'])->whereNumber('customer')->name('customers.toggle-status');
-            Route::patch('/customers/{customer}/toggle-profile-lock', [CustomerManagementController::class, 'toggleProfileLock'])->whereNumber('customer')->name('customers.toggle-profile-lock');
-            Route::get('/bookings/new', [FlexiBookingController::class, 'create'])->name('bookings.new');
-            Route::post('/bookings/new', [FlexiBookingController::class, 'store'])->name('bookings.new.store');
-            Route::get('/bookings/reverse', [FlexiBookingController::class, 'reverseForm'])->name('bookings.reverse');
-            Route::post('/bookings/reverse', [FlexiBookingController::class, 'reverseStore'])->name('bookings.reverse.store');
-            Route::post('/leads', [LeadController::class, 'store'])->name('leads.store');
-            Route::post('/leads/categories', [LeadManagementController::class, 'storeCategory'])->name('leads.categories.store');
-            Route::put('/leads/categories/{category}', [LeadManagementController::class, 'updateCategory'])->name('leads.categories.update');
-            Route::post('/leads/sources', [LeadManagementController::class, 'storeSource'])->name('leads.sources.store');
-            Route::put('/leads/sources/{source}', [LeadManagementController::class, 'updateSource'])->name('leads.sources.update');
-            Route::post('/leads/create', [LeadManagementController::class, 'store'])->name('leads.create.store');
-            Route::put('/leads/{lead}/manage', [LeadManagementController::class, 'updateLeadRow'])->name('leads.manage.update');
-            Route::post('/leads/{lead}/follow-up', [LeadManagementController::class, 'storeFollowUp'])->name('leads.follow-up.store');
-            Route::put('/leads/{lead}', [LeadController::class, 'update'])->name('leads.update');
-            Route::patch('/leads/{lead}/resolve-duplicate', [LeadController::class, 'resolveDuplicate'])->name('leads.resolve-duplicate');
-            Route::post('/inquiries/{inquiry}/convert', [LeadController::class, 'convertInquiry'])->name('inquiries.convert');
-            Route::post('/site-visits', [LeadController::class, 'scheduleVisit'])->name('site-visits.store');
-            Route::patch('/site-visits/{visit}', [LeadController::class, 'updateVisit'])->name('site-visits.update');
-            Route::post('/bookings', [BookingController::class, 'store'])->name('bookings.store');
-            Route::put('/bookings/{booking}', [BookingController::class, 'update'])->name('bookings.update');
-            Route::patch('/bookings/{booking}/verify', [BookingController::class, 'verifySale'])->name('bookings.verify');
-        });
-
-        Route::post('/bookings/{booking}/cancel', [BookingController::class, 'cancel'])
-            ->middleware('role:super_admin,sales_admin,finance_admin')
-            ->name('bookings.cancel');
-
-        Route::post('/bookings/{booking}/payments', [BookingController::class, 'recordPayment'])
-            ->middleware('role:super_admin,sales_admin,finance_admin')
-            ->name('bookings.payments.store');
 
         // Phase 2: Finance Admin + Super Admin (+ Auditor read-only)
         Route::get('/brokerage', [BrokerageController::class, 'index'])

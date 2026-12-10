@@ -103,5 +103,31 @@ class RolesAndPermissionsTest extends TestCase
         ])->assertRedirect();
         $this->assertTrue($financeAdmin->canAccess('module.accounts'));
         $this->assertTrue($financeAdmin->canAccess('btn.export'));
+
+        // ProjectManager can be granted Booking, Associate, Customer, Plot + Change Password dynamically
+        $projectManager = User::factory()->create([
+            'role' => UserRole::ProjectManager,
+            'status' => 'ACTIVE',
+        ]);
+        $this->actingAs($projectManager)->get(route('admin.bookings.new'))->assertForbidden();
+        $this->actingAs($projectManager)->get(route('admin.change-password'))->assertOk();
+
+        $this->actingAs($superAdmin)->put(route('admin.roles-permissions.update'), [
+            'role' => UserRole::ProjectManager->value,
+            'permissions' => [
+                'module.plots',
+                'module.bookings',
+                'module.associates',
+                'module.customers',
+                'btn.create',
+                'btn.edit',
+                'btn.export',
+            ],
+        ])->assertRedirect();
+
+        $this->actingAs($projectManager)->get(route('admin.bookings.new'))->assertOk();
+        $this->actingAs($projectManager)->get(route('admin.bookings.index'))->assertOk();
+        $this->actingAs($projectManager)->get(route('admin.associates.create'))->assertOk();
+        $this->actingAs($projectManager)->get(route('admin.customers.index'))->assertOk();
     }
 }

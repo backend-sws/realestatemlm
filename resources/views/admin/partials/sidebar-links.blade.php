@@ -638,4 +638,21 @@
         </li>
         @endif
     @endif
+
+    {{-- Account Security (Available to all Staff Roles) --}}
+    <li>
+        <a
+            href="{{ route('admin.change-password') }}"
+            data-tooltip="Change Password"
+            @if (request()->routeIs('admin.change-password*')) aria-current="page" @endif
+            class="{{ $linkClass(request()->routeIs('admin.change-password*'), 'bg-slate-100 border-slate-300 text-slate-950') }}"
+        >
+            <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-200/80 text-slate-700">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                    <rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
+            </span>
+            <span class="sidebar-label truncate">Change Password</span>
+        </a>
+    </li>
 </ul>
