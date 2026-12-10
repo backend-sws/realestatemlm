@@ -37,10 +37,10 @@
     {{-- 2. Master Management (Policy & Slabs) --}}
     @if ($access['settings'] ?? false)
         <li>
-            <details class="sidebar-group" @if (request()->routeIs('admin.settings.*')) open @endif>
+            <details class="sidebar-group" @if (request()->routeIs('admin.settings.*', 'admin.roles-permissions.*')) open @endif>
                 <summary
                     data-tooltip="Master Management"
-                    class="{{ $linkClass(request()->routeIs('admin.settings.*'), 'bg-orange-50/90 border-orange-200 text-orange-950') }} justify-between cursor-pointer list-none"
+                    class="{{ $linkClass(request()->routeIs('admin.settings.*', 'admin.roles-permissions.*'), 'bg-orange-50/90 border-orange-200 text-orange-950') }} justify-between cursor-pointer list-none"
                 >
                     <span class="flex items-center gap-2.5 min-w-0">
                         <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-orange-100/80 text-orange-700">
@@ -68,13 +68,19 @@
                         <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.settings.*') && $setTab === 'logs' ? 'bg-orange-600' : 'bg-slate-300' }}"></span>
                         <span>Activity Logs</span>
                     </a>
+                    @if (auth()->user()?->hasRole(\App\Enums\UserRole::SuperAdmin))
+                        <a href="{{ route('admin.roles-permissions.index') }}" class="{{ $subLinkClass(request()->routeIs('admin.roles-permissions.*'), 'text-orange-900 bg-orange-50 font-semibold') }}">
+                            <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.roles-permissions.*') ? 'bg-orange-600' : 'bg-slate-300' }}"></span>
+                            <span>Roles &amp; Permissions</span>
+                        </a>
+                    @endif
                 </div>
             </details>
         </li>
     @endif
 
     {{-- 3. Lead Management --}}
-    @if ($access['sales'] ?? false)
+    @if ($access['leads'] ?? false)
         <li>
             <details class="sidebar-group" @if (request()->routeIs('admin.leads.*')) open @endif>
                 <summary
@@ -186,7 +192,7 @@
     @endif
 
     {{-- 4b. Advance Management --}}
-    @if ($access['finance'] ?? $access['associates'] ?? false)
+    @if ($access['advance'] ?? false)
         <li>
             <details class="sidebar-group" @if (request()->routeIs('admin.advance.*')) open @endif>
                 <summary
@@ -224,7 +230,7 @@
     @endif
 
     {{-- 5. Customer Management --}}
-    @if ($access['sales'] ?? false)
+    @if ($access['customers'] ?? false)
         <li>
             <details class="sidebar-group" @if (request()->routeIs('admin.customers.*')) open @endif>
                 <summary
@@ -262,7 +268,7 @@
     @endif
 
     {{-- 6. Plot Management, 7. Plot Availability, 8. Project Layout (Map) --}}
-    @if ($access['projects'] ?? false)
+    @if ($access['plots'] ?? false)
         @php
             $isPlotMgmt = request()->routeIs('admin.projects.show')
                 || (request()->routeIs('admin.plot-management.*') && ! request()->routeIs('admin.plot-management.availability'));
@@ -369,7 +375,7 @@
     @endif
 
     {{-- 9. Booking --}}
-    @if ($access['sales'] ?? false)
+    @if ($access['bookings'] ?? false)
         <li>
             <details class="sidebar-group" @if (request()->routeIs('admin.bookings.*')) open @endif>
                 <summary
@@ -415,7 +421,7 @@
     @endif
 
     {{-- 10. Accounts / Finance & Payouts --}}
-    @if ($access['finance'] ?? false)
+    @if ($access['accounts'] ?? false)
         <li>
             <details class="sidebar-group" @if (request()->routeIs('admin.accounts.*', 'admin.brokerage.*', 'admin.commissions.*', 'admin.payouts.*', 'admin.reports.*')) open @endif>
                 <summary
@@ -510,7 +516,7 @@
     @endif
 
     {{-- 11. Rewards & Support --}}
-    @if (($access['finance'] ?? false) || ($access['sales'] ?? false))
+    @if ($access['engagement'] ?? false)
         <li>
             <details class="sidebar-group" @if (request()->routeIs('admin.engagement.*')) open @endif>
                 <summary
@@ -549,10 +555,11 @@
     @endif
 
     {{-- 12. Website CMS & 13. Users & Impersonate --}}
-    @if ($access['settings'] ?? false)
+    @if (($access['cms'] ?? false) || ($access['users'] ?? false))
         <li class="sidebar-section-title pt-2.5 pb-0.5 px-2.5 text-[10px] font-display font-semibold uppercase tracking-[0.12em] text-slate-400">
             Website &amp; Users
         </li>
+        @if ($access['cms'] ?? false)
         <li>
             <details class="sidebar-group" @if (request()->routeIs('admin.landing-cms.*')) open @endif>
                 <summary
@@ -612,6 +619,8 @@
                 </div>
             </details>
         </li>
+        @endif
+        @if ($access['users'] ?? false)
         <li>
             <a
                 href="{{ route('admin.users.index') }}"
@@ -627,5 +636,6 @@
                 <span class="sidebar-label truncate">Users &amp; Impersonate</span>
             </a>
         </li>
+        @endif
     @endif
 </ul>

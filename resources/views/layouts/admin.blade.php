@@ -13,7 +13,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-dvh bg-gradient-to-br from-[#F8FAFC] via-[#FAF9F6] to-[#F4FBF7] text-slate-900 antialiased">
+<body data-disabled-permissions="{{ auth()->user()?->canAccessAdminPanel() ? implode(',', \App\Services\PermissionService::disabledButtonPermissions(auth()->user())) : '' }}" class="min-h-dvh bg-gradient-to-br from-[#F8FAFC] via-[#FAF9F6] to-[#F4FBF7] text-slate-900 antialiased">
     @php
         $user = auth()->user();
         $role = $user?->role;
@@ -22,14 +22,7 @@
             ->take(2)
             ->map(static fn (string $part): string => strtoupper(substr($part, 0, 1)))
             ->implode('');
-        $computedAccess = $moduleAccess ?? [
-            'projects' => $user?->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::ProjectManager, \App\Enums\UserRole::Auditor) ?? false,
-            'sales' => $user?->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::SalesAdmin, \App\Enums\UserRole::Auditor) ?? false,
-            'finance' => $user?->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::FinanceAdmin, \App\Enums\UserRole::Auditor) ?? false,
-            'associates' => $user?->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::SalesAdmin, \App\Enums\UserRole::FinanceAdmin, \App\Enums\UserRole::Auditor) ?? false,
-            'settings' => $user?->hasRole(\App\Enums\UserRole::SuperAdmin) ?? false,
-            'audit' => $user?->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::FinanceAdmin, \App\Enums\UserRole::Auditor) ?? false,
-        ];
+        $computedAccess = $moduleAccess ?? ($user ? \App\Services\PermissionService::moduleAccessFor($user) : []);
         $homeRoute = match ($role) {
             \App\Enums\UserRole::Associate => route('associate.dashboard'),
             \App\Enums\UserRole::Customer => route('customer.dashboard'),

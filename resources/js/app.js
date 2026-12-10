@@ -296,6 +296,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initGenealogyCanvases();
     initSmartTables();
     initSearchableSelects();
+    initPermissionGuards();
 });
 
 /**
@@ -2176,5 +2177,130 @@ function initSearchableSelects() {
         observer.observe(select, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
 
         syncLabel();
+    });
+}
+
+/**
+ * Hides action buttons/controls disabled for the current user's role/overrides by SuperAdmin.
+ */
+function initPermissionGuards() {
+    const raw = document.body.dataset.disabledPermissions || '';
+    const disabled = new Set(
+        raw
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean),
+    );
+    if (disabled.size === 0) {
+        return;
+    }
+
+    const rules = [
+        {
+            key: 'btn.export',
+            test: (el) => {
+                const text = (el.textContent || '').trim().toLowerCase();
+                const href = (el.getAttribute('href') || '').toLowerCase();
+                return (
+                    href.includes('export=csv') ||
+                    href.includes('reports/export') ||
+                    text === 'print' ||
+                    text.includes('excel') ||
+                    text.includes('export csv')
+                );
+            },
+        },
+        {
+            key: 'btn.delete',
+            test: (el) => {
+                const text = (el.textContent || '').trim().toLowerCase();
+                const form = el.closest('form');
+                const method = (form?.querySelector('input[name="_method"]')?.value || '').toUpperCase();
+                return (
+                    method === 'DELETE' ||
+                    text === 'delete' ||
+                    text.startsWith('delete ') ||
+                    text === 'remove' ||
+                    (el.tagName === 'BUTTON' && el.type === 'submit' && el.classList.contains('btn-danger'))
+                );
+            },
+        },
+        {
+            key: 'btn.reverse',
+            test: (el) => {
+                const text = (el.textContent || '').trim().toLowerCase();
+                const action = (el.closest('form')?.getAttribute('action') || '').toLowerCase();
+                return text === 'reverse' || text.includes('reverse closing') || action.includes('reverse');
+            },
+        },
+        {
+            key: 'btn.payout_authorize',
+            test: (el) => {
+                const text = (el.textContent || '').trim().toLowerCase();
+                const action = (el.closest('form')?.getAttribute('action') || '').toLowerCase();
+                return text.includes('authorize batch') || action.includes('closing-generate') || action.includes('/authorize');
+            },
+        },
+        {
+            key: 'btn.impersonate',
+            test: (el) => {
+                const text = (el.textContent || '').trim().toLowerCase();
+                const action = (el.closest('form')?.getAttribute('action') || '').toLowerCase();
+                return text.includes('impersonate') || action.includes('impersonate');
+            },
+        },
+        {
+            key: 'btn.approve',
+            test: (el) => {
+                const text = (el.textContent || '').trim().toLowerCase();
+                return (
+                    text === 'approve' ||
+                    text.startsWith('approve ') ||
+                    text === 'verify' ||
+                    text.startsWith('verify ') ||
+                    text === 'reject' ||
+                    text.includes('lock profile')
+                );
+            },
+        },
+        {
+            key: 'btn.edit',
+            test: (el) => {
+                const text = (el.textContent || '').trim().toLowerCase();
+                return text === 'edit' || text.startsWith('edit ') || text === 'update';
+            },
+        },
+        {
+            key: 'btn.create',
+            test: (el) => {
+                const form = el.closest('form');
+                const formMethod = (form?.getAttribute('method') || 'GET').toUpperCase();
+                const action = (form?.getAttribute('action') || '').toLowerCase();
+                if (action.includes('logout')) {
+                    return false;
+                }
+                const text = (el.textContent || '').trim().toLowerCase();
+                const isAddTrigger = text.startsWith('+ add') || text.startsWith('add ') || text === 'new booking' || text === '+ create';
+                const isPostSubmit = el.tagName === 'BUTTON' && el.type === 'submit' && formMethod === 'POST' && !form?.querySelector('input[name="_method"]');
+                return isAddTrigger || isPostSubmit;
+            },
+        },
+    ];
+
+    document.querySelectorAll('main a, main button, [role="dialog"] button').forEach((el) => {
+        const explicit = el.getAttribute('data-permission');
+        if (explicit) {
+            if (disabled.has(explicit)) {
+                el.style.display = 'none';
+            }
+            return;
+        }
+
+        for (const rule of rules) {
+            if (disabled.has(rule.key) && rule.test(el)) {
+                el.style.display = 'none';
+                break;
+            }
+        }
     });
 }

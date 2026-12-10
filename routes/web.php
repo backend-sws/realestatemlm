@@ -21,6 +21,7 @@ use App\Http\Controllers\Admin\PayoutController;
 use App\Http\Controllers\Admin\PlotManagementController;
 use App\Http\Controllers\Admin\ProjectController;
 use App\Http\Controllers\Admin\ReportController;
+use App\Http\Controllers\Admin\RolesPermissionsController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Associate\DashboardController as AssociateDashboardController;
@@ -101,6 +102,12 @@ Route::prefix('admin')
             Route::put('/settings/slabs/{slab}', [SettingsController::class, 'updateRankSlab'])->name('settings.slabs.update');
             Route::post('/settings/publish-version', [SettingsController::class, 'publishVersion'])->name('settings.publish-version');
 
+            Route::get('/roles-permissions', [RolesPermissionsController::class, 'index'])->name('roles-permissions.index');
+            Route::put('/roles-permissions', [RolesPermissionsController::class, 'update'])->name('roles-permissions.update');
+            Route::post('/roles-permissions/reset', [RolesPermissionsController::class, 'reset'])->name('roles-permissions.reset');
+            Route::put('/roles-permissions/user-override', [RolesPermissionsController::class, 'storeUserOverride'])->name('roles-permissions.user-override');
+            Route::delete('/roles-permissions/user-override/{override}', [RolesPermissionsController::class, 'destroyUserOverride'])->name('roles-permissions.user-override.destroy');
+
             Route::get('/users', [UserController::class, 'index'])->name('users.index');
             Route::post('/users', [UserController::class, 'store'])->name('users.store');
             Route::get('/users/{user}', [UserController::class, 'show'])->name('users.show');
@@ -120,11 +127,13 @@ Route::prefix('admin')
             Route::get('/associates/business-report', [AssociateManagementController::class, 'businessReport'])->name('associates.business-report');
 
             // Advance Management
-            Route::get('/advance/payment', [AdvanceManagementController::class, 'payment'])->name('advance.payment');
-            Route::post('/advance/payment', [AdvanceManagementController::class, 'storePayment'])->middleware('role:super_admin,finance_admin')->name('advance.payment.store');
-            Route::get('/advance/repayment', [AdvanceManagementController::class, 'repayment'])->name('advance.repayment');
-            Route::post('/advance/repayment', [AdvanceManagementController::class, 'storeRepayment'])->middleware('role:super_admin,finance_admin')->name('advance.repayment.store');
-            Route::get('/advance/ledger', [AdvanceManagementController::class, 'ledger'])->name('advance.ledger');
+            Route::middleware('permission:module.advance')->group(function (): void {
+                Route::get('/advance/payment', [AdvanceManagementController::class, 'payment'])->name('advance.payment');
+                Route::post('/advance/payment', [AdvanceManagementController::class, 'storePayment'])->middleware('role:super_admin,finance_admin')->name('advance.payment.store');
+                Route::get('/advance/repayment', [AdvanceManagementController::class, 'repayment'])->name('advance.repayment');
+                Route::post('/advance/repayment', [AdvanceManagementController::class, 'storeRepayment'])->middleware('role:super_admin,finance_admin')->name('advance.repayment.store');
+                Route::get('/advance/ledger', [AdvanceManagementController::class, 'ledger'])->name('advance.ledger');
+            });
             Route::get('/associates/edit-rank', [AssociateManagementController::class, 'editRankForm'])->middleware('role:super_admin,sales_admin')->name('associates.edit-rank');
             Route::put('/associates/edit-rank', [AssociateManagementController::class, 'updateRank'])->middleware('role:super_admin,sales_admin')->name('associates.edit-rank.update');
             Route::patch('/associates/{associate}/kyc-decision', [AssociateManagementController::class, 'quickKycDecision'])->middleware('role:super_admin,finance_admin')->name('associates.kyc-decision');
@@ -321,7 +330,7 @@ Route::prefix('admin')
         // Accounts Module (Closing, Expenses, Direct/Level Income, Transaction & Business Reports)
         Route::prefix('accounts')
             ->name('accounts.')
-            ->middleware('role:super_admin,finance_admin,auditor')
+            ->middleware(['role:super_admin,finance_admin,auditor', 'permission:module.accounts'])
             ->group(function (): void {
                 Route::get('/closing-generate', [AccountsController::class, 'generateClosing'])->name('closing-generate');
                 Route::post('/closing-generate', [AccountsController::class, 'storeClosing'])->name('closing-generate.store');
