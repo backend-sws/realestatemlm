@@ -210,8 +210,8 @@
                             <input name="father_husband_name" type="text" class="form-control">
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Email *</label>
-                            <input name="email" type="email" required class="form-control">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Email <span class="text-slate-400 font-normal">(Optional)</span></label>
+                            <input name="email" type="email" placeholder="Optional" class="form-control">
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Gender</label>
@@ -233,9 +233,24 @@
                                 <option value="Other">Other</option>
                             </select>
                         </div>
+                        @php
+                            $indiaStatesModal = config('india_locations.states', []);
+                            $autoModalPassword = 'RE@' . random_int(100000, 999999);
+                        @endphp
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">State</label>
-                            <input name="state" type="text" placeholder="e.g. Uttar Pradesh, Bihar" class="form-control">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Select State</label>
+                            <select id="modal-assoc-state" name="state" class="form-control" data-searchable="true">
+                                <option value="">Select State</option>
+                                @foreach (array_keys($indiaStatesModal) as $stateName)
+                                    <option value="{{ $stateName }}" @selected($stateName === 'Bihar')>{{ $stateName }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Select District</label>
+                            <select id="modal-assoc-district" name="district" class="form-control" data-searchable="true">
+                                <option value="">Select District</option>
+                            </select>
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">City</label>
@@ -246,8 +261,8 @@
                             <input name="landmark" type="text" class="form-control">
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">PAN No</label>
-                            <input name="pan_number" type="text" placeholder="ABCDE1234F" class="form-control uppercase">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">PAN No *</label>
+                            <input name="pan_number" type="text" required placeholder="ABCDE1234F" class="form-control uppercase">
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Aadhar No</label>
@@ -275,8 +290,8 @@
                             </div>
                         </div>
                         <div class="sm:col-span-2">
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Login Password *</label>
-                            <input name="password" type="password" required minlength="8" class="form-control">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Login Password (Auto-Generated) *</label>
+                            <input name="password" type="text" value="{{ $autoModalPassword }}" required minlength="8" class="form-control font-mono font-semibold">
                         </div>
                     </div>
                     <div class="flex justify-end gap-2 pt-2">
@@ -295,6 +310,26 @@
                         };
                         input.addEventListener('input', sync);
                         input.addEventListener('change', sync);
+                    }
+
+                    const indiaStatesModal = @json($indiaStatesModal);
+                    const mState = document.getElementById('modal-assoc-state');
+                    const mDistrict = document.getElementById('modal-assoc-district');
+                    function populateModalDistricts() {
+                        if (!mState || !mDistrict) return;
+                        const list = indiaStatesModal[mState.value] || [];
+                        mDistrict.innerHTML = '<option value="">Select District</option>';
+                        list.forEach(function (d) {
+                            const o = document.createElement('option');
+                            o.value = d;
+                            o.textContent = d;
+                            mDistrict.appendChild(o);
+                        });
+                        mDistrict.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
+                    if (mState) {
+                        mState.addEventListener('change', populateModalDistricts);
+                        populateModalDistricts();
                     }
                 })();
             </script>

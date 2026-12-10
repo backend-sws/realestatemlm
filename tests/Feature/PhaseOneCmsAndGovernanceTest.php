@@ -68,6 +68,7 @@ class PhaseOneCmsAndGovernanceTest extends TestCase
             'name' => 'Child Associate',
             'mobile' => '9811111111',
             'email' => 'child@example.com',
+            'pan_number' => 'ABCDE1234F',
             'sponsor_code' => 'SPON-ROOT',
             'password' => 'Secret1234',
         ])->assertRedirect(route('admin.associates.index'));

@@ -90,8 +90,8 @@
                     </div>
 
                     <div>
-                        <label for="add-assoc-email" class="block text-xs font-semibold text-slate-700 mb-1.5">Email <span class="text-rose-600">*</span></label>
-                        <input id="add-assoc-email" type="email" name="email" value="{{ old('email') }}" required class="form-control">
+                        <label for="add-assoc-email" class="block text-xs font-semibold text-slate-700 mb-1.5">Email <span class="text-slate-400 font-normal">(Optional)</span></label>
+                        <input id="add-assoc-email" type="email" name="email" value="{{ old('email') }}" placeholder="Optional — associate can login via Associate ID" class="form-control">
                         @error('email')
                             <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
                         @enderror
@@ -120,13 +120,31 @@
                         </select>
                     </div>
 
+                    @php
+                        $indiaStates = config('india_locations.states', []);
+                        $selectedState = old('state', 'Bihar');
+                        $selectedDistrict = old('district', '');
+                        $autoPassword = old('password', 'RE@' . random_int(100000, 999999));
+                    @endphp
                     <div>
                         <label for="add-assoc-state" class="block text-xs font-semibold text-slate-700 mb-1.5">Select State</label>
-                        <input id="add-assoc-state" type="text" name="state" value="{{ old('state') }}" placeholder="e.g. Uttar Pradesh, Bihar, Rajasthan" class="form-control">
+                        <select id="add-assoc-state" name="state" class="form-control" data-searchable="true">
+                            <option value="">Select State</option>
+                            @foreach (array_keys($indiaStates) as $stateName)
+                                <option value="{{ $stateName }}" @selected($selectedState === $stateName)>{{ $stateName }}</option>
+                            @endforeach
+                        </select>
                     </div>
 
                     <div>
-                        <label for="add-assoc-city" class="block text-xs font-semibold text-slate-700 mb-1.5">City</label>
+                        <label for="add-assoc-district" class="block text-xs font-semibold text-slate-700 mb-1.5">Select District</label>
+                        <select id="add-assoc-district" name="district" class="form-control" data-searchable="true">
+                            <option value="">Select District</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="add-assoc-city" class="block text-xs font-semibold text-slate-700 mb-1.5">City / Town</label>
                         <input id="add-assoc-city" type="text" name="city" value="{{ old('city') }}" class="form-control">
                     </div>
 
@@ -136,8 +154,11 @@
                     </div>
 
                     <div>
-                        <label for="add-assoc-pan" class="block text-xs font-semibold text-slate-700 mb-1.5">PAN No</label>
-                        <input id="add-assoc-pan" type="text" name="pan_number" value="{{ old('pan_number') }}" placeholder="XXXXX9999X" class="form-control uppercase">
+                        <label for="add-assoc-pan" class="block text-xs font-semibold text-slate-700 mb-1.5">PAN No <span class="text-rose-600">*</span></label>
+                        <input id="add-assoc-pan" type="text" name="pan_number" value="{{ old('pan_number') }}" required placeholder="XXXXX9999X" class="form-control uppercase">
+                        @error('pan_number')
+                            <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     <div>
@@ -170,8 +191,11 @@
                         </div>
 
                         <div>
-                            <label for="add-assoc-password" class="block text-xs font-semibold text-slate-700 mb-1.5">Login Password <span class="text-rose-600">*</span></label>
-                            <input id="add-assoc-password" type="password" name="password" required minlength="8" class="form-control">
+                            <label for="add-assoc-password" class="block text-xs font-semibold text-slate-700 mb-1.5">Login Password (Auto-Generated) <span class="text-rose-600">*</span></label>
+                            <div class="flex items-center gap-2">
+                                <input id="add-assoc-password" type="text" name="password" value="{{ $autoPassword }}" required minlength="8" class="form-control font-mono font-semibold">
+                                <button type="button" id="regen-assoc-password" class="btn-outline btn-sm shrink-0">Regenerate</button>
+                            </div>
                             @error('password')
                                 <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
                             @enderror
@@ -199,6 +223,44 @@
                 input.addEventListener('input', sync);
                 input.addEventListener('change', sync);
                 sync();
+            }
+
+            const indiaStates = @json($indiaStates);
+            const stateSelect = document.getElementById('add-assoc-state');
+            const districtSelect = document.getElementById('add-assoc-district');
+            const initialDistrict = @json($selectedDistrict);
+
+            function populateDistricts(keepSelected) {
+                if (!stateSelect || !districtSelect) return;
+                const state = stateSelect.value;
+                const districts = indiaStates[state] || [];
+                districtSelect.innerHTML = '<option value="">Select District</option>';
+                districts.forEach(function (d) {
+                    const opt = document.createElement('option');
+                    opt.value = d;
+                    opt.textContent = d;
+                    if (keepSelected && d === initialDistrict) {
+                        opt.selected = true;
+                    }
+                    districtSelect.appendChild(opt);
+                });
+                districtSelect.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+
+            if (stateSelect) {
+                stateSelect.addEventListener('change', function () {
+                    populateDistricts(false);
+                });
+                populateDistricts(true);
+            }
+
+            const regenBtn = document.getElementById('regen-assoc-password');
+            const pwInput = document.getElementById('add-assoc-password');
+            if (regenBtn && pwInput) {
+                regenBtn.addEventListener('click', function () {
+                    const num = Math.floor(100000 + Math.random() * 900000);
+                    pwInput.value = 'RE@' + num;
+                });
             }
         })();
     </script>

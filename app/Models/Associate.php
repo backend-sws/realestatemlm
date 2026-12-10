@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'address',
     'country',
     'state',
+    'district',
     'city',
     'landmark',
     'pincode',

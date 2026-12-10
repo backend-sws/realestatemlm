@@ -7,6 +7,7 @@
         $associate->address,
         $associate->landmark,
         $associate->city,
+        $associate->district,
         $associate->state,
         $associate->pincode,
     ])->filter()->implode(', ');

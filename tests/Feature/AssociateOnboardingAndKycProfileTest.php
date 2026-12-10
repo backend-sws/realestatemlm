@@ -36,6 +36,7 @@ class AssociateOnboardingAndKycProfileTest extends TestCase
             'address' => 'Station Road',
             'country' => 'India',
             'state' => 'Bihar',
+            'district' => 'Nalanda',
             'city' => 'Bihar Sharif',
             'landmark' => 'Near Bus Stand',
             'pincode' => '803101',
@@ -51,6 +52,7 @@ class AssociateOnboardingAndKycProfileTest extends TestCase
         $associate = Associate::query()->where('user_id', $associateUser->id)->firstOrFail();
         $this->assertSame('Mahesh Prasad', $associate->father_husband_name);
         $this->assertSame('Sunita Devi', $associate->nominee_name);
+        $this->assertSame('Nalanda', $associate->district);
 
         // 2. Associate submits bank details & KYC documents
         $this->actingAs($associateUser)->post(route('associate.kyc.submit'), [
@@ -138,6 +140,39 @@ class AssociateOnboardingAndKycProfileTest extends TestCase
         $this->post(route('login.submit'), [
             'email' => strtolower($associate->associate_code),
             'password' => 'Password@123',
+        ])->assertRedirect(route('associate.dashboard'));
+        $this->assertAuthenticatedAs($associate->user);
+    }
+
+    public function test_admin_can_create_associate_without_email_when_pan_and_district_provided(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $superAdmin = User::query()->where('email', 'superadmin@realestatemlm.test')->firstOrFail();
+
+        $this->actingAs($superAdmin)->post(route('admin.associates.store'), [
+            'sponsor_code' => 'SPON-ROOT',
+            'name' => 'Ramesh Kumar',
+            'mobile' => '9876509988',
+            'email' => '',
+            'state' => 'Bihar',
+            'district' => 'Patna',
+            'pan_number' => 'ABCDE1234F',
+            'password' => 'RE@123456',
+        ])->assertRedirect(route('admin.associates.index'));
+
+        $associate = Associate::query()
+            ->whereHas('user', fn ($q) => $q->where('mobile', '9876509988'))
+            ->firstOrFail();
+
+        $this->assertSame('Bihar', $associate->state);
+        $this->assertSame('Patna', $associate->district);
+        $this->assertStringEndsWith('@associate.local', $associate->user->email);
+
+        auth()->logout();
+        $this->post(route('login.submit'), [
+            'email' => $associate->associate_code,
+            'password' => 'RE@123456',
         ])->assertRedirect(route('associate.dashboard'));
         $this->assertAuthenticatedAs($associate->user);
     }

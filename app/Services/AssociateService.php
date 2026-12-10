@@ -125,7 +125,11 @@ class AssociateService extends BaseService
 
         return $this->runInTransaction(function () use ($actor, $data): ServiceResult {
             $normalizedMobile = $this->normalizeMobile($data['mobile']);
-            $normalizedEmail = $this->normalizeEmail($data['email']);
+            $associateCode = $this->generateUniqueAssociateCode();
+            $rawEmail = isset($data['email']) ? trim((string) $data['email']) : '';
+            $normalizedEmail = $rawEmail !== ''
+                ? ($this->normalizeEmail($rawEmail) ?? strtolower($associateCode).'@associate.local')
+                : strtolower($associateCode).'@associate.local';
 
             if ($normalizedMobile === null || strlen($normalizedMobile) !== 10) {
                 throw new BusinessRuleException('Enter a valid 10-digit Indian mobile number.', 'INVALID_MOBILE');
@@ -153,7 +157,7 @@ class AssociateService extends BaseService
 
             $associate = Associate::query()->create([
                 'user_id' => $user->id,
-                'associate_code' => $this->generateUniqueAssociateCode(),
+                'associate_code' => $associateCode,
                 'referral_code' => $this->generateUniqueReferralCode(),
                 'sponsor_id' => $sponsor->id,
                 'rank_slab_id' => $data['rank_slab_id'] ?? null,
@@ -162,6 +166,7 @@ class AssociateService extends BaseService
                 'address' => $data['address'] ?? null,
                 'country' => $data['country'] ?? 'India',
                 'state' => $data['state'] ?? null,
+                'district' => $data['district'] ?? null,
                 'city' => $data['city'] ?? null,
                 'landmark' => $data['landmark'] ?? null,
                 'pincode' => $data['pincode'] ?? null,
