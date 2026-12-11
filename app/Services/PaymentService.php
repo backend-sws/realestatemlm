@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Enums\PlotStatus;
-use App\Enums\UserRole;
 use App\Exceptions\BusinessRuleException;
 use App\Exceptions\UnauthorizedActionException;
 use App\Models\Booking;
@@ -28,8 +27,8 @@ class PaymentService extends BaseService
      */
     public function recordPayment(User $actor, Booking $booking, array $data, ?UploadedFile $paymentSlip = null): ServiceResult
     {
-        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::SalesAdmin, UserRole::FinanceAdmin)) {
-            throw new UnauthorizedActionException('Only authorized staff can record customer payments.');
+        if (! $actor->canAccess('module.bookings.create') && ! $actor->canAccess('module.bookings.edit')) {
+            throw new UnauthorizedActionException('You do not have permission to record customer payments.');
         }
 
         return $this->runInTransaction(function () use ($actor, $booking, $data, $paymentSlip): ServiceResult {

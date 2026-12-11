@@ -56,7 +56,7 @@
                         <div class="h-2 w-full rounded-full bg-slate-200 overflow-hidden">
                             <div class="h-full rounded-full {{ $completionPct >= 80 ? 'bg-[#009966]' : 'bg-[#EC7308]' }}" style="width: {{ $completionPct }}%"></div>
                         </div>
-                        @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::SalesAdmin))
+                        @if (auth()->user()->canAccess('module.customers.approve'))
                             <form method="POST" action="{{ route('admin.customers.toggle-profile-lock', $customer) }}" class="pt-1">
                                 @csrf
                                 @method('PATCH')

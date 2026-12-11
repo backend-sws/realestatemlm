@@ -2310,7 +2310,17 @@ function initPermissionGuards() {
                 const form = el.closest('form');
                 const formMethod = (form?.getAttribute('method') || 'GET').toUpperCase();
                 const action = (form?.getAttribute('action') || '').toLowerCase();
-                if (action.includes('logout') || action.includes('impersonate') || action.includes('reverse') || action.includes('closing-generate')) {
+                if (
+                    action.includes('logout') ||
+                    action.includes('impersonate') ||
+                    action.includes('reverse') ||
+                    action.includes('closing-generate') ||
+                    action.includes('/authorize') ||
+                    action.includes('/cancel') ||
+                    action.includes('/kyc') ||
+                    action.includes('/verify') ||
+                    action.includes('/approve')
+                ) {
                     return false;
                 }
                 const text = (el.textContent || '').trim().toLowerCase();

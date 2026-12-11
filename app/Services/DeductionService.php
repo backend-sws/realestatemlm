@@ -23,8 +23,8 @@ class DeductionService extends BaseService
      */
     public function saveRule(User $actor, array $data, string $reason): ServiceResult
     {
-        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::FinanceAdmin)) {
-            throw new UnauthorizedActionException('Only Super Admin or Finance Admin can manage deduction rules.');
+        if (! $actor->canAccess('module.accounts.edit')) {
+            throw new UnauthorizedActionException('You do not have permission to manage deduction rules.');
         }
 
         return $this->runInTransaction(function () use ($actor, $data, $reason): ServiceResult {
@@ -73,8 +73,8 @@ class DeductionService extends BaseService
      */
     public function recordLoan(User $actor, array $data): ServiceResult
     {
-        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::FinanceAdmin)) {
-            throw new UnauthorizedActionException('Only Super Admin or Finance Admin can record contractual loans.');
+        if (! $actor->canAccess('module.accounts.create')) {
+            throw new UnauthorizedActionException('You do not have permission to record contractual loans.');
         }
 
         return $this->runInTransaction(function () use ($actor, $data): ServiceResult {

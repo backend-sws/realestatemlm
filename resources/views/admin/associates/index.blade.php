@@ -352,8 +352,8 @@
                                 <input type="text" name="mobile" value="{{ $associate->user?->mobile }}" required class="form-control">
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">Email *</label>
-                                <input type="email" name="email" value="{{ $associate->user?->email }}" required class="form-control">
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Email <span class="text-slate-400 font-normal">(Optional)</span></label>
+                                <input type="email" name="email" value="{{ str_ends_with((string) $associate->user?->email, '@associate.local') ? '' : $associate->user?->email }}" placeholder="Optional" class="form-control">
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">Account Status *</label>

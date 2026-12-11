@@ -108,7 +108,7 @@
                                 </td>
                                 <td data-label="Actions">
                                     <div class="flex flex-wrap items-center gap-1.5">
-                                        @if (auth()->user()->canAccess('btn.approve') && auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::FinanceAdmin))
+                                        @if (auth()->user()->canAccess('module.associates.approve'))
                                             @if ($assoc->kyc_status !== \App\Enums\KycStatus::Verified)
                                                 <button type="button" command="show-modal" commandfor="kyc-approve-{{ $assoc->id }}" class="btn-primary btn-sm">Approve</button>
                                             @endif
@@ -135,7 +135,7 @@
         </section>
     </div>
 
-    @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::FinanceAdmin))
+    @if (auth()->user()->canAccess('module.associates.approve'))
         @foreach ($associates as $assoc)
             <x-ui.modal :id="'kyc-approve-' . $assoc->id" :title="'Approve KYC — ' . $assoc->associate_code">
                 <form method="POST" action="{{ route('admin.associates.kyc-decision', $assoc) }}" class="space-y-4">

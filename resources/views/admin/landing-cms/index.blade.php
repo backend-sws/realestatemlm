@@ -656,7 +656,7 @@
                                             </select>
                                             <button type="submit" class="btn-secondary btn-sm">Save</button>
                                         </form>
-                                        @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::SalesAdmin))
+                                        @if (auth()->user()->canAccess('module.cms.edit') || auth()->user()->canAccess('module.leads.create'))
                                             <form method="POST" action="{{ route('admin.inquiries.convert', $inq) }}">
                                                 @csrf
                                                 <button type="submit" class="btn-primary btn-sm">Convert to Lead →</button>

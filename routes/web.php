@@ -82,43 +82,51 @@ Route::prefix('admin')
         Route::get('/change-password', [AdminDashboardController::class, 'showChangePassword'])->name('change-password');
         Route::put('/change-password', [AdminDashboardController::class, 'updateChangePassword'])->name('change-password.update');
 
-        Route::middleware('role:super_admin')->group(function (): void {
+        Route::middleware('permission:module.cms')->group(function (): void {
             Route::get('/landing-cms', [LandingCmsController::class, 'index'])->name('landing-cms.index');
-            Route::post('/landing-cms/corridors', [LandingCmsController::class, 'storeCorridor'])->name('landing-cms.corridors.store');
-            Route::put('/landing-cms/corridors/{corridor}', [LandingCmsController::class, 'updateCorridor'])->name('landing-cms.corridors.update');
-            Route::patch('/landing-cms/corridors/{corridor}/toggle', [LandingCmsController::class, 'toggleCorridor'])->name('landing-cms.corridors.toggle');
-            Route::post('/landing-cms/options', [LandingCmsController::class, 'storeFormOption'])->name('landing-cms.options.store');
-            Route::put('/landing-cms/options/{option}', [LandingCmsController::class, 'updateFormOption'])->name('landing-cms.options.update');
-            Route::patch('/landing-cms/options/{option}/toggle', [LandingCmsController::class, 'toggleFormOption'])->name('landing-cms.options.toggle');
-            Route::put('/landing-cms/contents/{content}', [LandingCmsController::class, 'updateContent'])->name('landing-cms.contents.update');
-            Route::post('/landing-cms/media', [LandingCmsController::class, 'storeMediaItem'])->name('landing-cms.media.store');
-            Route::put('/landing-cms/media/{item}', [LandingCmsController::class, 'updateMediaItem'])->name('landing-cms.media.update');
-            Route::patch('/landing-cms/media/{item}/toggle', [LandingCmsController::class, 'toggleMediaItem'])->name('landing-cms.media.toggle');
-            Route::delete('/landing-cms/media/{item}', [LandingCmsController::class, 'destroyMediaItem'])->name('landing-cms.media.destroy');
-            Route::patch('/landing-cms/inquiries/{inquiry}', [LandingCmsController::class, 'updateInquiry'])->name('landing-cms.inquiries.update');
-            Route::put('/landing-cms/branding', [LandingCmsController::class, 'updateBranding'])->name('landing-cms.branding.update');
+            Route::post('/landing-cms/corridors', [LandingCmsController::class, 'storeCorridor'])->middleware('permission:btn.create')->name('landing-cms.corridors.store');
+            Route::put('/landing-cms/corridors/{corridor}', [LandingCmsController::class, 'updateCorridor'])->middleware('permission:btn.edit')->name('landing-cms.corridors.update');
+            Route::patch('/landing-cms/corridors/{corridor}/toggle', [LandingCmsController::class, 'toggleCorridor'])->middleware('permission:btn.edit')->name('landing-cms.corridors.toggle');
+            Route::post('/landing-cms/options', [LandingCmsController::class, 'storeFormOption'])->middleware('permission:btn.create')->name('landing-cms.options.store');
+            Route::put('/landing-cms/options/{option}', [LandingCmsController::class, 'updateFormOption'])->middleware('permission:btn.edit')->name('landing-cms.options.update');
+            Route::patch('/landing-cms/options/{option}/toggle', [LandingCmsController::class, 'toggleFormOption'])->middleware('permission:btn.edit')->name('landing-cms.options.toggle');
+            Route::put('/landing-cms/contents/{content}', [LandingCmsController::class, 'updateContent'])->middleware('permission:btn.edit')->name('landing-cms.contents.update');
+            Route::post('/landing-cms/media', [LandingCmsController::class, 'storeMediaItem'])->middleware('permission:btn.create')->name('landing-cms.media.store');
+            Route::put('/landing-cms/media/{item}', [LandingCmsController::class, 'updateMediaItem'])->middleware('permission:btn.edit')->name('landing-cms.media.update');
+            Route::patch('/landing-cms/media/{item}/toggle', [LandingCmsController::class, 'toggleMediaItem'])->middleware('permission:btn.edit')->name('landing-cms.media.toggle');
+            Route::delete('/landing-cms/media/{item}', [LandingCmsController::class, 'destroyMediaItem'])->middleware('permission:btn.delete')->name('landing-cms.media.destroy');
+            Route::patch('/landing-cms/inquiries/{inquiry}', [LandingCmsController::class, 'updateInquiry'])->middleware('permission:btn.edit')->name('landing-cms.inquiries.update');
+            Route::put('/landing-cms/branding', [LandingCmsController::class, 'updateBranding'])->middleware('permission:btn.edit')->name('landing-cms.branding.update');
+        });
 
+        Route::middleware('permission:module.settings')->group(function (): void {
             Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
-            Route::put('/settings/policy', [SettingsController::class, 'updatePolicy'])->name('settings.policy.update');
-            Route::put('/settings/id-formats', [SettingsController::class, 'updateIdFormats'])->name('settings.id-formats.update');
-            Route::put('/settings/theme', [SettingsController::class, 'updateTheme'])->name('settings.theme.update');
-            Route::put('/settings/slabs/{slab}', [SettingsController::class, 'updateRankSlab'])->name('settings.slabs.update');
-            Route::post('/settings/publish-version', [SettingsController::class, 'publishVersion'])->name('settings.publish-version');
+            Route::put('/settings/policy', [SettingsController::class, 'updatePolicy'])->middleware('permission:btn.edit')->name('settings.policy.update');
+            Route::put('/settings/id-formats', [SettingsController::class, 'updateIdFormats'])->middleware('permission:btn.edit')->name('settings.id-formats.update');
+            Route::put('/settings/theme', [SettingsController::class, 'updateTheme'])->middleware('permission:btn.edit')->name('settings.theme.update');
+            Route::put('/settings/slabs/{slab}', [SettingsController::class, 'updateRankSlab'])->middleware('permission:btn.edit')->name('settings.slabs.update');
+            Route::post('/settings/publish-version', [SettingsController::class, 'publishVersion'])->middleware('permission:btn.edit')->name('settings.publish-version');
+        });
 
+        Route::middleware('role:super_admin')->group(function (): void {
             Route::get('/roles-permissions', [RolesPermissionsController::class, 'index'])->name('roles-permissions.index');
             Route::put('/roles-permissions', [RolesPermissionsController::class, 'update'])->name('roles-permissions.update');
             Route::post('/roles-permissions/reset', [RolesPermissionsController::class, 'reset'])->name('roles-permissions.reset');
             Route::put('/roles-permissions/user-override', [RolesPermissionsController::class, 'storeUserOverride'])->name('roles-permissions.user-override');
             Route::delete('/roles-permissions/user-override/{override}', [RolesPermissionsController::class, 'destroyUserOverride'])->name('roles-permissions.user-override.destroy');
-
-            Route::get('/users', [UserController::class, 'index'])->name('users.index');
-            Route::post('/users', [UserController::class, 'store'])->name('users.store');
-            Route::get('/users/{user}', [UserController::class, 'show'])->name('users.show');
-            Route::put('/users/{user}', [UserController::class, 'update'])->name('users.update');
-            Route::post('/users/{user}/impersonate', [UserController::class, 'impersonate'])->name('users.impersonate');
-
-            Route::post('/genealogy/change-sponsor', [GenealogyController::class, 'changeSponsor'])->name('genealogy.change-sponsor');
         });
+
+        Route::middleware('permission:module.users')->group(function (): void {
+            Route::get('/users', [UserController::class, 'index'])->name('users.index');
+            Route::post('/users', [UserController::class, 'store'])->middleware('permission:btn.create')->name('users.store');
+            Route::get('/users/{user}', [UserController::class, 'show'])->name('users.show');
+            Route::put('/users/{user}', [UserController::class, 'update'])->middleware('permission:btn.edit')->name('users.update');
+            Route::post('/users/{user}/impersonate', [UserController::class, 'impersonate'])->middleware('permission:btn.impersonate')->name('users.impersonate');
+        });
+
+        Route::post('/genealogy/change-sponsor', [GenealogyController::class, 'changeSponsor'])
+            ->middleware(['permission:module.associates', 'permission:btn.edit'])
+            ->name('genealogy.change-sponsor');
 
         Route::middleware('permission:module.associates')->group(function (): void {
             Route::get('/associates', [AssociateController::class, 'index'])->name('associates.index');
@@ -260,114 +268,56 @@ Route::prefix('admin')
             Route::post('/bookings/{booking}/payments', [BookingController::class, 'recordPayment'])->middleware('permission:btn.create')->name('bookings.payments.store');
         });
 
-        // Phase 2: Finance Admin + Super Admin (+ Auditor read-only)
-        Route::get('/brokerage', [BrokerageController::class, 'index'])
-            ->middleware('role:super_admin,finance_admin,auditor')
-            ->name('brokerage.index');
+        // Phase 2-4: Accounts, Commissions, Payouts & Reports (Permission-Controlled)
+        Route::middleware('permission:module.accounts')->group(function (): void {
+            Route::get('/brokerage', [BrokerageController::class, 'index'])->name('brokerage.index');
+            Route::post('/brokerage', [BrokerageController::class, 'store'])->middleware('permission:btn.create')->name('brokerage.store');
+            Route::put('/brokerage/{receipt}', [BrokerageController::class, 'update'])->middleware('permission:btn.edit')->name('brokerage.update');
 
-        Route::post('/brokerage', [BrokerageController::class, 'store'])
-            ->middleware('role:super_admin,finance_admin')
-            ->name('brokerage.store');
+            Route::get('/commissions', [CommissionController::class, 'index'])->name('commissions.index');
+            Route::post('/commissions/{booking}/generate', [CommissionController::class, 'generate'])->middleware('permission:btn.create')->name('commissions.generate');
+            Route::patch('/commissions/entries/{entry}/decide', [CommissionController::class, 'decide'])->middleware('permission:btn.approve')->name('commissions.decide');
+            Route::post('/commissions/{booking}/credit-volume', [CommissionController::class, 'creditVolume'])->middleware('permission:btn.create')->name('commissions.credit-volume');
 
-        Route::put('/brokerage/{receipt}', [BrokerageController::class, 'update'])
-            ->middleware('role:super_admin,finance_admin')
-            ->name('brokerage.update');
+            Route::get('/payouts', [PayoutController::class, 'index'])->name('payouts.index');
+            Route::post('/payouts/batches', [PayoutController::class, 'storeBatch'])->middleware('permission:btn.create')->name('payouts.batches.store');
+            Route::post('/payouts/batches/{batch}/authorize', [PayoutController::class, 'authorizeBatch'])->middleware('permission:btn.payout_authorize')->name('payouts.batches.authorize');
+            Route::patch('/payouts/lines/{line}/disburse', [PayoutController::class, 'disburseLine'])->middleware('permission:btn.approve')->name('payouts.lines.disburse');
+            Route::post('/payouts/rules', [PayoutController::class, 'saveRule'])->middleware('permission:btn.edit')->name('payouts.rules.save');
+            Route::post('/payouts/loans', [PayoutController::class, 'storeLoan'])->middleware('permission:btn.create')->name('payouts.loans.store');
+            Route::post('/payouts/reversals', [PayoutController::class, 'reverseBooking'])->middleware('permission:btn.reverse')->name('payouts.reversals.store');
 
-        // Phase 3: Differential Commission Engine & Business Volume Ledger
-        Route::get('/commissions', [CommissionController::class, 'index'])
-            ->middleware('role:super_admin,finance_admin,auditor')
-            ->name('commissions.index');
+            Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+            Route::get('/reports/export', [ReportController::class, 'exportCsv'])->middleware('permission:btn.export')->name('reports.export');
 
-        Route::post('/commissions/{booking}/generate', [CommissionController::class, 'generate'])
-            ->middleware('role:super_admin,finance_admin')
-            ->name('commissions.generate');
-
-        Route::patch('/commissions/entries/{entry}/decide', [CommissionController::class, 'decide'])
-            ->middleware('role:super_admin,finance_admin')
-            ->name('commissions.decide');
-
-        Route::post('/commissions/{booking}/credit-volume', [CommissionController::class, 'creditVolume'])
-            ->middleware('role:super_admin,finance_admin')
-            ->name('commissions.credit-volume');
-
-        // Phase 4: Payout Batches, Deductions, Reversals & Reports
-        Route::get('/payouts', [PayoutController::class, 'index'])
-            ->middleware('role:super_admin,finance_admin,auditor')
-            ->name('payouts.index');
-
-        Route::post('/payouts/batches', [PayoutController::class, 'storeBatch'])
-            ->middleware('role:super_admin,finance_admin')
-            ->name('payouts.batches.store');
-
-        Route::post('/payouts/batches/{batch}/authorize', [PayoutController::class, 'authorizeBatch'])
-            ->middleware('role:super_admin')
-            ->name('payouts.batches.authorize');
-
-        Route::patch('/payouts/lines/{line}/disburse', [PayoutController::class, 'disburseLine'])
-            ->middleware('role:super_admin,finance_admin')
-            ->name('payouts.lines.disburse');
-
-        Route::post('/payouts/rules', [PayoutController::class, 'saveRule'])
-            ->middleware('role:super_admin,finance_admin')
-            ->name('payouts.rules.save');
-
-        Route::post('/payouts/loans', [PayoutController::class, 'storeLoan'])
-            ->middleware('role:super_admin,finance_admin')
-            ->name('payouts.loans.store');
-
-        Route::post('/payouts/reversals', [PayoutController::class, 'reverseBooking'])
-            ->middleware('role:super_admin,finance_admin')
-            ->name('payouts.reversals.store');
-
-        Route::get('/reports', [ReportController::class, 'index'])
-            ->middleware('role:super_admin,finance_admin,auditor')
-            ->name('reports.index');
-
-        Route::get('/reports/export', [ReportController::class, 'exportCsv'])
-            ->middleware('role:super_admin,finance_admin,auditor')
-            ->name('reports.export');
-
-        // Accounts Module (Closing, Expenses, Direct/Level Income, Transaction & Business Reports)
-        Route::prefix('accounts')
-            ->name('accounts.')
-            ->middleware(['role:super_admin,finance_admin,auditor', 'permission:module.accounts'])
-            ->group(function (): void {
-                Route::get('/closing-generate', [AccountsController::class, 'generateClosing'])->name('closing-generate');
-                Route::post('/closing-generate', [AccountsController::class, 'storeClosing'])->name('closing-generate.store');
-                Route::get('/closing-reverse', [AccountsController::class, 'reverseClosing'])->name('closing-reverse');
-                Route::post('/closing-reverse', [AccountsController::class, 'destroyClosing'])->name('closing-reverse.store');
-                Route::get('/expense-heads', [AccountsController::class, 'expenseHeads'])->name('expense-heads');
-                Route::post('/expense-heads', [AccountsController::class, 'storeExpenseHead'])->name('expense-heads.store');
-                Route::put('/expense-heads/{expenseHead}', [AccountsController::class, 'updateExpenseHead'])->name('expense-heads.update');
-                Route::get('/expenses/create', [AccountsController::class, 'createExpense'])->name('expenses.create');
-                Route::post('/expenses', [AccountsController::class, 'storeExpense'])->name('expenses.store');
-                Route::get('/expense-report', [AccountsController::class, 'expenseReport'])->name('expense-report');
-                Route::get('/direct-income-report', [AccountsController::class, 'directIncomeReport'])->name('direct-income-report');
-                Route::get('/level-income-report', [AccountsController::class, 'levelIncomeReport'])->name('level-income-report');
-                Route::get('/transaction-report', [AccountsController::class, 'transactionReport'])->name('transaction-report');
-                Route::get('/business-report', [AccountsController::class, 'businessReport'])->name('business-report');
-            });
+            Route::prefix('accounts')
+                ->name('accounts.')
+                ->group(function (): void {
+                    Route::get('/closing-generate', [AccountsController::class, 'generateClosing'])->name('closing-generate');
+                    Route::post('/closing-generate', [AccountsController::class, 'storeClosing'])->middleware('permission:btn.payout_authorize')->name('closing-generate.store');
+                    Route::get('/closing-reverse', [AccountsController::class, 'reverseClosing'])->name('closing-reverse');
+                    Route::post('/closing-reverse', [AccountsController::class, 'destroyClosing'])->middleware('permission:btn.reverse')->name('closing-reverse.store');
+                    Route::get('/expense-heads', [AccountsController::class, 'expenseHeads'])->name('expense-heads');
+                    Route::post('/expense-heads', [AccountsController::class, 'storeExpenseHead'])->middleware('permission:btn.create')->name('expense-heads.store');
+                    Route::put('/expense-heads/{expenseHead}', [AccountsController::class, 'updateExpenseHead'])->middleware('permission:btn.edit')->name('expense-heads.update');
+                    Route::get('/expenses/create', [AccountsController::class, 'createExpense'])->middleware('permission:btn.create')->name('expenses.create');
+                    Route::post('/expenses', [AccountsController::class, 'storeExpense'])->middleware('permission:btn.create')->name('expenses.store');
+                    Route::get('/expense-report', [AccountsController::class, 'expenseReport'])->name('expense-report');
+                    Route::get('/direct-income-report', [AccountsController::class, 'directIncomeReport'])->name('direct-income-report');
+                    Route::get('/level-income-report', [AccountsController::class, 'levelIncomeReport'])->name('level-income-report');
+                    Route::get('/transaction-report', [AccountsController::class, 'transactionReport'])->name('transaction-report');
+                    Route::get('/business-report', [AccountsController::class, 'businessReport'])->name('business-report');
+                });
+        });
 
         // Phase 5: Admin Rewards, Announcements & Associate Support Hub
-        Route::get('/engagement', [EngagementController::class, 'index'])
-            ->middleware('role:super_admin,finance_admin,sales_admin,auditor')
-            ->name('engagement.index');
-
-        Route::patch('/engagement/rewards/{claim}/decide', [EngagementController::class, 'decideReward'])
-            ->middleware('role:super_admin,finance_admin')
-            ->name('engagement.rewards.decide');
-
-        Route::patch('/engagement/tickets/{ticket}/reply', [EngagementController::class, 'replyTicket'])
-            ->middleware('role:super_admin,sales_admin,finance_admin')
-            ->name('engagement.tickets.reply');
-
-        Route::post('/engagement/announcements', [EngagementController::class, 'storeAnnouncement'])
-            ->middleware('role:super_admin,sales_admin,finance_admin')
-            ->name('engagement.announcements.store');
-
-        Route::patch('/engagement/announcements/{announcement}/toggle', [EngagementController::class, 'toggleAnnouncement'])
-            ->middleware('role:super_admin,sales_admin,finance_admin')
-            ->name('engagement.announcements.toggle');
+        Route::middleware('permission:module.engagement')->group(function (): void {
+            Route::get('/engagement', [EngagementController::class, 'index'])->name('engagement.index');
+            Route::patch('/engagement/rewards/{claim}/decide', [EngagementController::class, 'decideReward'])->middleware('permission:btn.approve')->name('engagement.rewards.decide');
+            Route::patch('/engagement/tickets/{ticket}/reply', [EngagementController::class, 'replyTicket'])->middleware('permission:btn.edit')->name('engagement.tickets.reply');
+            Route::post('/engagement/announcements', [EngagementController::class, 'storeAnnouncement'])->middleware('permission:btn.create')->name('engagement.announcements.store');
+            Route::patch('/engagement/announcements/{announcement}/toggle', [EngagementController::class, 'toggleAnnouncement'])->middleware('permission:btn.edit')->name('engagement.announcements.toggle');
+        });
     });
 
 Route::prefix('associate')

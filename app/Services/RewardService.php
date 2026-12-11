@@ -6,7 +6,6 @@ namespace App\Services;
 
 use App\Enums\KycStatus;
 use App\Enums\RewardClaimStatus;
-use App\Enums\UserRole;
 use App\Exceptions\BusinessRuleException;
 use App\Exceptions\UnauthorizedActionException;
 use App\Models\Associate;
@@ -82,7 +81,7 @@ class RewardService extends BaseService
      */
     public function submitClaim(User $actor, Associate $associate, RankSlab $slab): ServiceResult
     {
-        if ($actor->id !== $associate->user_id && ! $actor->hasRole(UserRole::SuperAdmin)) {
+        if ($actor->id !== $associate->user_id && ! $actor->canAccess('module.engagement.create')) {
             throw new UnauthorizedActionException('You cannot submit a reward claim for another associate.');
         }
 
@@ -148,8 +147,8 @@ class RewardService extends BaseService
         ?string $deliveryProof,
         string $reason,
     ): ServiceResult {
-        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::FinanceAdmin)) {
-            throw new UnauthorizedActionException('Only Super Admin or Finance Admin can process reward claims.');
+        if (! $actor->canAccess('module.engagement.approve')) {
+            throw new UnauthorizedActionException('You do not have permission to process reward claims.');
         }
 
         return $this->runInTransaction(function () use ($actor, $claim, $targetStatus, $deliveryProof, $reason): ServiceResult {

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Enums\UserRole;
 use App\Exceptions\BusinessRuleException;
 use App\Exceptions\UnauthorizedActionException;
 use App\Models\Project;
@@ -22,8 +21,8 @@ class ProjectService extends BaseService
      */
     public function createProject(User $actor, array $data): ServiceResult
     {
-        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::ProjectManager)) {
-            throw new UnauthorizedActionException('Only Super Admin or Project Manager can create projects.');
+        if (! $actor->canAccess('module.plots.create')) {
+            throw new UnauthorizedActionException('You do not have permission to create projects.');
         }
 
         return $this->runInTransaction(function () use ($actor, $data): ServiceResult {
@@ -64,8 +63,8 @@ class ProjectService extends BaseService
      */
     public function toggleFeatured(User $actor, Project $project): ServiceResult
     {
-        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::ProjectManager)) {
-            throw new UnauthorizedActionException('Only Super Admin or Project Manager can update featured projects.');
+        if (! $actor->canAccess('module.plots.edit')) {
+            throw new UnauthorizedActionException('You do not have permission to update featured projects.');
         }
 
         return $this->runInTransaction(function () use ($project): ServiceResult {
@@ -91,8 +90,8 @@ class ProjectService extends BaseService
      */
     public function updateProject(User $actor, Project $project, array $data): ServiceResult
     {
-        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::ProjectManager)) {
-            throw new UnauthorizedActionException('Only Super Admin or Project Manager can update projects.');
+        if (! $actor->canAccess('module.plots.edit')) {
+            throw new UnauthorizedActionException('You do not have permission to update projects.');
         }
 
         return $this->runInTransaction(function () use ($actor, $project, $data): ServiceResult {
@@ -130,8 +129,8 @@ class ProjectService extends BaseService
      */
     public function addDocument(User $actor, Project $project, string $title, UploadedFile $file): ServiceResult
     {
-        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::ProjectManager)) {
-            throw new UnauthorizedActionException('Only Super Admin or Project Manager can upload project documents.');
+        if (! $actor->canAccess('module.plots.create') && ! $actor->canAccess('module.plots.edit')) {
+            throw new UnauthorizedActionException('You do not have permission to upload project documents.');
         }
 
         return $this->runInTransaction(function () use ($actor, $project, $title, $file): ServiceResult {

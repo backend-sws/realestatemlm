@@ -38,7 +38,7 @@
                 </form>
             </search>
 
-            @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::ProjectManager))
+            @if (auth()->user()->canAccess('module.plots.create'))
                 <button type="button" command="show-modal" commandfor="create-project-modal" class="btn-primary shrink-0">
                     + New Project
                 </button>
@@ -79,7 +79,7 @@
                             </td>
                             <td data-label="Plots">{{ $project->available_plots_count }} / {{ $project->plots_count }}</td>
                             <td data-label="Landing">
-                                @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::ProjectManager))
+                                @if (auth()->user()->canAccess('module.plots.edit'))
                                     <form method="POST" action="{{ route('admin.projects.toggle-featured', $project) }}">
                                         @csrf
                                         @method('PATCH')
@@ -93,7 +93,7 @@
                             </td>
                             <td data-label="Actions">
                                 <div class="flex flex-wrap items-center gap-2">
-                                    @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::ProjectManager))
+                                    @if (auth()->user()->canAccess('module.plots.edit'))
                                         <button type="button" command="show-modal" commandfor="edit-project-{{ $project->id }}" class="btn-secondary btn-sm">
                                             Edit
                                         </button>
@@ -119,7 +119,7 @@
             @endif
         </section>
 
-        @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::ProjectManager))
+        @if (auth()->user()->canAccess('module.plots.create') || auth()->user()->canAccess('module.plots.edit'))
             <x-ui.modal id="create-project-modal" title="Create New Project">
                 <form method="POST" action="{{ route('admin.projects.store') }}" enctype="multipart/form-data" class="space-y-4" data-validate>
                     @csrf

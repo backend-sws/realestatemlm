@@ -97,8 +97,8 @@ class UserManagementService extends BaseService
      */
     public function createUser(User $actor, array $data): ServiceResult
     {
-        if (! $actor->hasRole(UserRole::SuperAdmin)) {
-            throw new UnauthorizedActionException('Only Super Admin can create system users.');
+        if (! $actor->canAccess('module.users.create')) {
+            throw new UnauthorizedActionException('You do not have permission to create system users.');
         }
 
         $role = UserRole::from($data['role']);
@@ -153,8 +153,8 @@ class UserManagementService extends BaseService
      */
     public function updateUser(User $actor, User $target, array $data): ServiceResult
     {
-        if (! $actor->hasRole(UserRole::SuperAdmin)) {
-            throw new UnauthorizedActionException('Only Super Admin can modify user accounts.');
+        if (! $actor->canAccess('module.users.edit')) {
+            throw new UnauthorizedActionException('You do not have permission to modify user accounts.');
         }
 
         $newRole = UserRole::from($data['role']);
@@ -217,8 +217,8 @@ class UserManagementService extends BaseService
      */
     public function startImpersonation(User $actor, User $target): ServiceResult
     {
-        if (! $actor->hasRole(UserRole::SuperAdmin)) {
-            throw new UnauthorizedActionException('Only Super Admin can impersonate user panels.');
+        if (! $actor->canAccess('btn.impersonate')) {
+            throw new UnauthorizedActionException('You do not have permission to impersonate user panels.');
         }
 
         if (session()->has('impersonator_id')) {
@@ -279,8 +279,8 @@ class UserManagementService extends BaseService
 
         $superAdmin = User::query()->find($impersonatorId);
 
-        if ($superAdmin === null || ! $superAdmin->isActive() || ! $superAdmin->hasRole(UserRole::SuperAdmin)) {
-            throw new UnauthorizedActionException('Original Super Admin account is unavailable.');
+        if ($superAdmin === null || ! $superAdmin->isActive() || ! $superAdmin->canAccess('btn.impersonate')) {
+            throw new UnauthorizedActionException('Original impersonator account is unavailable.');
         }
 
         Auth::login($superAdmin);

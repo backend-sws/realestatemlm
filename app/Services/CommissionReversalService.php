@@ -6,7 +6,6 @@ namespace App\Services;
 
 use App\Enums\CommissionStatus;
 use App\Enums\IncomeType;
-use App\Enums\UserRole;
 use App\Exceptions\BusinessRuleException;
 use App\Exceptions\UnauthorizedActionException;
 use App\Models\AssociateBusinessLedger;
@@ -27,7 +26,7 @@ class CommissionReversalService extends BaseService
         string $reason,
         ?float $reversalRatio = null,
     ): ServiceResult {
-        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::FinanceAdmin, UserRole::SalesAdmin)) {
+        if (! $actor->canAccess('btn.reverse') && ! $actor->canAccess('module.bookings.delete')) {
             throw new UnauthorizedActionException('You do not have permission to post commission reversals.');
         }
 

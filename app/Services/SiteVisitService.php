@@ -20,7 +20,7 @@ class SiteVisitService extends BaseService
      */
     public function scheduleVisit(User $actor, array $data): ServiceResult
     {
-        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::SalesAdmin, UserRole::Associate)) {
+        if (! $actor->hasRole(UserRole::Associate) && ! $actor->canAccess('module.leads.create')) {
             throw new UnauthorizedActionException('You do not have permission to schedule site visits.');
         }
 
@@ -49,7 +49,7 @@ class SiteVisitService extends BaseService
 
     public function updateOutcome(User $actor, SiteVisit $visit, string $outcome, ?string $notes = null): ServiceResult
     {
-        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::SalesAdmin, UserRole::Associate)) {
+        if (! $actor->hasRole(UserRole::Associate) && ! $actor->canAccess('module.leads.edit')) {
             throw new UnauthorizedActionException('You do not have permission to update site visit outcomes.');
         }
 

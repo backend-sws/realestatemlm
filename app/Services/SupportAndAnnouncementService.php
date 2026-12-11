@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Enums\UserRole;
 use App\Exceptions\UnauthorizedActionException;
 use App\Models\Announcement;
 use App\Models\Associate;
@@ -21,7 +20,7 @@ class SupportAndAnnouncementService extends BaseService
      */
     public function publishAnnouncement(User $actor, array $data): ServiceResult
     {
-        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::SalesAdmin, UserRole::FinanceAdmin)) {
+        if (! $actor->canAccess('module.engagement.create')) {
             throw new UnauthorizedActionException('You do not have permission to publish announcements.');
         }
 
@@ -49,7 +48,7 @@ class SupportAndAnnouncementService extends BaseService
 
     public function toggleAnnouncement(User $actor, Announcement $announcement): ServiceResult
     {
-        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::SalesAdmin, UserRole::FinanceAdmin)) {
+        if (! $actor->canAccess('module.engagement.edit')) {
             throw new UnauthorizedActionException('You do not have permission to toggle announcements.');
         }
 
@@ -65,7 +64,7 @@ class SupportAndAnnouncementService extends BaseService
      */
     public function createTicket(User $actor, Associate $associate, array $data): ServiceResult
     {
-        if ($actor->id !== $associate->user_id && ! $actor->hasRole(UserRole::SuperAdmin)) {
+        if ($actor->id !== $associate->user_id && ! $actor->canAccess('module.engagement.create')) {
             throw new UnauthorizedActionException('You cannot create a ticket on behalf of another associate.');
         }
 
@@ -97,7 +96,7 @@ class SupportAndAnnouncementService extends BaseService
      */
     public function replyTicket(User $actor, SupportTicket $ticket, string $status, string $reply): ServiceResult
     {
-        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::SalesAdmin, UserRole::FinanceAdmin)) {
+        if (! $actor->canAccess('module.engagement.edit')) {
             throw new UnauthorizedActionException('Only authorized staff can respond to support tickets.');
         }
 

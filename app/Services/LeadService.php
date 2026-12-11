@@ -25,7 +25,7 @@ class LeadService extends BaseService
      */
     public function createLead(User $actor, array $data): ServiceResult
     {
-        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::SalesAdmin, UserRole::Associate)) {
+        if (! $actor->hasRole(UserRole::Associate) && ! $actor->canAccess('module.leads.create')) {
             throw new UnauthorizedActionException('You do not have permission to create leads.');
         }
 
@@ -96,8 +96,8 @@ class LeadService extends BaseService
      */
     public function updateLead(User $actor, Lead $lead, array $data): ServiceResult
     {
-        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::SalesAdmin)) {
-            throw new UnauthorizedActionException('Only Super Admin or Sales Admin can update leads.');
+        if (! $actor->canAccess('module.leads.edit')) {
+            throw new UnauthorizedActionException('You do not have permission to update leads.');
         }
 
         return $this->runInTransaction(function () use ($lead, $data): ServiceResult {
@@ -142,8 +142,8 @@ class LeadService extends BaseService
      */
     public function resolveDuplicate(User $actor, Lead $duplicateLead, ?int $winningAssociateId, string $decision, string $notes): ServiceResult
     {
-        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::SalesAdmin)) {
-            throw new UnauthorizedActionException('Only Super Admin or Sales Admin can resolve lead duplicate conflicts.');
+        if (! $actor->canAccess('module.leads.approve')) {
+            throw new UnauthorizedActionException('You do not have permission to resolve lead duplicate conflicts.');
         }
 
         return $this->runInTransaction(function () use ($actor, $duplicateLead, $winningAssociateId, $decision, $notes): ServiceResult {
@@ -199,8 +199,8 @@ class LeadService extends BaseService
 
     public function convertInquiryToLead(User $actor, LandingInquiry $inquiry, ?int $ownerAssociateId = null): ServiceResult
     {
-        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::SalesAdmin)) {
-            throw new UnauthorizedActionException('Only Super Admin or Sales Admin can convert landing inquiries.');
+        if (! $actor->canAccess('module.cms.edit') && ! $actor->canAccess('module.leads.create')) {
+            throw new UnauthorizedActionException('You do not have permission to convert landing inquiries.');
         }
 
         if ($inquiry->converted_lead_id !== null) {

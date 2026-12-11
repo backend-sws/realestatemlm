@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Enums\UserRole;
 use App\Exceptions\BusinessRuleException;
 use App\Exceptions\UnauthorizedActionException;
 use App\Models\Associate;
@@ -124,8 +123,8 @@ class GenealogyService extends BaseService
      */
     public function changeSponsor(User $actor, Associate $associate, ?int $newSponsorId, string $reason): ServiceResult
     {
-        if (! $actor->hasRole(UserRole::SuperAdmin)) {
-            throw new UnauthorizedActionException('Only Super Admin can modify sponsor hierarchy.');
+        if (! $actor->canAccess('module.associates.edit')) {
+            throw new UnauthorizedActionException('You do not have permission to modify sponsor hierarchy.');
         }
 
         return $this->runInTransaction(function () use ($actor, $associate, $newSponsorId, $reason): ServiceResult {

@@ -89,7 +89,7 @@
                 </form>
             </search>
 
-            @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::SalesAdmin))
+            @if (auth()->user()->canAccess('module.bookings.create'))
                 <button type="button" command="show-modal" commandfor="create-booking-modal" class="btn-saffron shrink-0">
                     + New Plot Booking
                 </button>
@@ -150,13 +150,13 @@
                             <td data-label="Actions">
                                 @if (!$booking->cancelled_at)
                                     <div class="flex flex-wrap items-center gap-1.5">
-                                        @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::SalesAdmin, \App\Enums\UserRole::FinanceAdmin))
+                                        @if (auth()->user()->canAccess('module.bookings.create') || auth()->user()->canAccess('module.bookings.edit'))
                                             <button type="button" command="show-modal" commandfor="pay-booking-{{ $booking->id }}" class="btn-primary btn-sm">
                                                 + Pay
                                             </button>
                                         @endif
 
-                                        @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::SalesAdmin))
+                                        @if (auth()->user()->canAccess('module.bookings.approve'))
                                             <button type="button" command="show-modal" commandfor="verify-booking-{{ $booking->id }}" class="rounded-lg border border-orange-200 bg-orange-50 px-2.5 py-1.5 text-xs font-semibold text-[#c25500] hover:bg-orange-100 transition cursor-pointer">
                                                 Verify
                                             </button>
@@ -169,7 +169,7 @@
                                             Ledger
                                         </a>
 
-                                        @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::SalesAdmin))
+                                        @if (auth()->user()->canAccess('module.bookings.delete'))
                                             <button type="button" command="show-modal" commandfor="cancel-booking-{{ $booking->id }}" class="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-800 hover:bg-rose-100 transition cursor-pointer">
                                                 Cancel
                                             </button>
@@ -210,7 +210,7 @@
             @endif
         </section>
 
-        @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::SalesAdmin))
+        @if (auth()->user()->canAccess('module.bookings.create'))
             <x-ui.modal id="create-booking-modal" title="Create New Plot Booking">
                 <form method="POST" action="{{ route('admin.bookings.store') }}" class="space-y-4" data-validate>
                     @csrf
@@ -270,7 +270,7 @@
         {{-- Clean Row Action Modals --}}
         @foreach ($bookings as $booking)
             @if (!$booking->cancelled_at)
-                @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::SalesAdmin, \App\Enums\UserRole::FinanceAdmin))
+                @if (auth()->user()->canAccess('module.bookings.create') || auth()->user()->canAccess('module.bookings.edit'))
                     <x-ui.modal :id="'pay-booking-' . $booking->id" :title="'Record Installment — ' . $booking->booking_number">
                         <form method="POST" action="{{ route('admin.bookings.payments.store', $booking) }}" enctype="multipart/form-data" class="space-y-4">
                             @csrf
@@ -307,7 +307,7 @@
                     </x-ui.modal>
                 @endif
 
-                @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::SalesAdmin))
+                @if (auth()->user()->canAccess('module.bookings.approve'))
                     <x-ui.modal :id="'verify-booking-' . $booking->id" :title="'Verify Registry & Sale — ' . $booking->booking_number">
                         <form method="POST" action="{{ route('admin.bookings.verify', $booking) }}" enctype="multipart/form-data" class="space-y-4">
                             @csrf

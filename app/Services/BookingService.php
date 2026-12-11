@@ -36,7 +36,7 @@ class BookingService extends BaseService
      */
     public function createBooking(User $actor, array $data): ServiceResult
     {
-        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::SalesAdmin, UserRole::Associate)) {
+        if (! $actor->hasRole(UserRole::Associate) && ! $actor->canAccess('module.bookings.create')) {
             throw new UnauthorizedActionException('You do not have permission to create bookings.');
         }
 
@@ -72,8 +72,8 @@ class BookingService extends BaseService
 
                 $agreedPrice = (float) $data['agreed_price'];
                 $discount = (float) ($data['discount_amount'] ?? 0);
-                if ($discount > 0 && ! $actor->hasRole(UserRole::SuperAdmin, UserRole::SalesAdmin)) {
-                    throw new BusinessRuleException('Discount requires Sales Admin or Super Admin approval.', 'DISCOUNT_APPROVAL_REQUIRED');
+                if ($discount > 0 && ! $actor->canAccess('module.bookings.edit')) {
+                    throw new BusinessRuleException('Discount requires Booking Edit permission.', 'DISCOUNT_APPROVAL_REQUIRED');
                 }
 
                 $tokenAmount = (float) ($data['token_amount'] ?? 0);
@@ -119,7 +119,7 @@ class BookingService extends BaseService
                             fn (string $code): bool => SalePayment::query()->where('receipt_number', $code)->exists(),
                         ),
                         'paid_at' => now(),
-                        'verified_by' => $actor->hasRole(UserRole::SuperAdmin, UserRole::SalesAdmin, UserRole::FinanceAdmin) ? $actor->id : null,
+                        'verified_by' => $actor->canAccessAdminPanel() ? $actor->id : null,
                     ]);
 
                     if ($tokenAmount >= $booking->netPayablePrice() && $booking->netPayablePrice() > 0) {
@@ -168,8 +168,8 @@ class BookingService extends BaseService
         string $notes,
         ?UploadedFile $registryDocument = null,
     ): ServiceResult {
-        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::SalesAdmin)) {
-            throw new UnauthorizedActionException('Only Super Admin or Sales Admin can verify sales and registry.');
+        if (! $actor->canAccess('module.bookings.approve')) {
+            throw new UnauthorizedActionException('You do not have permission to verify sales and registry.');
         }
 
         return $this->runInTransaction(function () use ($actor, $booking, $registryStatus, $verifySale, $notes, $registryDocument): ServiceResult {
@@ -225,8 +225,8 @@ class BookingService extends BaseService
      */
     public function updateBooking(User $actor, Booking $booking, array $data): ServiceResult
     {
-        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::SalesAdmin)) {
-            throw new UnauthorizedActionException('Only Super Admin or Sales Admin can edit bookings.');
+        if (! $actor->canAccess('module.bookings.edit')) {
+            throw new UnauthorizedActionException('You do not have permission to edit bookings.');
         }
 
         return $this->runInTransaction(function () use ($actor, $booking, $data): ServiceResult {
@@ -266,7 +266,7 @@ class BookingService extends BaseService
      */
     public function cancelBooking(User $actor, Booking $booking, float $refundAmount, string $reason): ServiceResult
     {
-        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::SalesAdmin, UserRole::FinanceAdmin)) {
+        if (! $actor->canAccess('module.bookings.delete') && ! $actor->canAccess('btn.reverse')) {
             throw new UnauthorizedActionException('You do not have permission to cancel bookings.');
         }
 

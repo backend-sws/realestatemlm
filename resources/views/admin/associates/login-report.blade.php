@@ -80,7 +80,7 @@
                                 <td class="px-3 py-2.5 font-mono text-slate-500">{{ $assoc->created_at?->format('d M Y') }}</td>
                                 <td class="px-3 py-2.5 text-center whitespace-nowrap space-x-1.5">
                                     <a href="{{ route('admin.associates.show', $assoc) }}" class="btn-secondary btn-sm">Profile</a>
-                                    @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin) && $assoc->user)
+                                    @if (auth()->user()->canAccess('btn.impersonate') && $assoc->user)
                                         <form method="POST" action="{{ route('admin.users.impersonate', $assoc->user) }}" class="inline">
                                             @csrf
                                             <button type="submit" class="btn-primary btn-sm">Login As</button>

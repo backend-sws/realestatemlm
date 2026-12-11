@@ -35,8 +35,7 @@
                 </a>
             </nav>
 
-            @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::SalesAdmin))
-                <div class="flex items-center gap-2">
+            @if (auth()->user()->canAccess('module.leads.create'))
                     @if ($activeTab === 'visits')
                         <button type="button" command="show-modal" commandfor="schedule-visit-modal" class="btn-primary btn-sm">
                             + Schedule Site Visit
@@ -124,7 +123,7 @@
                                     </span>
                                 </td>
                                 <td data-label="Actions">
-                                    @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::SalesAdmin))
+                                    @if (auth()->user()->canAccess('module.leads.edit'))
                                         <button type="button" command="show-modal" commandfor="edit-lead-{{ $lead->id }}" class="btn-secondary btn-sm">
                                             Edit
                                         </button>
@@ -173,7 +172,7 @@
                                 <td data-label="Associate">{{ $visit->assignedAssociate?->associate_code ?? 'Unassigned' }}</td>
                                 <td data-label="Scheduled" class="text-xs font-mono">{{ $visit->scheduled_at?->format('d M Y, H:i') }}</td>
                                 <td data-label="Outcome">
-                                    @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::SalesAdmin))
+                                    @if (auth()->user()->canAccess('module.leads.edit'))
                                         <form method="POST" action="{{ route('admin.site-visits.update', $visit) }}" class="flex flex-wrap items-center gap-2">
                                             @csrf
                                             @method('PATCH')
@@ -215,7 +214,7 @@
                     <p class="text-xs text-amber-800">Leads flagged for matching normalized mobile or email against an existing active record.</p>
                 </div>
 
-                @if ($duplicateLeads->isNotEmpty() && auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::SalesAdmin))
+                @if ($duplicateLeads->isNotEmpty() && auth()->user()->canAccess('module.leads.approve'))
                     <div class="space-y-3">
                         @foreach ($duplicateLeads as $dup)
                             <form method="POST" action="{{ route('admin.leads.resolve-duplicate', $dup) }}" class="grid gap-3 sm:grid-cols-5 items-end bg-white p-4 rounded-xl border border-amber-200">
@@ -259,7 +258,7 @@
         @endif
 
         {{-- Create New Lead Modal --}}
-        @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::SalesAdmin))
+        @if (auth()->user()->canAccess('module.leads.create'))
             <x-ui.modal id="create-lead-modal" title="Create New Lead (Automatic Duplicate Detection)">
                 <form method="POST" action="{{ route('admin.leads.store') }}" class="space-y-4" data-validate>
                     @csrf

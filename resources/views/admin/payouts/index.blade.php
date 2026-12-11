@@ -21,11 +21,11 @@
             </nav>
 
             <div class="flex flex-wrap items-center gap-2">
-                @if ($activeTab === 'batches' && auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::FinanceAdmin))
+                @if ($activeTab === 'batches' && auth()->user()->canAccess('module.accounts.create'))
                     <button type="button" command="show-modal" commandfor="create-batch-modal" class="btn-primary btn-sm">
                         + Build Payout Batch ({{ $approvedPendingCount }} Approved)
                     </button>
-                @elseif ($activeTab === 'deductions' && auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::FinanceAdmin))
+                @elseif ($activeTab === 'deductions' && (auth()->user()->canAccess('module.accounts.create') || auth()->user()->canAccess('module.accounts.edit')))
                     <button type="button" command="show-modal" commandfor="create-rule-modal" class="btn-secondary btn-sm">+ Add TDS / Fee Rule</button>
                     <button type="button" command="show-modal" commandfor="create-loan-modal" class="btn-primary btn-sm">+ Record Loan</button>
                 @endif
@@ -67,7 +67,7 @@
                                         <a href="{{ route('admin.payouts.index', ['tab' => 'batches', 'batch_id' => $batch->id]) }}" class="btn-secondary btn-sm">
                                             Inspect Lines
                                         </a>
-                                        @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin) && in_array($batch->status, [\App\Enums\PayoutStatus::Draft, \App\Enums\PayoutStatus::PendingApproval], true))
+                                        @if (auth()->user()->canAccess('btn.payout_authorize') && in_array($batch->status, [\App\Enums\PayoutStatus::Draft, \App\Enums\PayoutStatus::PendingApproval], true))
                                             <form method="POST" action="{{ route('admin.payouts.batches.authorize', $batch) }}" class="flex items-center gap-1">
                                                 @csrf
                                                 <input type="hidden" name="redirect_tab" value="batches">
@@ -136,7 +136,7 @@
                                     </td>
                                     <td data-label="Disbursement">
                                         @if (
-                                            auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::FinanceAdmin)
+                                            auth()->user()->canAccess('module.accounts.approve')
                                             && in_array($selectedBatch->status, [\App\Enums\PayoutStatus::Approved, \App\Enums\PayoutStatus::Processing], true)
                                             && in_array($line->paid_status, ['READY', 'PENDING'], true)
                                             && (float) $line->payable_amount > 0
@@ -253,7 +253,7 @@
                     <p class="text-xs text-slate-600">Posts negative adjustment entries across Business Volume &amp; Commission Ledgers while preserving original records.</p>
                 </div>
 
-                @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::FinanceAdmin))
+                @if (auth()->user()->canAccess('btn.reverse'))
                     <form method="POST" action="{{ route('admin.payouts.reversals.store') }}" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 items-end rounded-xl border border-rose-200 bg-rose-50/40 p-4">
                         @csrf
                         <input type="hidden" name="redirect_tab" value="reversals">
@@ -282,7 +282,7 @@
         @endif
 
         {{-- Modals --}}
-        @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::FinanceAdmin))
+        @if (auth()->user()->canAccess('module.accounts.create') || auth()->user()->canAccess('module.accounts.edit'))
             <x-ui.modal id="create-batch-modal" title="Generate Payout Batch">
                 <form method="POST" action="{{ route('admin.payouts.batches.store') }}" class="space-y-4">
                     @csrf

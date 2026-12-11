@@ -80,7 +80,7 @@
                             <div class="text-xs font-bold text-amber-950 mt-1">
                                 {{ $preview['using_draft_slabs'] ? 'DRAFT RSC Slabs Preview' : 'Enabled Policy v' . $preview['settings']->policy_version }}
                             </div>
-                            @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::FinanceAdmin))
+                            @if (auth()->user()->canAccess('module.accounts.create'))
                                 <form method="POST" action="{{ route('admin.commissions.generate', $selectedBooking) }}" class="mt-2">
                                     @csrf
                                     <input type="hidden" name="redirect_tab" value="ledger">
@@ -195,7 +195,7 @@
                                     </span>
                                 </td>
                                 <td data-label="Action">
-                                    @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::FinanceAdmin) && in_array($entry->status, [\App\Enums\CommissionStatus::Pending, \App\Enums\CommissionStatus::Eligible, \App\Enums\CommissionStatus::OnHold], true))
+                                    @if (auth()->user()->canAccess('module.accounts.approve') && in_array($entry->status, [\App\Enums\CommissionStatus::Pending, \App\Enums\CommissionStatus::Eligible, \App\Enums\CommissionStatus::OnHold], true))
                                         <form method="POST" action="{{ route('admin.commissions.decide', $entry) }}" class="flex flex-wrap items-center gap-1.5">
                                             @csrf
                                             @method('PATCH')

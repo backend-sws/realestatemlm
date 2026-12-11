@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Enums\QualificationPeriod;
-use App\Enums\UserRole;
 use App\Exceptions\BusinessRuleException;
 use App\Exceptions\UnauthorizedActionException;
 use App\Models\Associate;
@@ -102,7 +101,7 @@ class BusinessVolumeService extends BaseService
      */
     public function creditSaleVolume(User $actor, Booking $booking): ServiceResult
     {
-        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::FinanceAdmin, UserRole::SalesAdmin)) {
+        if (! $actor->canAccess('module.accounts.create') && ! $actor->canAccess('module.bookings.approve')) {
             throw new UnauthorizedActionException('You do not have permission to credit business volume.');
         }
 

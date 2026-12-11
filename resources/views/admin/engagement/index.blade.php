@@ -19,7 +19,7 @@
                 </a>
             </nav>
 
-            @if ($activeTab === 'announcements' && auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::SalesAdmin, \App\Enums\UserRole::FinanceAdmin))
+            @if ($activeTab === 'announcements' && auth()->user()->canAccess('module.engagement.create'))
                 <button type="button" command="show-modal" commandfor="create-announcement-modal" class="btn-primary btn-sm">
                     + Publish Announcement
                 </button>
@@ -52,7 +52,7 @@
                                 <td data-label="Snapshot" class="text-xs">Group: ₹{{ number_format((float) $claim->group_business_snapshot) }} • Self: ₹{{ number_format((float) $claim->self_business_snapshot) }}</td>
                                 <td data-label="Status">{{ $claim->status->label() }}</td>
                                 <td data-label="Action">
-                                    @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::FinanceAdmin) && $claim->status !== \App\Enums\RewardClaimStatus::Delivered)
+                                    @if (auth()->user()->canAccess('module.engagement.approve') && $claim->status !== \App\Enums\RewardClaimStatus::Delivered)
                                         <form method="POST" action="{{ route('admin.engagement.rewards.decide', $claim) }}" class="flex flex-wrap items-center gap-1.5">
                                             @csrf
                                             @method('PATCH')
@@ -114,7 +114,7 @@
                                 </td>
                                 <td data-label="Status">{{ $tkt->status }}</td>
                                 <td data-label="Reply">
-                                    @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::SalesAdmin, \App\Enums\UserRole::FinanceAdmin))
+                                    @if (auth()->user()->canAccess('module.engagement.edit'))
                                         <form method="POST" action="{{ route('admin.engagement.tickets.reply', $tkt) }}" class="flex flex-wrap items-center gap-1.5">
                                             @csrf
                                             @method('PATCH')
@@ -165,7 +165,7 @@
                                 <td data-label="Pinned">{{ $ann->is_pinned ? 'Pinned' : 'Standard' }}</td>
                                 <td data-label="Status">{{ $ann->is_active ? 'Published' : 'Hidden' }}</td>
                                 <td data-label="Action">
-                                    @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::SalesAdmin, \App\Enums\UserRole::FinanceAdmin))
+                                    @if (auth()->user()->canAccess('module.engagement.edit'))
                                         <form method="POST" action="{{ route('admin.engagement.announcements.toggle', $ann) }}">
                                             @csrf
                                             @method('PATCH')

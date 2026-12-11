@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Enums\PlotStatus;
-use App\Enums\UserRole;
 use App\Exceptions\BusinessRuleException;
 use App\Exceptions\UnauthorizedActionException;
 use App\Models\Associate;
@@ -28,8 +27,8 @@ class PlotInventoryService extends BaseService
      */
     public function createPlot(User $actor, Project $project, array $data): ServiceResult
     {
-        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::ProjectManager)) {
-            throw new UnauthorizedActionException('Only Super Admin or Project Manager can add plots.');
+        if (! $actor->canAccess('module.plots.create')) {
+            throw new UnauthorizedActionException('You do not have permission to add plots.');
         }
 
         return $this->runInTransaction(function () use ($actor, $project, $data): ServiceResult {
@@ -74,8 +73,8 @@ class PlotInventoryService extends BaseService
      */
     public function updatePrice(User $actor, Plot $plot, float $newPrice, string $reason): ServiceResult
     {
-        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::ProjectManager)) {
-            throw new UnauthorizedActionException('Only Super Admin or Project Manager can adjust plot prices.');
+        if (! $actor->canAccess('module.plots.edit')) {
+            throw new UnauthorizedActionException('You do not have permission to adjust plot prices.');
         }
 
         return $this->runInTransaction(function () use ($actor, $plot, $newPrice, $reason): ServiceResult {
@@ -116,8 +115,8 @@ class PlotInventoryService extends BaseService
      */
     public function updatePlot(User $actor, Plot $plot, array $data): ServiceResult
     {
-        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::ProjectManager)) {
-            throw new UnauthorizedActionException('Only Super Admin or Project Manager can update plots.');
+        if (! $actor->canAccess('module.plots.edit')) {
+            throw new UnauthorizedActionException('You do not have permission to update plots.');
         }
 
         return $this->runInTransaction(function () use ($actor, $plot, $data): ServiceResult {
@@ -169,7 +168,7 @@ class PlotInventoryService extends BaseService
      */
     public function holdPlot(User $actor, Plot $plot, int $associateId, int $hours = 48): ServiceResult
     {
-        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::ProjectManager, UserRole::SalesAdmin)) {
+        if (! $actor->canAccess('module.plots.edit') && ! $actor->canAccess('module.plots.create')) {
             throw new UnauthorizedActionException('You do not have permission to place plot holds.');
         }
 
@@ -213,8 +212,8 @@ class PlotInventoryService extends BaseService
      */
     public function changeStatus(User $actor, Plot $plot, PlotStatus $targetStatus, string $reason): ServiceResult
     {
-        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::ProjectManager)) {
-            throw new UnauthorizedActionException('Only Super Admin or Project Manager can change plot availability status.');
+        if (! $actor->canAccess('module.plots.edit')) {
+            throw new UnauthorizedActionException('You do not have permission to change plot availability status.');
         }
 
         return $this->runInTransaction(function () use ($plot, $targetStatus, $reason): ServiceResult {
@@ -257,8 +256,8 @@ class PlotInventoryService extends BaseService
      */
     public function createLandParcel(User $actor, Project $project, array $data): ServiceResult
     {
-        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::ProjectManager)) {
-            throw new UnauthorizedActionException('Only Super Admin or Project Manager can register land parcels.');
+        if (! $actor->canAccess('module.plots.create')) {
+            throw new UnauthorizedActionException('You do not have permission to register land parcels.');
         }
 
         return $this->runInTransaction(function () use ($actor, $project, $data): ServiceResult {
@@ -316,8 +315,8 @@ class PlotInventoryService extends BaseService
      */
     public function subdivideLandParcel(User $actor, LandParcel $parcel, array $data): ServiceResult
     {
-        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::ProjectManager)) {
-            throw new UnauthorizedActionException('Only Super Admin or Project Manager can subdivide land parcels.');
+        if (! $actor->canAccess('module.plots.create')) {
+            throw new UnauthorizedActionException('You do not have permission to subdivide land parcels.');
         }
 
         return $this->runInTransaction(function () use ($actor, $parcel, $data): ServiceResult {
@@ -462,8 +461,8 @@ class PlotInventoryService extends BaseService
      */
     public function splitPlot(User $actor, Plot $plot, array $pieces, string $reason, float $internalRoadArea = 0.0): ServiceResult
     {
-        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::ProjectManager)) {
-            throw new UnauthorizedActionException('Only Super Admin or Project Manager can split existing plots.');
+        if (! $actor->canAccess('module.plots.create') && ! $actor->canAccess('module.plots.edit')) {
+            throw new UnauthorizedActionException('You do not have permission to split existing plots.');
         }
 
         return $this->runInTransaction(function () use ($actor, $plot, $pieces, $reason, $internalRoadArea): ServiceResult {

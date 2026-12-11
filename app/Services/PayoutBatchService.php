@@ -8,7 +8,6 @@ use App\Enums\CommissionStatus;
 use App\Enums\IncomeType;
 use App\Enums\KycStatus;
 use App\Enums\PayoutStatus;
-use App\Enums\UserRole;
 use App\Exceptions\BusinessRuleException;
 use App\Exceptions\UnauthorizedActionException;
 use App\Models\Associate;
@@ -36,8 +35,8 @@ class PayoutBatchService extends BaseService
         ?string $notes = null,
         bool $filterByPeriodDates = false,
     ): ServiceResult {
-        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::FinanceAdmin)) {
-            throw new UnauthorizedActionException('Only Super Admin or Finance Admin can generate payout batches.');
+        if (! $actor->canAccess('module.accounts.create') && ! $actor->canAccess('btn.payout_authorize')) {
+            throw new UnauthorizedActionException('You do not have permission to generate payout batches.');
         }
 
         return $this->runInTransaction(function () use ($actor, $periodStart, $periodEnd, $notes, $filterByPeriodDates): ServiceResult {
@@ -210,8 +209,8 @@ class PayoutBatchService extends BaseService
      */
     public function authorizeBatch(User $actor, PayoutBatch $batch, string $reason): ServiceResult
     {
-        if (! $actor->hasRole(UserRole::SuperAdmin)) {
-            throw new UnauthorizedActionException('Only Super Admin can give final release authorization for a payout batch.');
+        if (! $actor->canAccess('btn.payout_authorize')) {
+            throw new UnauthorizedActionException('You do not have permission to authorize payout batches.');
         }
 
         return $this->runInTransaction(function () use ($actor, $batch, $reason): ServiceResult {
@@ -253,8 +252,8 @@ class PayoutBatchService extends BaseService
         ?string $bankReference,
         ?string $remarks = null,
     ): ServiceResult {
-        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::FinanceAdmin)) {
-            throw new UnauthorizedActionException('Only Super Admin or Finance Admin can record payout disbursements.');
+        if (! $actor->canAccess('module.accounts.approve')) {
+            throw new UnauthorizedActionException('You do not have permission to record payout disbursements.');
         }
 
         return $this->runInTransaction(function () use ($line, $paidStatus, $paymentMode, $bankReference, $remarks): ServiceResult {
@@ -344,8 +343,8 @@ class PayoutBatchService extends BaseService
      */
     public function reverseBatch(User $actor, PayoutBatch $batch, ?string $reason = null): ServiceResult
     {
-        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::FinanceAdmin)) {
-            throw new UnauthorizedActionException('Only Super Admin or Finance Admin can reverse closing batches.');
+        if (! $actor->canAccess('btn.reverse')) {
+            throw new UnauthorizedActionException('You do not have permission to reverse closing batches.');
         }
 
         return $this->runInTransaction(function () use ($actor, $batch, $reason): ServiceResult {

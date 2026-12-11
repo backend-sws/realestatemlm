@@ -32,7 +32,7 @@
         </section>
 
         {{-- Super Admin Sponsor Override Form --}}
-        @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin))
+        @if (auth()->user()->canAccess('module.associates.edit'))
             <section class="rounded-2xl border border-amber-200 bg-amber-50/60 p-6 shadow-sm space-y-4">
                 <div>
                     <h2 class="text-base font-bold text-slate-900">Super Admin Sponsor Override (Circular-Safe &amp; Audited)</h2>

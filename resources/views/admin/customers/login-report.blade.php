@@ -62,7 +62,7 @@
                                 </td>
                                 <td data-label="Actions">
                                     <div class="flex flex-wrap items-center gap-2">
-                                        @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::SalesAdmin))
+                                        @if (auth()->user()->canAccess('module.customers.edit'))
                                             <form method="POST" action="{{ route('admin.customers.toggle-status', $customer) }}">
                                                 @csrf
                                                 @method('PATCH')

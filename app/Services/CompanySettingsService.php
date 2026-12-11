@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Enums\UserRole;
 use App\Exceptions\BusinessRuleException;
 use App\Exceptions\UnauthorizedActionException;
 use App\Models\CompanySettings;
@@ -21,8 +20,8 @@ class CompanySettingsService extends BaseService
      */
     public function updatePolicySettings(User $actor, array $data, string $reason): ServiceResult
     {
-        if (! $actor->hasRole(UserRole::SuperAdmin)) {
-            throw new UnauthorizedActionException('Only Super Admin can modify company policy settings.');
+        if (! $actor->canAccess('module.settings.edit')) {
+            throw new UnauthorizedActionException('You do not have permission to modify company policy settings.');
         }
 
         return $this->runInTransaction(function () use ($actor, $data, $reason): ServiceResult {
@@ -81,8 +80,8 @@ class CompanySettingsService extends BaseService
      */
     public function updateRankSlab(User $actor, RankSlab $slab, array $data, string $reason): ServiceResult
     {
-        if (! $actor->hasRole(UserRole::SuperAdmin)) {
-            throw new UnauthorizedActionException('Only Super Admin can modify rank slabs.');
+        if (! $actor->canAccess('module.settings.edit')) {
+            throw new UnauthorizedActionException('You do not have permission to modify rank slabs.');
         }
 
         return $this->runInTransaction(function () use ($slab, $data, $reason): ServiceResult {
@@ -127,8 +126,8 @@ class CompanySettingsService extends BaseService
      */
     public function publishNewPolicyVersion(User $actor, string $reason): ServiceResult
     {
-        if (! $actor->hasRole(UserRole::SuperAdmin)) {
-            throw new UnauthorizedActionException('Only Super Admin can publish a new policy version.');
+        if (! $actor->canAccess('module.settings.edit')) {
+            throw new UnauthorizedActionException('You do not have permission to publish a new policy version.');
         }
 
         return $this->runInTransaction(function () use ($actor, $reason): ServiceResult {

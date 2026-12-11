@@ -6,7 +6,6 @@ namespace App\Services;
 
 use App\Enums\CommissionStatus;
 use App\Enums\IncomeType;
-use App\Enums\UserRole;
 use App\Exceptions\BusinessRuleException;
 use App\Exceptions\UnauthorizedActionException;
 use App\Models\Associate;
@@ -191,8 +190,8 @@ class CommissionEngineService extends BaseService
      */
     public function generateForBooking(User $actor, Booking $booking): ServiceResult
     {
-        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::FinanceAdmin)) {
-            throw new UnauthorizedActionException('Only Super Admin or Finance Admin can generate commission ledgers.');
+        if (! $actor->canAccess('module.accounts.create') && ! $actor->canAccess('module.bookings.approve')) {
+            throw new UnauthorizedActionException('You do not have permission to generate commission ledgers.');
         }
 
         return $this->runInTransaction(function () use ($actor, $booking): ServiceResult {
@@ -295,8 +294,8 @@ class CommissionEngineService extends BaseService
      */
     public function decideEntry(User $actor, CommissionLedger $entry, string $decision, string $reason): ServiceResult
     {
-        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::FinanceAdmin)) {
-            throw new UnauthorizedActionException('Only Super Admin or Finance Admin can approve or hold commission entries.');
+        if (! $actor->canAccess('module.accounts.approve')) {
+            throw new UnauthorizedActionException('You do not have permission to approve or hold commission entries.');
         }
 
         return $this->runInTransaction(function () use ($actor, $entry, $decision, $reason): ServiceResult {

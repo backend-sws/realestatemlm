@@ -49,7 +49,7 @@
                 </nav>
             </div>
 
-            @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::ProjectManager))
+            @if (auth()->user()->canAccess('module.plots.create'))
                 <div class="flex flex-wrap items-center gap-2">
                     <button type="button" command="show-modal" commandfor="register-parcel-modal" class="btn-secondary btn-sm">
                         + Mother Land Parcel
@@ -110,7 +110,7 @@
                 @endif
             </div>
 
-            @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::ProjectManager))
+            @if (auth()->user()->canAccess('module.plots.create') || auth()->user()->canAccess('module.plots.edit'))
                 <form method="POST" action="{{ route('admin.projects.documents.store', $project) }}" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                     @csrf
                     <input name="title" type="text" required placeholder="e.g. Township Brochure PDF" class="form-control text-xs w-full sm:w-44">
@@ -173,7 +173,7 @@
                 </div>
 
                 {{-- Inline 2D Visual CAD Plot Cutter Workbench (triggered on any Available plot or via selector) --}}
-                @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::ProjectManager))
+                @if (auth()->user()->canAccess('module.plots.create') || auth()->user()->canAccess('module.plots.edit'))
                     <div id="inline-cad-cutter" class="hidden rounded-2xl border-2 border-emerald-300 bg-gradient-to-br from-emerald-50/50 via-white to-sky-50/40 p-5 space-y-4">
                         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-emerald-200/70 pb-3">
                             <div>
@@ -298,7 +298,7 @@
                                             • {{ number_format($parcel->remainingArea()) }} {{ $parcel->unit }} uncarved)
                                         </span>
                                     </div>
-                                    @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::ProjectManager) && $parcel->remainingArea() > 0)
+                                    @if (auth()->user()->canAccess('module.plots.create') && $parcel->remainingArea() > 0)
                                         <button type="button" command="show-modal" commandfor="subdivide-parcel-{{ $parcel->id }}" class="btn-secondary btn-sm">
                                             + Carve From Remaining Land
                                         </button>
@@ -316,7 +316,7 @@
                                         @include('admin.projects.partials.visual-plot-tile', ['plot' => $plot, 'avgArea' => $avgArea])
                                     @endforeach
 
-                                    @if ($parcel->remainingArea() > 0 && auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::ProjectManager))
+                                    @if ($parcel->remainingArea() > 0 && auth()->user()->canAccess('module.plots.create'))
                                         <button type="button" command="show-modal" commandfor="subdivide-parcel-{{ $parcel->id }}" class="flex-1 min-w-[200px] rounded-xl border-2 border-dashed border-amber-300 bg-amber-50/70 p-4 text-left hover:bg-amber-100/70 transition cursor-pointer flex flex-col justify-between min-h-[120px]">
                                             <span class="text-[11px] font-bold uppercase tracking-wider text-amber-800">Unallocated Mother Land</span>
                                             <div>
@@ -386,7 +386,7 @@
                                             @endif
                                         </div>
                                     </div>
-                                    @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::ProjectManager) && $remArea > 0)
+                                    @if (auth()->user()->canAccess('module.plots.create') && $remArea > 0)
                                         <button type="button" command="show-modal" commandfor="subdivide-parcel-{{ $parcel->id }}" class="btn-primary btn-sm">
                                             Break Into Plots
                                         </button>
@@ -494,7 +494,7 @@
                                     @endif
                                 </td>
                                 <td data-label="Actions">
-                                    @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::ProjectManager))
+                                    @if (auth()->user()->canAccess('module.plots.edit'))
                                         <div class="flex flex-wrap items-center gap-2">
                                             <button type="button" command="show-modal" commandfor="edit-plot-{{ $plot->id }}" class="btn-secondary btn-sm">
                                                 Edit
@@ -551,7 +551,7 @@
         @endif
 
         {{-- Register Mother Land & Add Single Plot Modals --}}
-        @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::ProjectManager))
+        @if (auth()->user()->canAccess('module.plots.create') || auth()->user()->canAccess('module.plots.edit'))
             <x-ui.modal id="register-parcel-modal" title="Register Mother Land Parcel (Bada Plot / Khasra)">
                 <form method="POST" action="{{ route('admin.projects.parcels.store', $project) }}" class="space-y-4" data-validate>
                     @csrf
@@ -836,7 +836,7 @@
                         </div>
                     @endif
 
-                    @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::ProjectManager))
+                    @if (auth()->user()->canAccess('module.plots.edit'))
                         <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
                             <button type="button" data-close-parent-dialog command="show-modal" commandfor="edit-plot-{{ $plot->id }}" class="btn-secondary btn-sm">
                                 Edit Specs & Price
@@ -851,7 +851,7 @@
                 </div>
             </x-ui.modal>
 
-            @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::ProjectManager))
+            @if (auth()->user()->canAccess('module.plots.edit'))
                 <x-ui.modal id="edit-plot-{{ $plot->id }}" :title="'Edit Plot — ' . $plot->plot_number">
                     <form method="POST" action="{{ route('admin.plots.update', $plot) }}" class="space-y-4">
                         @csrf

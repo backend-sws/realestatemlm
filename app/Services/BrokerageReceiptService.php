@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Enums\UserRole;
 use App\Exceptions\BusinessRuleException;
 use App\Exceptions\UnauthorizedActionException;
 use App\Models\Booking;
@@ -25,8 +24,8 @@ class BrokerageReceiptService extends BaseService
      */
     public function confirmReceipt(User $actor, Booking $booking, array $data): ServiceResult
     {
-        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::FinanceAdmin)) {
-            throw new UnauthorizedActionException('Only Super Admin or Finance Admin can confirm brokerage receipts.');
+        if (! $actor->canAccess('module.accounts.create')) {
+            throw new UnauthorizedActionException('You do not have permission to confirm brokerage receipts.');
         }
 
         return $this->runInTransaction(function () use ($actor, $booking, $data): ServiceResult {
@@ -103,8 +102,8 @@ class BrokerageReceiptService extends BaseService
      */
     public function updateReceipt(User $actor, BrokerageReceipt $receipt, array $data): ServiceResult
     {
-        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::FinanceAdmin)) {
-            throw new UnauthorizedActionException('Only Super Admin or Finance Admin can update brokerage receipts.');
+        if (! $actor->canAccess('module.accounts.edit')) {
+            throw new UnauthorizedActionException('You do not have permission to update brokerage receipts.');
         }
 
         return $this->runInTransaction(function () use ($actor, $receipt, $data): ServiceResult {

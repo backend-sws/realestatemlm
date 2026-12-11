@@ -77,10 +77,14 @@ class AssociateController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'min:3', 'max:120'],
             'mobile' => ['required', 'string', 'regex:/^[6-9]\d{9}$/', Rule::unique('users', 'mobile')->ignore($associate->user_id)],
-            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($associate->user_id)],
+            'email' => ['nullable', 'email', 'max:255', Rule::unique('users', 'email')->ignore($associate->user_id)],
             'status' => ['required', 'string', 'in:ACTIVE,INACTIVE,SUSPENDED'],
             'reason' => ['required', 'string', 'min:3', 'max:255'],
         ]);
+
+        if (blank($validated['email'] ?? null)) {
+            $validated['email'] = $associate->user?->email ?? strtolower($associate->associate_code).'@associate.local';
+        }
 
         $result = $this->associateService->updateBasicInfo($request->user(), $associate, $validated);
 
