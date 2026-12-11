@@ -430,6 +430,8 @@ class PlotManagementController extends Controller
 
     public function plotHoldForm(): View
     {
+        ProjectBlock::relinkOrphanPlots();
+
         $projects = Project::query()
             ->with([
                 'blocks',

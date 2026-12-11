@@ -12,6 +12,7 @@ use App\Models\Lead;
 use App\Models\PlcCharge;
 use App\Models\Plot;
 use App\Models\Project;
+use App\Models\ProjectBlock;
 use App\Services\BookingService;
 use App\Services\PaymentService;
 use Illuminate\Http\RedirectResponse;
@@ -29,6 +30,8 @@ class FlexiBookingController extends Controller
 
     public function create(): View
     {
+        ProjectBlock::relinkOrphanPlots();
+
         $projects = Project::query()
             ->with([
                 'blocks',
@@ -189,12 +192,19 @@ class FlexiBookingController extends Controller
         $blockId = $request->integer('project_block_id');
         $plotNo = trim($request->string('plot_no')->toString());
 
+        ProjectBlock::relinkOrphanPlots($projectId > 0 ? $projectId : null);
+
         $query = Booking::query()
             ->with(['lead', 'plot.project', 'plot.block', 'seller.user', 'payments'])
             ->when($fromDate !== '', fn ($q) => $q->whereDate('created_at', '>=', $fromDate))
             ->when($toDate !== '', fn ($q) => $q->whereDate('created_at', '<=', $toDate))
             ->when($bookingId !== '', fn ($q) => $q->where('booking_number', 'like', '%'.$bookingId.'%'))
-            ->when($customerId !== '', fn ($q) => $q->whereHas('lead', fn ($lq) => $lq->where('lead_code', 'like', '%'.$customerId.'%')))
+            ->when($customerId !== '', fn ($q) => $q->whereHas('lead', function ($lq) use ($customerId): void {
+                $lq->where('id', $customerId)
+                    ->orWhere('name', 'like', '%'.$customerId.'%')
+                    ->orWhere('mobile', 'like', '%'.$customerId.'%')
+                    ->orWhere('email', 'like', '%'.$customerId.'%');
+            }))
             ->when($userName !== '', fn ($q) => $q->whereHas('lead', fn ($lq) => $lq->where('name', 'like', '%'.$userName.'%')))
             ->when($sponsorId !== '', fn ($q) => $q->whereHas('seller', fn ($sq) => $sq->where('associate_code', 'like', '%'.$sponsorId.'%')))
             ->when($projectId > 0, fn ($q) => $q->whereHas('plot', fn ($pq) => $pq->where('project_id', $projectId)))

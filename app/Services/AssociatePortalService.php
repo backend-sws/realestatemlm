@@ -16,6 +16,7 @@ use App\Models\Lead;
 use App\Models\PayoutLine;
 use App\Models\Plot;
 use App\Models\Project;
+use App\Models\ProjectBlock;
 use App\Models\RankSlab;
 use App\Models\SalePayment;
 use App\Models\SiteVisit;
@@ -341,6 +342,8 @@ class AssociatePortalService extends BaseService
 
         $visualPlots = collect();
         if ($selectedVisualProject !== null) {
+            ProjectBlock::relinkOrphanPlots($selectedVisualProject->id);
+
             $visualPlots = Plot::query()
                 ->with(['block', 'plcCharge'])
                 ->where('project_id', $selectedVisualProject->id)
