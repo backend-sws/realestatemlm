@@ -60,6 +60,8 @@ class FlexiBookingController extends Controller
 
         $plcs = PlcCharge::query()->where('is_active', true)->orderBy('name')->get();
 
+        $companyBanks = CompanySettings::query()->latest('policy_version')->first()?->resolvedBankLabels() ?? [];
+
         return view('admin.bookings.new', [
             'projects' => $projects,
             'leads' => $leads,
@@ -67,7 +69,7 @@ class FlexiBookingController extends Controller
             'plcs' => $plcs,
             'plans' => ['Flexi Plan (30/70)', 'Full Payment Plan', '12-Month Installment Plan', '24-Month Installment Plan', 'Down Payment Plan'],
             'paymentModes' => ['BANK_TRANSFER', 'UPI', 'CHEQUE', 'CASH', 'RTGS_NEFT'],
-            'banks' => ['HDFC Bank', 'ICICI Bank', 'State Bank of India (SBI)', 'Axis Bank', 'Punjab National Bank (PNB)', 'Kotak Mahindra Bank'],
+            'banks' => $companyBanks,
         ]);
     }
 

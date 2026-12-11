@@ -145,6 +145,80 @@
                     </form>
                 </div>
             </section>
+
+            {{-- Company Bank Accounts --}}
+            @php
+                $savedBanks = is_array($settings->bank_accounts) && count($settings->bank_accounts) > 0
+                    ? $settings->bank_accounts
+                    : [['bank_name' => '', 'account_holder' => '', 'account_number' => '', 'ifsc_code' => '', 'branch_name' => '']];
+            @endphp
+            <section class="rounded-2xl border border-emerald-200 bg-white p-6 shadow-sm space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">Company Bank Accounts</h3>
+                        <p class="text-xs text-slate-600">Yahan jo bank accounts add karenge wahi <strong>New Booking → Select Bank</strong> dropdown me show honge.</p>
+                    </div>
+                    <button type="button" id="add-company-bank-btn" class="btn-secondary btn-sm">+ Add Bank Account</button>
+                </div>
+
+                <form method="POST" action="{{ route('admin.settings.bank-accounts.update') }}" class="space-y-4">
+                    @csrf
+                    @method('PUT')
+                    <div id="company-banks-container" class="space-y-3">
+                        @foreach ($savedBanks as $bIdx => $bank)
+                            <div class="company-bank-row grid gap-3 sm:grid-cols-6 items-end rounded-xl border border-slate-200 bg-slate-50/60 p-3">
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Bank Name *</label>
+                                    <input type="text" name="banks[{{ $bIdx }}][bank_name]" value="{{ $bank['bank_name'] ?? '' }}" placeholder="e.g. HDFC Bank" class="form-control text-xs">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Account Number</label>
+                                    <input type="text" name="banks[{{ $bIdx }}][account_number]" value="{{ $bank['account_number'] ?? '' }}" placeholder="e.g. 502000123456" class="form-control text-xs font-mono">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">IFSC Code</label>
+                                    <input type="text" name="banks[{{ $bIdx }}][ifsc_code]" value="{{ $bank['ifsc_code'] ?? '' }}" placeholder="e.g. HDFC0001234" class="form-control text-xs uppercase font-mono">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Account Holder</label>
+                                    <input type="text" name="banks[{{ $bIdx }}][account_holder]" value="{{ $bank['account_holder'] ?? '' }}" placeholder="Company Name" class="form-control text-xs">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Branch</label>
+                                    <input type="text" name="banks[{{ $bIdx }}][branch_name]" value="{{ $bank['branch_name'] ?? '' }}" placeholder="e.g. Patna Main" class="form-control text-xs">
+                                </div>
+                                <div>
+                                    <button type="button" onclick="if (document.querySelectorAll('.company-bank-row').length > 1) { this.closest('.company-bank-row').remove(); } else { this.closest('.company-bank-row').querySelectorAll('input').forEach(i => i.value = ''); }" class="btn-danger btn-sm w-full">Remove</button>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                    <div class="flex justify-end">
+                        <button type="submit" class="btn-primary">Save Bank Accounts</button>
+                    </div>
+                </form>
+            </section>
+            <script>
+                (function () {
+                    const addBtn = document.getElementById('add-company-bank-btn');
+                    const container = document.getElementById('company-banks-container');
+                    if (!addBtn || !container) return;
+                    let idx = container.querySelectorAll('.company-bank-row').length;
+                    addBtn.addEventListener('click', function () {
+                        const row = document.createElement('div');
+                        row.className = 'company-bank-row grid gap-3 sm:grid-cols-6 items-end rounded-xl border border-slate-200 bg-slate-50/60 p-3';
+                        row.innerHTML =
+                            '<div><label class="block text-[11px] font-semibold text-slate-600 mb-1">Bank Name *</label><input type="text" name="banks[' + idx + '][bank_name]" placeholder="e.g. SBI" class="form-control text-xs"></div>' +
+                            '<div><label class="block text-[11px] font-semibold text-slate-600 mb-1">Account Number</label><input type="text" name="banks[' + idx + '][account_number]" placeholder="Account No" class="form-control text-xs font-mono"></div>' +
+                            '<div><label class="block text-[11px] font-semibold text-slate-600 mb-1">IFSC Code</label><input type="text" name="banks[' + idx + '][ifsc_code]" placeholder="IFSC" class="form-control text-xs uppercase font-mono"></div>' +
+                            '<div><label class="block text-[11px] font-semibold text-slate-600 mb-1">Account Holder</label><input type="text" name="banks[' + idx + '][account_holder]" placeholder="Company Name" class="form-control text-xs"></div>' +
+                            '<div><label class="block text-[11px] font-semibold text-slate-600 mb-1">Branch</label><input type="text" name="banks[' + idx + '][branch_name]" placeholder="Branch" class="form-control text-xs"></div>' +
+                            '<div><button type="button" onclick="this.closest(\'.company-bank-row\').remove()" class="btn-danger btn-sm w-full">Remove</button></div>';
+                        container.appendChild(row);
+                        idx++;
+                    });
+                })();
+            </script>
         @endif
 
         @if ($activeTab === 'slabs')

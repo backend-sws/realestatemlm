@@ -104,6 +104,7 @@ Route::prefix('admin')
             Route::put('/settings/policy', [SettingsController::class, 'updatePolicy'])->middleware('permission:btn.edit')->name('settings.policy.update');
             Route::put('/settings/id-formats', [SettingsController::class, 'updateIdFormats'])->middleware('permission:btn.edit')->name('settings.id-formats.update');
             Route::put('/settings/theme', [SettingsController::class, 'updateTheme'])->middleware('permission:btn.edit')->name('settings.theme.update');
+            Route::put('/settings/bank-accounts', [SettingsController::class, 'updateBankAccounts'])->middleware('permission:btn.edit')->name('settings.bank-accounts.update');
             Route::put('/settings/slabs/{slab}', [SettingsController::class, 'updateRankSlab'])->middleware('permission:btn.edit')->name('settings.slabs.update');
             Route::post('/settings/publish-version', [SettingsController::class, 'publishVersion'])->middleware('permission:btn.edit')->name('settings.publish-version');
         });

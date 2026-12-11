@@ -29,6 +29,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'sale_eligibility_rule',
     'id_formats',
     'sidebar_theme',
+    'bank_accounts',
     'rank_snapshot_timing',
     'payout_cycle',
     'min_payout_threshold',
@@ -54,6 +55,7 @@ class CompanySettings extends Model
             'sale_eligibility_rule' => 'array',
             'id_formats' => 'array',
             'sidebar_theme' => 'array',
+            'bank_accounts' => 'array',
             'qualification_period' => QualificationPeriod::class,
             'self_target_mode' => SelfTargetMode::class,
             'approved_at' => 'datetime',
@@ -143,5 +145,39 @@ class CompanySettings extends Model
                 ? (string) $saved['text_mode']
                 : $default['text_mode'],
         ];
+    }
+
+    /**
+     * Format configured company bank accounts for booking / payment dropdowns.
+     *
+     * @return array<int, string>
+     */
+    public function resolvedBankLabels(): array
+    {
+        $accounts = is_array($this->bank_accounts) ? $this->bank_accounts : [];
+
+        return collect($accounts)
+            ->filter(fn (mixed $row): bool => is_array($row) && trim((string) ($row['bank_name'] ?? '')) !== '')
+            ->map(function (array $row): string {
+                $name = trim((string) $row['bank_name']);
+                $accNo = trim((string) ($row['account_number'] ?? ''));
+                $ifsc = strtoupper(trim((string) ($row['ifsc_code'] ?? '')));
+                $branch = trim((string) ($row['branch_name'] ?? ''));
+
+                $parts = [$name];
+                if ($accNo !== '') {
+                    $parts[] = 'A/c '.$accNo;
+                }
+                if ($ifsc !== '') {
+                    $parts[] = 'IFSC: '.$ifsc;
+                }
+                if ($branch !== '') {
+                    $parts[] = $branch;
+                }
+
+                return implode(' — ', $parts);
+            })
+            ->values()
+            ->all();
     }
 }

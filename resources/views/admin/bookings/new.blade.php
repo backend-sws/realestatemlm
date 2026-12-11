@@ -233,7 +233,7 @@
                         <div>
                             <label for="booking-bank" class="block text-xs font-semibold text-slate-700 mb-1.5">Select Bank</label>
                             <select id="booking-bank" name="bank_name" class="form-control">
-                                <option value="">Select Bank Account</option>
+                                <option value="">{{ count($banks) > 0 ? 'Select Company Bank Account' : 'No company bank added (add in Master & Policy)' }}</option>
                                 @foreach ($banks as $bank)
                                     <option value="{{ $bank }}" @selected(old('bank_name') === $bank)>{{ $bank }}</option>
                                 @endforeach

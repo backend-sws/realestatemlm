@@ -76,6 +76,7 @@
                     <th scope="col">Net Payable (₹)</th>
                     <th scope="col">Status</th>
                     <th scope="col">Created By</th>
+                    <th scope="col">Payout Actions</th>
                 </tr>
             </thead>
             <tbody>
@@ -91,10 +92,25 @@
                         <td class="font-bold text-emerald-700">₹{{ number_format((float) $closing->total_payable, 2) }}</td>
                         <td>{{ $closing->status->label() }}</td>
                         <td>{{ $closing->creator?->name ?? 'System' }}</td>
+                        <td>
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                @if (auth()->user()->canAccess('btn.payout_authorize') && in_array($closing->status, [\App\Enums\PayoutStatus::Draft, \App\Enums\PayoutStatus::PendingApproval], true))
+                                    <form method="POST" action="{{ route('admin.payouts.batches.authorize', $closing) }}" class="inline">
+                                        @csrf
+                                        <button type="submit" class="btn-primary btn-xs">Authorize</button>
+                                    </form>
+                                @endif
+                                @if ($closing->status !== \App\Enums\PayoutStatus::Cancelled)
+                                    <a href="{{ route('admin.payouts.index', ['tab' => 'batches', 'batch_id' => $closing->id]) }}" class="btn-secondary btn-xs">
+                                        {{ $closing->status === \App\Enums\PayoutStatus::Paid ? 'View Payout' : 'Disburse Payout →' }}
+                                    </a>
+                                @endif
+                            </div>
+                        </td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="10" class="text-center py-8 text-slate-500">No closing periods generated yet.</td>
+                        <td colspan="11" class="text-center py-8 text-slate-500">No closing periods generated yet.</td>
                     </tr>
                 @endforelse
             </tbody>

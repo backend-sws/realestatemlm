@@ -153,4 +153,46 @@ class SettingsController extends Controller
             ->route('admin.settings.index', ['tab' => 'theme'])
             ->with('status', 'Panel Color Palette updated successfully.');
     }
+
+    public function updateBankAccounts(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'banks' => ['nullable', 'array'],
+            'banks.*.bank_name' => ['nullable', 'string', 'max:120'],
+            'banks.*.account_holder' => ['nullable', 'string', 'max:120'],
+            'banks.*.account_number' => ['nullable', 'string', 'max:40'],
+            'banks.*.ifsc_code' => ['nullable', 'string', 'max:20'],
+            'banks.*.branch_name' => ['nullable', 'string', 'max:120'],
+        ]);
+
+        $clean = collect($validated['banks'] ?? [])
+            ->filter(fn (array $row): bool => trim((string) ($row['bank_name'] ?? '')) !== '')
+            ->map(fn (array $row): array => [
+                'bank_name' => trim((string) $row['bank_name']),
+                'account_holder' => trim((string) ($row['account_holder'] ?? '')),
+                'account_number' => trim((string) ($row['account_number'] ?? '')),
+                'ifsc_code' => strtoupper(trim((string) ($row['ifsc_code'] ?? ''))),
+                'branch_name' => trim((string) ($row['branch_name'] ?? '')),
+            ])
+            ->values()
+            ->all();
+
+        $settings = CompanySettings::query()->latest('policy_version')->firstOrFail();
+        $before = $settings->bank_accounts;
+        $settings->forceFill(['bank_accounts' => $clean])->save();
+
+        AuditLog::query()->create([
+            'actor_user_id' => $request->user()->id,
+            'action' => 'COMPANY_BANK_ACCOUNTS_UPDATED',
+            'entity_type' => CompanySettings::class,
+            'entity_id' => $settings->id,
+            'before_state' => ['bank_accounts' => $before],
+            'after_state' => ['bank_accounts' => $clean],
+            'reason' => 'Updated company bank accounts from Company Policy settings',
+        ]);
+
+        return redirect()
+            ->route('admin.settings.index', ['tab' => 'policy'])
+            ->with('status', count($clean).' company bank account(s) saved. Booking dropdown updated.');
+    }
 }

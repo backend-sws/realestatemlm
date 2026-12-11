@@ -10,6 +10,7 @@ use App\Enums\PayoutStatus;
 use App\Exceptions\BusinessRuleException;
 use App\Http\Controllers\Controller;
 use App\Models\AssociateAdvanceTransaction;
+use App\Models\Booking;
 use App\Models\CommissionLedger;
 use App\Models\CompanySettings;
 use App\Models\Expense;
@@ -306,6 +307,7 @@ class AccountsController extends Controller
         $fromDate = $request->string('from_date')->toString() ?: null;
         $toDate = $request->string('to_date')->toString() ?: null;
         $userIdFilter = trim($request->string('user_id')->toString());
+        $typeFilter = trim($request->string('type_filter')->toString());
 
         $transactions = collect();
 
@@ -317,10 +319,13 @@ class AccountsController extends Controller
             ->limit(250)
             ->get()
             ->each(function (SalePayment $payment) use ($transactions): void {
+                $dt = $payment->paid_at ?? $payment->created_at;
                 $transactions->push([
-                    'date' => $payment->paid_at?->format('Y-m-d') ?? $payment->created_at?->format('Y-m-d'),
+                    'sort_at' => $dt?->format('Y-m-d H:i:s') ?? '1970-01-01 00:00:00',
+                    'date' => $dt?->format('Y-m-d'),
+                    'category' => 'PAYMENT',
                     'ref' => $payment->receipt_number ?: ($payment->booking?->booking_number ?? 'PAY-'.$payment->id),
-                    'user_code' => $payment->booking?->lead?->customer_code ?: ($payment->booking?->seller?->associate_code ?? '—'),
+                    'user_code' => $payment->booking?->lead?->mobile ?? ($payment->booking?->seller?->associate_code ?? '—'),
                     'user_name' => $payment->booking?->lead?->name ?? 'Customer',
                     'type' => 'Booking Payment ('.($payment->installment_no > 0 ? 'Installment #'.$payment->installment_no : 'Token / Booking').')',
                     'direction' => 'CREDIT',
@@ -340,7 +345,9 @@ class AccountsController extends Controller
             ->get()
             ->each(function (Expense $expense) use ($transactions): void {
                 $transactions->push([
+                    'sort_at' => $expense->expense_date?->format('Y-m-d').' 12:00:00',
                     'date' => $expense->expense_date?->format('Y-m-d'),
+                    'category' => 'EXPENSE',
                     'ref' => 'EXP-'.str_pad((string) $expense->id, 4, '0', STR_PAD_LEFT),
                     'user_code' => 'COMPANY',
                     'user_name' => $expense->creator?->name ?? 'Admin',
@@ -363,8 +370,11 @@ class AccountsController extends Controller
             ->limit(250)
             ->get()
             ->each(function (Booking $bk) use ($transactions): void {
+                $dt = $bk->cancelled_at ?? $bk->updated_at;
                 $transactions->push([
-                    'date' => $bk->cancelled_at?->format('Y-m-d'),
+                    'sort_at' => $dt?->format('Y-m-d H:i:s') ?? '1970-01-01 00:00:00',
+                    'date' => $dt?->format('Y-m-d'),
+                    'category' => 'REFUND',
                     'ref' => $bk->booking_number,
                     'user_code' => $bk->lead?->mobile ?? 'CUSTOMER',
                     'user_name' => $bk->lead?->name ?? 'Customer',
@@ -387,7 +397,9 @@ class AccountsController extends Controller
             ->each(function (AssociateAdvanceTransaction $adv) use ($transactions): void {
                 $isAdvance = $adv->type === 'ADVANCE';
                 $transactions->push([
+                    'sort_at' => $adv->payment_date?->format('Y-m-d').' 12:00:00',
                     'date' => $adv->payment_date?->format('Y-m-d'),
+                    'category' => 'ADVANCE',
                     'ref' => 'ADV-'.str_pad((string) $adv->id, 4, '0', STR_PAD_LEFT),
                     'user_code' => $adv->associate?->associate_code ?? '—',
                     'user_name' => $adv->associate?->user?->name ?? 'Associate',
@@ -409,12 +421,15 @@ class AccountsController extends Controller
             ->limit(250)
             ->get()
             ->each(function (PayoutLine $line) use ($transactions): void {
+                $dt = $line->paid_at ?? $line->updated_at;
                 $transactions->push([
-                    'date' => $line->paid_at?->format('Y-m-d') ?? $line->updated_at?->format('Y-m-d'),
+                    'sort_at' => $dt?->format('Y-m-d H:i:s') ?? '1970-01-01 00:00:00',
+                    'date' => $dt?->format('Y-m-d'),
+                    'category' => 'PAYOUT',
                     'ref' => $line->batch?->batch_code ?? 'PAYOUT-'.$line->id,
                     'user_code' => $line->associate?->associate_code ?? '—',
                     'user_name' => $line->associate?->user?->name ?? 'Associate',
-                    'type' => 'Associate Payout',
+                    'type' => 'Associate Commission Payout',
                     'direction' => 'DEBIT',
                     'amount' => (float) $line->payable_amount,
                     'mode' => 'Bank Transfer',
@@ -422,6 +437,36 @@ class AccountsController extends Controller
                     'remark' => $line->remarks ?? 'Closing payout disbursed',
                 ]);
             });
+
+        CommissionLedger::query()
+            ->with(['associate.user', 'booking.plot'])
+            ->when($fromDate, fn ($q) => $q->whereDate('created_at', '>=', $fromDate))
+            ->when($toDate, fn ($q) => $q->whereDate('created_at', '<=', $toDate))
+            ->latest()
+            ->limit(250)
+            ->get()
+            ->each(function (CommissionLedger $entry) use ($transactions): void {
+                $amt = (float) $entry->amount;
+                $isRev = $amt < 0 || $entry->income_type === IncomeType::Reversal;
+                $transactions->push([
+                    'sort_at' => $entry->created_at?->format('Y-m-d H:i:s') ?? '1970-01-01 00:00:00',
+                    'date' => $entry->created_at?->format('Y-m-d'),
+                    'category' => 'COMMISSION',
+                    'ref' => $entry->booking?->booking_number ?? 'COMM-'.$entry->id,
+                    'user_code' => $entry->associate?->associate_code ?? '—',
+                    'user_name' => $entry->associate?->user?->name ?? 'Associate',
+                    'type' => ($isRev ? 'Commission Reversed' : 'Commission '.$entry->income_type->label()).' ('.$entry->status->label().')',
+                    'direction' => $isRev ? 'REVERSAL' : 'COMMISSION',
+                    'amount' => abs($amt),
+                    'mode' => number_format((float) $entry->differential_rate, 2).'%',
+                    'txn_id' => $entry->booking?->plot?->plot_number ?? '—',
+                    'remark' => 'Base ₹'.number_format((float) $entry->commission_base, 2).' | '.$entry->rank_name,
+                ]);
+            });
+
+        if ($typeFilter !== '') {
+            $transactions = $transactions->where('category', strtoupper($typeFilter));
+        }
 
         if ($userIdFilter !== '') {
             $needle = strtolower($userIdFilter);
@@ -432,12 +477,28 @@ class AccountsController extends Controller
             });
         }
 
-        $transactions = $transactions->sortByDesc('date')->values();
+        // Compute chronological running company cash balance, then display newest first
+        $runningBalance = 0.0;
+        $transactions = $transactions
+            ->sortBy('sort_at')
+            ->values()
+            ->map(function (array $row) use (&$runningBalance): array {
+                if ($row['direction'] === 'CREDIT') {
+                    $runningBalance += (float) $row['amount'];
+                } elseif ($row['direction'] === 'DEBIT') {
+                    $runningBalance -= (float) $row['amount'];
+                }
+                $row['running_balance'] = round($runningBalance, 2);
+
+                return $row;
+            })
+            ->sortByDesc('sort_at')
+            ->values();
 
         if ($request->string('export')->toString() === 'csv') {
             return $this->streamCsv(
                 filename: 'transaction-report-'.now()->format('Ymd-His').'.csv',
-                headers: ['S.N.', 'Date', 'Reference', 'User / ID', 'Name', 'Type', 'Dr/Cr', 'Amount', 'Mode', 'Transaction ID', 'Remark'],
+                headers: ['S.N.', 'Date', 'Reference', 'User / ID', 'Name', 'Type', 'Dr/Cr', 'Amount', 'Running Balance', 'Mode', 'Transaction ID', 'Remark'],
                 rows: $transactions->map(fn (array $row, int $i): array => [
                     $i + 1,
                     $row['date'],
@@ -447,6 +508,7 @@ class AccountsController extends Controller
                     $row['type'],
                     $row['direction'],
                     $row['amount'],
+                    $row['running_balance'],
                     $row['mode'],
                     $row['txn_id'],
                     $row['remark'],
@@ -454,13 +516,23 @@ class AccountsController extends Controller
             );
         }
 
+        $totalCredit = (float) $transactions->where('direction', 'CREDIT')->sum('amount');
+        $totalDebit = (float) $transactions->where('direction', 'DEBIT')->sum('amount');
+        $netBalance = round($totalCredit - $totalDebit, 2);
+        $pendingCommissionLiability = (float) CommissionLedger::query()
+            ->whereIn('status', ['PENDING', 'ELIGIBLE', 'ON_HOLD', 'APPROVED'])
+            ->sum('amount');
+
         return view('admin.accounts.transaction-report', [
             'transactions' => $transactions,
             'fromDate' => $fromDate,
             'toDate' => $toDate,
             'userIdFilter' => $userIdFilter,
-            'totalCredit' => (float) $transactions->where('direction', 'CREDIT')->sum('amount'),
-            'totalDebit' => (float) $transactions->where('direction', 'DEBIT')->sum('amount'),
+            'typeFilter' => $typeFilter,
+            'totalCredit' => $totalCredit,
+            'totalDebit' => $totalDebit,
+            'netBalance' => $netBalance,
+            'pendingCommissionLiability' => round($pendingCommissionLiability, 2),
         ]);
     }
 

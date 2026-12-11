@@ -506,17 +506,9 @@
                         <span>Business Report</span>
                     </a>
                     <div class="my-1 border-t border-slate-200/80"></div>
-                    <a href="{{ route('admin.commissions.index', ['tab' => 'preview']) }}" class="{{ $subLinkClass(request()->routeIs('admin.commissions.*') && $finTab === 'preview', 'text-amber-900 bg-amber-50 font-semibold') }}">
-                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.commissions.*') && $finTab === 'preview' ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
-                        <span>Commission Preview</span>
-                    </a>
-                    <a href="{{ route('admin.commissions.index', ['tab' => 'ledger']) }}" class="{{ $subLinkClass(request()->routeIs('admin.commissions.*') && $finTab === 'ledger', 'text-amber-900 bg-amber-50 font-semibold') }}">
-                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.commissions.*') && $finTab === 'ledger' ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
+                    <a href="{{ route('admin.commissions.index', ['tab' => 'ledger']) }}" class="{{ $subLinkClass(request()->routeIs('admin.commissions.*'), 'text-amber-900 bg-amber-50 font-semibold') }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.commissions.*') ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
                         <span>Commission Ledger</span>
-                    </a>
-                    <a href="{{ route('admin.commissions.index', ['tab' => 'volume']) }}" class="{{ $subLinkClass(request()->routeIs('admin.commissions.*') && $finTab === 'volume', 'text-amber-900 bg-amber-50 font-semibold') }}">
-                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.commissions.*') && $finTab === 'volume' ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
-                        <span>Business Volume</span>
                     </a>
                     <a href="{{ route('admin.payouts.index', ['tab' => 'batches']) }}" class="{{ $subLinkClass(request()->routeIs('admin.payouts.*') && $payTab === 'batches', 'text-amber-900 bg-amber-50 font-semibold') }}">
                         <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.payouts.*') && $payTab === 'batches' ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
@@ -525,14 +517,6 @@
                     <a href="{{ route('admin.payouts.index', ['tab' => 'deductions']) }}" class="{{ $subLinkClass(request()->routeIs('admin.payouts.*') && $payTab === 'deductions', 'text-amber-900 bg-amber-50 font-semibold') }}">
                         <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.payouts.*') && $payTab === 'deductions' ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
                         <span>TDS Rules &amp; Loans</span>
-                    </a>
-                    <a href="{{ route('admin.payouts.index', ['tab' => 'reversals']) }}" class="{{ $subLinkClass(request()->routeIs('admin.payouts.*') && $payTab === 'reversals', 'text-rose-900 bg-rose-50 font-semibold') }}">
-                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.payouts.*') && $payTab === 'reversals' ? 'bg-rose-600' : 'bg-slate-300' }}"></span>
-                        <span>Cancellation Reversals</span>
-                    </a>
-                    <a href="{{ route('admin.reports.index') }}" class="{{ $subLinkClass(request()->routeIs('admin.reports.*'), 'text-amber-900 bg-amber-50 font-semibold') }}">
-                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.reports.*') ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
-                        <span>Reports &amp; CSV Export</span>
                     </a>
                 </div>
             </details>
