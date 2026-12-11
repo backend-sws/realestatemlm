@@ -57,8 +57,8 @@ class AssociateService extends BaseService
      */
     public function updateBasicInfo(User $actor, Associate $associate, array $data): ServiceResult
     {
-        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::SalesAdmin)) {
-            throw new UnauthorizedActionException('Only Super Admin or Sales Admin can edit Associate details.');
+        if (! $actor->canAccess('module.associates.edit')) {
+            throw new UnauthorizedActionException('You do not have permission to edit Associate details.');
         }
 
         return $this->runInTransaction(function () use ($associate, $data): ServiceResult {
@@ -117,8 +117,8 @@ class AssociateService extends BaseService
      */
     public function updatePassword(User $actor, Associate $associate, string $password, ?string $reason = null): ServiceResult
     {
-        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::SalesAdmin)) {
-            throw new UnauthorizedActionException('Only Super Admin or Sales Admin can change Associate password.');
+        if (! $actor->canAccess('module.associates.edit')) {
+            throw new UnauthorizedActionException('You do not have permission to change Associate password.');
         }
 
         return $this->runInTransaction(function () use ($associate, $password, $reason): ServiceResult {
@@ -153,7 +153,7 @@ class AssociateService extends BaseService
      */
     public function createAssociateByAdmin(User $actor, array $data): ServiceResult
     {
-        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::SalesAdmin)) {
+        if (! $actor->canAccess('module.associates.create')) {
             throw new UnauthorizedActionException('You do not have permission to onboard Associates.');
         }
 
@@ -248,17 +248,21 @@ class AssociateService extends BaseService
      */
     public function getMaskedProfileForViewer(User $viewer, Associate $associate): array
     {
-        $canViewOwnOrFinance = $viewer->hasRole(UserRole::SuperAdmin, UserRole::FinanceAdmin)
-            || ($viewer->id === $associate->user_id);
+        $isOwner = $viewer->id === $associate->user_id;
+        $canAccessAssociates = $viewer->canAccessAdminPanel() && $viewer->canAccess('module.associates');
 
-        if (! $canViewOwnOrFinance && ! $viewer->hasRole(UserRole::SalesAdmin, UserRole::Auditor)) {
+        if (! $isOwner && ! $canAccessAssociates) {
             throw new UnauthorizedActionException('You cannot view another member\'s private KYC or bank data.');
         }
+
+        $canViewSensitive = $isOwner
+            || $viewer->hasRole(UserRole::SuperAdmin, UserRole::FinanceAdmin)
+            || ($canAccessAssociates && $viewer->canAccess('module.associates.approve'));
 
         $panMasked = $this->maskSensitive($associate->pan_encrypted, 4);
         $bankMasked = $this->maskSensitive($associate->bank_account_encrypted, 4);
 
-        if ($canViewOwnOrFinance) {
+        if ($canViewSensitive) {
             $this->recordAudit(
                 action: 'ASSOCIATE_KYC_VIEWED',
                 entityType: Associate::class,
@@ -269,9 +273,9 @@ class AssociateService extends BaseService
 
         return [
             'associate' => $associate->load(['user', 'sponsor.user', 'sponsorHistories.previousSponsor.user', 'sponsorHistories.newSponsor.user']),
-            'can_edit_kyc' => $viewer->hasRole(UserRole::SuperAdmin, UserRole::FinanceAdmin),
-            'pan_masked' => $canViewOwnOrFinance ? $panMasked : 'RESTRICTED',
-            'bank_masked' => $canViewOwnOrFinance ? $bankMasked : 'RESTRICTED',
+            'can_edit_kyc' => $canAccessAssociates && $viewer->canAccess('module.associates.approve'),
+            'pan_masked' => $canViewSensitive ? $panMasked : 'RESTRICTED',
+            'bank_masked' => $canViewSensitive ? $bankMasked : 'RESTRICTED',
         ];
     }
 
@@ -288,8 +292,8 @@ class AssociateService extends BaseService
         ?UploadedFile $bankFile = null,
         ?UploadedFile $aadharFile = null,
     ): ServiceResult {
-        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::FinanceAdmin)) {
-            throw new UnauthorizedActionException('Only Super Admin or Finance Admin can verify KYC & bank details.');
+        if (! $actor->canAccess('module.associates.approve')) {
+            throw new UnauthorizedActionException('You do not have permission to verify KYC & bank details.');
         }
 
         return $this->runInTransaction(function () use ($associate, $data, $panFile, $bankFile, $aadharFile): ServiceResult {

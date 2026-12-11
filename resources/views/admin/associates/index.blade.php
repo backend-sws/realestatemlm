@@ -138,7 +138,7 @@
                             </td>
                             <td data-label="Actions">
                                 <div class="flex flex-wrap items-center gap-2">
-                                    @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::SalesAdmin))
+                                    @if (auth()->user()->canAccess('module.associates.edit'))
                                         <button type="button" command="show-modal" commandfor="edit-associate-{{ $associate->id }}" class="btn-secondary btn-sm">
                                             Edit
                                         </button>
@@ -167,7 +167,7 @@
             @endif
         </section>
 
-        @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::SalesAdmin))
+        @if (auth()->user()->canAccess('module.associates.create') || auth()->user()->canAccess('module.associates.edit'))
             @php
                 $sponsorMap = $sponsors->mapWithKeys(fn ($sp) => [
                     strtoupper($sp->associate_code) => $sp->user?->name ?? $sp->associate_code,
