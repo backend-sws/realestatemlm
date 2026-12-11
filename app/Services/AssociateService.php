@@ -113,6 +113,40 @@ class AssociateService extends BaseService
     }
 
     /**
+     * Allow Super Admin / Sales Admin to reset an Associate's login password.
+     */
+    public function updatePassword(User $actor, Associate $associate, string $password, ?string $reason = null): ServiceResult
+    {
+        if (! $actor->hasRole(UserRole::SuperAdmin, UserRole::SalesAdmin)) {
+            throw new UnauthorizedActionException('Only Super Admin or Sales Admin can change Associate password.');
+        }
+
+        return $this->runInTransaction(function () use ($associate, $password, $reason): ServiceResult {
+            $locked = Associate::query()->with('user')->lockForUpdate()->findOrFail($associate->id);
+            $user = $locked->user;
+
+            if ($user === null) {
+                throw new BusinessRuleException('Associate user record missing.', 'MISSING_USER');
+            }
+
+            $user->update([
+                'password' => $password,
+            ]);
+
+            $this->recordAudit(
+                action: 'ASSOCIATE_PASSWORD_RESET',
+                entityType: Associate::class,
+                entityId: $locked->id,
+                before: [],
+                after: ['associate_code' => $locked->associate_code],
+                reason: ($reason !== null && trim($reason) !== '') ? trim($reason) : 'Admin changed associate login password',
+            );
+
+            return $this->ok("Password updated for {$locked->associate_code} ({$user->name}).", $locked->fresh());
+        });
+    }
+
+    /**
      * Create an Associate from the Admin panel under an active sponsor (zero joining payout).
      *
      * @param  array{name: string, email: string, mobile: string, sponsor_code: string, password: string}  $data

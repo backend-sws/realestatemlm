@@ -142,6 +142,9 @@
                                         <button type="button" command="show-modal" commandfor="edit-associate-{{ $associate->id }}" class="btn-secondary btn-sm">
                                             Edit
                                         </button>
+                                        <button type="button" command="show-modal" commandfor="password-associate-{{ $associate->id }}" class="btn-secondary btn-sm">
+                                            Password
+                                        </button>
                                     @endif
                                     <a href="{{ route('admin.associates.show', $associate) }}" class="btn-primary btn-sm">
                                         View / KYC →
@@ -367,6 +370,41 @@
                         </div>
                         <div class="flex justify-end pt-2">
                             <button type="submit" class="btn-primary">Save Changes</button>
+                        </div>
+                    </form>
+                </x-ui.modal>
+
+                <x-ui.modal id="password-associate-{{ $associate->id }}" :title="'Change Password — ' . $associate->associate_code">
+                    <form method="POST" action="{{ route('admin.associates.password.update', $associate) }}" class="space-y-4">
+                        @csrf
+                        @method('PUT')
+                        <div class="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-700">
+                            Changing login password for <strong class="text-[#001935]">{{ $associate->user?->name }}</strong>
+                            (<span class="font-mono font-semibold">{{ $associate->associate_code }}</span>)
+                        </div>
+                        <div class="grid gap-4 sm:grid-cols-2">
+                            <div>
+                                <div class="flex items-center justify-between mb-1">
+                                    <label class="block text-xs font-semibold text-slate-700">New Password *</label>
+                                    <button type="button"
+                                        onclick="const p='RE@'+Math.floor(100000+Math.random()*900000); const f=this.closest('form'); f.querySelector('input[name=password]').value=p; f.querySelector('input[name=password_confirmation]').value=p;"
+                                        class="text-[11px] font-semibold text-emerald-700 hover:underline">
+                                        Auto-Generate
+                                    </button>
+                                </div>
+                                <input type="text" name="password" required minlength="8" maxlength="64" placeholder="Min 8 characters" class="form-control font-mono font-semibold">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Confirm Password *</label>
+                                <input type="text" name="password_confirmation" required minlength="8" maxlength="64" placeholder="Re-enter password" class="form-control font-mono font-semibold">
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Reason <span class="text-slate-400 font-normal">(Optional)</span></label>
+                                <input type="text" name="reason" placeholder="e.g. Associate forgot password" class="form-control">
+                            </div>
+                        </div>
+                        <div class="flex justify-end pt-2">
+                            <button type="submit" class="btn-primary">Update Password</button>
                         </div>
                     </form>
                 </x-ui.modal>

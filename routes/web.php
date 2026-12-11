@@ -143,6 +143,7 @@ Route::prefix('admin')
 
             Route::post('/associates', [AssociateController::class, 'store'])->middleware('permission:btn.create')->name('associates.store');
             Route::put('/associates/{associate}', [AssociateController::class, 'update'])->middleware('permission:btn.edit')->name('associates.update');
+            Route::put('/associates/{associate}/password', [AssociateController::class, 'updatePassword'])->middleware('permission:btn.edit')->name('associates.password.update');
             Route::get('/associates/{associate}', [AssociateController::class, 'show'])->name('associates.show');
             Route::put('/associates/{associate}/kyc', [AssociateController::class, 'updateKyc'])->middleware('permission:btn.approve')->name('associates.kyc.update');
 

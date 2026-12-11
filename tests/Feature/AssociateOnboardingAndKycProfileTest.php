@@ -176,4 +176,25 @@ class AssociateOnboardingAndKycProfileTest extends TestCase
         ])->assertRedirect(route('associate.dashboard'));
         $this->assertAuthenticatedAs($associate->user);
     }
+
+    public function test_admin_can_change_associate_password(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $superAdmin = User::query()->where('email', 'superadmin@realestatemlm.test')->firstOrFail();
+        $associate = Associate::query()->where('associate_code', 'RE-1001')->firstOrFail();
+
+        $this->actingAs($superAdmin)->put(route('admin.associates.password.update', $associate), [
+            'password' => 'RE@998877',
+            'password_confirmation' => 'RE@998877',
+            'reason' => 'Associate forgot password',
+        ])->assertRedirect(route('admin.associates.index'));
+
+        auth()->logout();
+        $this->post(route('login.submit'), [
+            'email' => $associate->associate_code,
+            'password' => 'RE@998877',
+        ])->assertRedirect(route('associate.dashboard'));
+        $this->assertAuthenticatedAs($associate->user);
+    }
 }

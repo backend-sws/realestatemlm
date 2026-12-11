@@ -34,7 +34,7 @@
             <div class="admin-card-header px-5 py-3.5 flex items-center justify-between gap-3">
                 <div>
                     <h2 class="font-display text-sm font-bold tracking-wide uppercase">Flexi Plan Booking</h2>
-                    <p class="text-[11px] mt-0.5">Select customer, sponsor, project, block, plot, PLC &amp; payment details</p>
+                    <p class="text-[11px] mt-0.5">Select project, plot &amp; pricing details first, then customer, sponsor &amp; payment details</p>
                 </div>
                 <a href="{{ route('admin.bookings.report') }}" class="rounded-lg px-3 py-1.5 text-xs font-semibold transition">
                     Booking Report →
@@ -44,158 +44,168 @@
             <form method="POST" action="{{ route('admin.bookings.new.store') }}" class="p-5 space-y-6">
                 @csrf
 
-                <div class="grid gap-4 md:grid-cols-2">
-                    <div>
-                        <label for="booking-date" class="block text-xs font-semibold text-slate-700 mb-1.5">Booking Date <span class="text-rose-600">*</span></label>
-                        <input id="booking-date" type="date" name="booking_date" value="{{ old('booking_date', now()->toDateString()) }}" required class="form-control">
-                    </div>
+                {{-- Project, Plot & Auto-filled Pricing Details --}}
+                <div class="space-y-4">
+                    <h3 class="font-display text-sm font-bold text-[#001935]">Project &amp; Plot Details</h3>
+                    <div class="grid gap-4 md:grid-cols-2">
+                        <div>
+                            <label for="booking-project" class="block text-xs font-semibold text-slate-700 mb-1.5">Select Project <span class="text-rose-600">*</span></label>
+                            <select id="booking-project" name="project_id" required class="form-control">
+                                <option value="">Select Project</option>
+                                @foreach ($projects as $project)
+                                    <option value="{{ $project->id }}" @selected((int) old('project_id') === $project->id)>{{ $project->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
 
-                    <div>
-                        <label for="booking-lead-id" class="block text-xs font-semibold text-slate-700 mb-1.5">Customer Id <span class="text-slate-400 font-normal">(optional existing lead)</span></label>
-                        <select id="booking-lead-id" name="customer_lead_id" class="form-control">
-                            <option value="">New / Walk-in Customer</option>
-                            @foreach ($leads as $lead)
-                                <option value="{{ $lead->id }}" @selected((int) old('customer_lead_id') === $lead->id)>
-                                    {{ $lead->lead_code }} — {{ $lead->name }} ({{ $lead->mobile }})
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
+                        <div>
+                            <label for="booking-block" class="block text-xs font-semibold text-slate-700 mb-1.5">Block Name</label>
+                            <select id="booking-block" class="form-control">
+                                <option value="">All Blocks</option>
+                            </select>
+                        </div>
 
-                    <div>
-                        <label for="booking-customer-name" class="block text-xs font-semibold text-slate-700 mb-1.5">Customer Name <span class="text-rose-600">*</span></label>
-                        <input id="booking-customer-name" type="text" name="customer_name" value="{{ old('customer_name') }}" required placeholder="Enter customer full name" class="form-control">
-                        @error('customer_name')
-                            <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
-                        @enderror
-                    </div>
+                        <div>
+                            <label for="booking-plot" class="block text-xs font-semibold text-slate-700 mb-1.5">Select Plot : <span class="text-rose-600">*</span></label>
+                            <select id="booking-plot" name="plot_id" required class="form-control">
+                                <option value="">Select Plot</option>
+                            </select>
+                            @error('plot_id')
+                                <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                            @enderror
+                        </div>
 
-                    <div>
-                        <label for="booking-sponsor-id" class="block text-xs font-semibold text-slate-700 mb-1.5">Sponsor / Associate Id <span class="text-rose-600">*</span></label>
-                        <select id="booking-sponsor-id" name="seller_associate_id" required class="form-control">
-                            <option value="">Select Sponsor</option>
-                            @foreach ($associates as $assoc)
-                                <option value="{{ $assoc->id }}" @selected((int) old('seller_associate_id') === $assoc->id)>
-                                    {{ $assoc->associate_code }} — {{ $assoc->user?->name }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
+                        <div>
+                            <label for="booking-area" class="block text-xs font-semibold text-slate-700 mb-1.5">Landarea (sqft)</label>
+                            <input id="booking-area" type="number" step="0.01" readonly class="form-control bg-slate-100 text-slate-700">
+                        </div>
 
-                    <div>
-                        <label for="booking-sponsor-name" class="block text-xs font-semibold text-slate-700 mb-1.5">Sponsor Name</label>
-                        <input id="booking-sponsor-name" type="text" readonly class="form-control bg-slate-100 text-slate-600" placeholder="Auto-filled from Sponsor">
-                    </div>
+                        <div>
+                            <label for="booking-rate" class="block text-xs font-semibold text-slate-700 mb-1.5">Amount (per sqft) <span class="text-rose-600">*</span></label>
+                            <input id="booking-rate" type="number" step="0.01" min="0" name="rate_per_sqft" value="{{ old('rate_per_sqft', '1200') }}" required class="form-control">
+                        </div>
 
-                    <div>
-                        <label for="booking-mobile" class="block text-xs font-semibold text-slate-700 mb-1.5">Mobile <span class="text-rose-600">*</span></label>
-                        <input id="booking-mobile" type="text" name="mobile" value="{{ old('mobile') }}" required placeholder="+91 9876543210" class="form-control">
-                    </div>
+                        <div>
+                            <label for="booking-plot-amount" class="block text-xs font-semibold text-slate-700 mb-1.5">Plot Amount</label>
+                            <input id="booking-plot-amount" type="number" step="0.01" readonly class="form-control bg-slate-100 font-semibold text-[#034F2F]">
+                        </div>
 
-                    <div>
-                        <label for="booking-email" class="block text-xs font-semibold text-slate-700 mb-1.5">Email</label>
-                        <input id="booking-email" type="email" name="email" value="{{ old('email') }}" placeholder="customer@example.com" class="form-control">
-                    </div>
+                        <div>
+                            <label for="booking-plc-name" class="block text-xs font-semibold text-slate-700 mb-1.5">PLC Name</label>
+                            <select id="booking-plc-name" name="plc_name" class="form-control">
+                                <option value="">Select PLC</option>
+                                @foreach ($plcs as $plc)
+                                    <option value="{{ $plc->name }}" data-rate="{{ $plc->amount }}" @selected(old('plc_name') === $plc->name)>{{ $plc->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
 
-                    <div>
-                        <label for="booking-plan" class="block text-xs font-semibold text-slate-700 mb-1.5">Select Plan : <span class="text-rose-600">*</span></label>
-                        <select id="booking-plan" name="plan_name" required class="form-control">
-                            @foreach ($plans as $plan)
-                                <option value="{{ $plan }}" @selected(old('plan_name') === $plan)>{{ $plan }}</option>
-                            @endforeach
-                        </select>
-                    </div>
+                        <div>
+                            <label for="booking-plc-rate" class="block text-xs font-semibold text-slate-700 mb-1.5">PLC Rate (Per Sqft / %)</label>
+                            <input id="booking-plc-rate" type="number" step="0.01" min="0" name="plc_rate" value="{{ old('plc_rate', '0') }}" class="form-control">
+                        </div>
 
-                    <div>
-                        <label for="booking-project" class="block text-xs font-semibold text-slate-700 mb-1.5">Select Project <span class="text-rose-600">*</span></label>
-                        <select id="booking-project" name="project_id" required class="form-control">
-                            <option value="">Select Project</option>
-                            @foreach ($projects as $project)
-                                <option value="{{ $project->id }}" @selected((int) old('project_id') === $project->id)>{{ $project->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
+                        <div>
+                            <label for="booking-plc-charges" class="block text-xs font-semibold text-slate-700 mb-1.5">PLC Charges</label>
+                            <input id="booking-plc-charges" type="number" step="0.01" min="0" name="plc_charges" value="{{ old('plc_charges', '0') }}" class="form-control">
+                        </div>
 
-                    <div>
-                        <label for="booking-block" class="block text-xs font-semibold text-slate-700 mb-1.5">Block Name</label>
-                        <select id="booking-block" class="form-control">
-                            <option value="">All Blocks</option>
-                        </select>
-                    </div>
+                        <div>
+                            <label for="booking-other-charges" class="block text-xs font-semibold text-slate-700 mb-1.5">Other Charges</label>
+                            <input id="booking-other-charges" type="number" step="0.01" min="0" name="other_charges" value="{{ old('other_charges', '0') }}" class="form-control">
+                        </div>
 
-                    <div>
-                        <label for="booking-plot" class="block text-xs font-semibold text-slate-700 mb-1.5">Select Plot : <span class="text-rose-600">*</span></label>
-                        <select id="booking-plot" name="plot_id" required class="form-control">
-                            <option value="">Select Plot</option>
-                        </select>
-                        @error('plot_id')
-                            <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
-                        @enderror
-                    </div>
+                        <div>
+                            <label for="booking-total-amount" class="block text-xs font-semibold text-slate-700 mb-1.5">Total Amount <span class="text-rose-600">*</span></label>
+                            <input id="booking-total-amount" type="number" step="0.01" min="1" name="total_amount" value="{{ old('total_amount') }}" required readonly class="form-control bg-emerald-50 font-bold text-[#034F2F]">
+                        </div>
 
-                    <div>
-                        <label for="booking-area" class="block text-xs font-semibold text-slate-700 mb-1.5">Landarea (sqft)</label>
-                        <input id="booking-area" type="number" step="0.01" readonly class="form-control bg-slate-100 text-slate-700">
-                    </div>
+                        <div>
+                            <label for="booking-plan" class="block text-xs font-semibold text-slate-700 mb-1.5">Select Plan : <span class="text-rose-600">*</span></label>
+                            <select id="booking-plan" name="plan_name" required class="form-control">
+                                @foreach ($plans as $plan)
+                                    <option value="{{ $plan }}" @selected(old('plan_name') === $plan)>{{ $plan }}</option>
+                                @endforeach
+                            </select>
+                        </div>
 
-                    <div>
-                        <label for="booking-rate" class="block text-xs font-semibold text-slate-700 mb-1.5">Amount (per sqft) <span class="text-rose-600">*</span></label>
-                        <input id="booking-rate" type="number" step="0.01" min="0" name="rate_per_sqft" value="{{ old('rate_per_sqft', '1200') }}" required class="form-control">
-                    </div>
+                        <div>
+                            <label for="booking-token-amount" class="block text-xs font-semibold text-slate-700 mb-1.5">Booking Amount</label>
+                            <input id="booking-token-amount" type="number" step="0.01" min="0" name="booking_amount" value="{{ old('booking_amount', '0') }}" class="form-control">
+                        </div>
 
-                    <div>
-                        <label for="booking-plot-amount" class="block text-xs font-semibold text-slate-700 mb-1.5">Plot Amount</label>
-                        <input id="booking-plot-amount" type="number" step="0.01" readonly class="form-control bg-slate-100 font-semibold text-[#034F2F]">
+                        <div>
+                            <label for="booking-paid-amount" class="block text-xs font-semibold text-slate-700 mb-1.5">Paid Amount</label>
+                            <input id="booking-paid-amount" type="number" step="0.01" min="0" name="paid_amount" value="{{ old('paid_amount', '0') }}" class="form-control">
+                        </div>
                     </div>
+                </div>
 
-                    <div>
-                        <label for="booking-plc-name" class="block text-xs font-semibold text-slate-700 mb-1.5">PLC Name</label>
-                        <select id="booking-plc-name" name="plc_name" class="form-control">
-                            <option value="">Select PLC</option>
-                            @foreach ($plcs as $plc)
-                                <option value="{{ $plc->name }}" data-rate="{{ $plc->amount }}" @selected(old('plc_name') === $plc->name)>{{ $plc->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
+                {{-- Customer, Sponsor & Nominee Details --}}
+                <div class="pt-4 border-t border-slate-200 space-y-4">
+                    <h3 class="font-display text-sm font-bold text-[#001935]">Customer &amp; Sponsor Details</h3>
+                    <div class="grid gap-4 md:grid-cols-2">
+                        <div>
+                            <label for="booking-date" class="block text-xs font-semibold text-slate-700 mb-1.5">Booking Date <span class="text-rose-600">*</span></label>
+                            <input id="booking-date" type="date" name="booking_date" value="{{ old('booking_date', now()->toDateString()) }}" required class="form-control">
+                        </div>
 
-                    <div>
-                        <label for="booking-plc-rate" class="block text-xs font-semibold text-slate-700 mb-1.5">PLC Rate (Per Sqft / %)</label>
-                        <input id="booking-plc-rate" type="number" step="0.01" min="0" name="plc_rate" value="{{ old('plc_rate', '0') }}" class="form-control">
-                    </div>
+                        <div>
+                            <label for="booking-lead-id" class="block text-xs font-semibold text-slate-700 mb-1.5">Customer Id <span class="text-slate-400 font-normal">(optional existing lead)</span></label>
+                            <select id="booking-lead-id" name="customer_lead_id" class="form-control">
+                                <option value="">New / Walk-in Customer</option>
+                                @foreach ($leads as $lead)
+                                    <option value="{{ $lead->id }}" @selected((int) old('customer_lead_id') === $lead->id)>
+                                        {{ $lead->lead_code }} — {{ $lead->name }} ({{ $lead->mobile }})
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
 
-                    <div>
-                        <label for="booking-plc-charges" class="block text-xs font-semibold text-slate-700 mb-1.5">PLC Charges</label>
-                        <input id="booking-plc-charges" type="number" step="0.01" min="0" name="plc_charges" value="{{ old('plc_charges', '0') }}" class="form-control">
-                    </div>
+                        <div>
+                            <label for="booking-customer-name" class="block text-xs font-semibold text-slate-700 mb-1.5">Customer Name <span class="text-rose-600">*</span></label>
+                            <input id="booking-customer-name" type="text" name="customer_name" value="{{ old('customer_name') }}" required placeholder="Enter customer full name" class="form-control">
+                            @error('customer_name')
+                                <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                            @enderror
+                        </div>
 
-                    <div>
-                        <label for="booking-other-charges" class="block text-xs font-semibold text-slate-700 mb-1.5">Other Charges</label>
-                        <input id="booking-other-charges" type="number" step="0.01" min="0" name="other_charges" value="{{ old('other_charges', '0') }}" class="form-control">
-                    </div>
+                        <div>
+                            <label for="booking-mobile" class="block text-xs font-semibold text-slate-700 mb-1.5">Mobile <span class="text-rose-600">*</span></label>
+                            <input id="booking-mobile" type="text" name="mobile" value="{{ old('mobile') }}" required placeholder="+91 9876543210" class="form-control">
+                        </div>
 
-                    <div>
-                        <label for="booking-total-amount" class="block text-xs font-semibold text-slate-700 mb-1.5">Total Amount <span class="text-rose-600">*</span></label>
-                        <input id="booking-total-amount" type="number" step="0.01" min="1" name="total_amount" value="{{ old('total_amount') }}" required readonly class="form-control bg-emerald-50 font-bold text-[#034F2F]">
-                    </div>
+                        <div>
+                            <label for="booking-email" class="block text-xs font-semibold text-slate-700 mb-1.5">Email</label>
+                            <input id="booking-email" type="email" name="email" value="{{ old('email') }}" placeholder="customer@example.com" class="form-control">
+                        </div>
 
-                    <div>
-                        <label for="booking-token-amount" class="block text-xs font-semibold text-slate-700 mb-1.5">Booking Amount</label>
-                        <input id="booking-token-amount" type="number" step="0.01" min="0" name="booking_amount" value="{{ old('booking_amount', '0') }}" class="form-control">
-                    </div>
+                        <div>
+                            <label for="booking-sponsor-id" class="block text-xs font-semibold text-slate-700 mb-1.5">Sponsor / Associate Id <span class="text-rose-600">*</span></label>
+                            <select id="booking-sponsor-id" name="seller_associate_id" required class="form-control">
+                                <option value="">Select Sponsor</option>
+                                @foreach ($associates as $assoc)
+                                    <option value="{{ $assoc->id }}" @selected((int) old('seller_associate_id') === $assoc->id)>
+                                        {{ $assoc->associate_code }} — {{ $assoc->user?->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
 
-                    <div>
-                        <label for="booking-paid-amount" class="block text-xs font-semibold text-slate-700 mb-1.5">Paid Amount</label>
-                        <input id="booking-paid-amount" type="number" step="0.01" min="0" name="paid_amount" value="{{ old('paid_amount', '0') }}" class="form-control">
-                    </div>
+                        <div>
+                            <label for="booking-sponsor-name" class="block text-xs font-semibold text-slate-700 mb-1.5">Sponsor Name</label>
+                            <input id="booking-sponsor-name" type="text" readonly class="form-control bg-slate-100 text-slate-600" placeholder="Auto-filled from Sponsor">
+                        </div>
 
-                    <div>
-                        <label for="booking-nominee" class="block text-xs font-semibold text-slate-700 mb-1.5">Nominee Name</label>
-                        <input id="booking-nominee" type="text" name="nominee_name" value="{{ old('nominee_name') }}" class="form-control">
-                    </div>
+                        <div>
+                            <label for="booking-nominee" class="block text-xs font-semibold text-slate-700 mb-1.5">Nominee Name</label>
+                            <input id="booking-nominee" type="text" name="nominee_name" value="{{ old('nominee_name') }}" class="form-control">
+                        </div>
 
-                    <div>
-                        <label for="booking-relationship" class="block text-xs font-semibold text-slate-700 mb-1.5">Relationship</label>
-                        <input id="booking-relationship" type="text" name="nominee_relationship" value="{{ old('nominee_relationship') }}" placeholder="e.g. Spouse, Son, Father" class="form-control">
+                        <div>
+                            <label for="booking-relationship" class="block text-xs font-semibold text-slate-700 mb-1.5">Relationship</label>
+                            <input id="booking-relationship" type="text" name="nominee_relationship" value="{{ old('nominee_relationship') }}" placeholder="e.g. Spouse, Son, Father" class="form-control">
+                        </div>
                     </div>
                 </div>
 

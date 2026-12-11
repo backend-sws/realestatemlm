@@ -87,6 +87,23 @@ class AssociateController extends Controller
         return $this->respondWithResult($request, $result, 'admin.associates.index');
     }
 
+    public function updatePassword(Request $request, Associate $associate): RedirectResponse
+    {
+        $validated = $request->validate([
+            'password' => ['required', 'string', 'min:8', 'max:64', 'confirmed'],
+            'reason' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $result = $this->associateService->updatePassword(
+            $request->user(),
+            $associate,
+            (string) $validated['password'],
+            $validated['reason'] ?? null,
+        );
+
+        return $this->respondWithResult($request, $result, 'admin.associates.index');
+    }
+
     public function show(Request $request, Associate $associate): View
     {
         $associate->load(['user', 'sponsor.user', 'rankSlab', 'downlines.user', 'sponsorHistories.previousSponsor', 'sponsorHistories.newSponsor']);

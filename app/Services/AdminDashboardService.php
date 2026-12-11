@@ -87,11 +87,11 @@ class AdminDashboardService extends BaseService
                 ->value('total')
             : 0.0;
 
-        $totalRevenueCollected = Schema::hasTable('payments')
-            ? (float) DB::table('payments')
-                ->join('bookings', 'bookings.id', '=', 'payments.booking_id')
+        $totalRevenueCollected = Schema::hasTable('sale_payments')
+            ? (float) DB::table('sale_payments')
+                ->join('bookings', 'bookings.id', '=', 'sale_payments.booking_id')
                 ->whereNull('bookings.cancelled_at')
-                ->sum('payments.paid_amount')
+                ->sum('sale_payments.paid_amount')
             : 0.0;
 
         $totalClearedBrokerage = Schema::hasTable('brokerage_receipts')
@@ -120,7 +120,7 @@ class AdminDashboardService extends BaseService
                 ->sum('amount')
             : 0.0;
 
-        $netCompanyProfit = round($totalClearedBrokerage - $totalCommission, 2);
+        $netCompanyProfit = round($totalRevenueCollected - $totalCommission, 2);
 
         $pendingPayoutBatches = Schema::hasTable('payout_batches')
             ? (int) DB::table('payout_batches')->where('status', '!=', 'RELEASED')->count()
@@ -200,12 +200,12 @@ class AdminDashboardService extends BaseService
             $monthStart = $now->copy()->subMonths($i);
             $monthEnd = $monthStart->copy()->endOfMonth();
 
-            $revenue = Schema::hasTable('payments')
-                ? (float) DB::table('payments')
-                    ->join('bookings', 'bookings.id', '=', 'payments.booking_id')
+            $revenue = Schema::hasTable('sale_payments')
+                ? (float) DB::table('sale_payments')
+                    ->join('bookings', 'bookings.id', '=', 'sale_payments.booking_id')
                     ->whereNull('bookings.cancelled_at')
-                    ->whereBetween('payments.paid_at', [$monthStart->toDateString(), $monthEnd->toDateString()])
-                    ->sum('payments.paid_amount')
+                    ->whereBetween('sale_payments.paid_at', [$monthStart->toDateTimeString(), $monthEnd->toDateTimeString()])
+                    ->sum('sale_payments.paid_amount')
                 : 0.0;
 
             $brokerage = Schema::hasTable('brokerage_receipts')
@@ -228,7 +228,7 @@ class AdminDashboardService extends BaseService
                 'revenue' => round($revenue, 2),
                 'brokerage' => round($brokerage, 2),
                 'commission' => round($commission, 2),
-                'profit' => round($brokerage - $commission, 2),
+                'profit' => round($revenue - $commission, 2),
             ];
         }
 
