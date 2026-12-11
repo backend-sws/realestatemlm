@@ -190,10 +190,17 @@ class PlotManagementController extends Controller
             ],
         ]);
 
-        ProjectBlock::query()->create([
+        $block = ProjectBlock::query()->create([
             'project_id' => $validated['project_id'],
             'name' => trim($validated['name']),
         ]);
+
+        // Re-link any orphaned plots whose block_sector matches this block name
+        Plot::query()
+            ->where('project_id', $block->project_id)
+            ->whereNull('project_block_id')
+            ->where('block_sector', $block->name)
+            ->update(['project_block_id' => $block->id]);
 
         return redirect()->route('admin.plot-management.blocks')->with('status', 'Block added successfully.');
     }
@@ -369,11 +376,21 @@ class PlotManagementController extends Controller
         $plotNo = trim($request->string('plot_no')->toString());
         $statusFilter = $request->string('status')->toString();
 
+        $selectedBlock = $blockId > 0 ? ProjectBlock::query()->find($blockId) : null;
+
+        if ($selectedBlock !== null) {
+            Plot::query()
+                ->where('project_id', $selectedBlock->project_id)
+                ->whereNull('project_block_id')
+                ->where('block_sector', $selectedBlock->name)
+                ->update(['project_block_id' => $selectedBlock->id]);
+        }
+
         $plots = Plot::query()
             ->with(['project', 'block', 'plcCharge'])
             ->where('is_subdivided_parent', false)
             ->when($projectId > 0, fn ($q) => $q->where('project_id', $projectId))
-            ->when($blockId > 0, fn ($q) => $q->where('project_block_id', $blockId))
+            ->when($selectedBlock !== null, fn ($q) => $q->where('project_block_id', $selectedBlock->id))
             ->when($plotNo !== '', fn ($q) => $q->where('plot_number', 'like', '%'.$plotNo.'%'))
             ->when($statusFilter !== '', fn ($q) => $q->where('status', $statusFilter))
             ->orderBy('project_id')
@@ -577,6 +594,15 @@ class PlotManagementController extends Controller
             ? $projects->firstWhere('id', $selectedProjectId)
             : null;
 
+        $selectedBlock = $selectedBlockId > 0 ? ProjectBlock::query()->find($selectedBlockId) : null;
+        if ($selectedBlock !== null) {
+            Plot::query()
+                ->where('project_id', $selectedBlock->project_id)
+                ->whereNull('project_block_id')
+                ->where('block_sector', $selectedBlock->name)
+                ->update(['project_block_id' => $selectedBlock->id]);
+        }
+
         $plots = collect();
         if ($selectedProject !== null) {
             $plots = Plot::query()
@@ -588,7 +614,7 @@ class PlotManagementController extends Controller
                 ])
                 ->where('project_id', $selectedProject->id)
                 ->where('is_subdivided_parent', false)
-                ->when($selectedBlockId > 0, fn ($q) => $q->where('project_block_id', $selectedBlockId))
+                ->when($selectedBlock !== null, fn ($q) => $q->where('project_block_id', $selectedBlock->id))
                 ->orderBy('block_sector')
                 ->orderBy('plot_number')
                 ->get();
