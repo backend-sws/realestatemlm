@@ -250,7 +250,7 @@
                         </a>
                         <a href="{{ route('admin.bookings.report') }}" class="rounded-xl bg-sky-50/70 border border-sky-200/70 p-3 hover:bg-sky-100/70 transition">
                             <div class="text-[11px] text-sky-800 font-semibold">Total Net Sales</div>
-                            <div class="mt-0.5 font-bold text-slate-900">{{ $formatShort($stats['total_net_sales']) }}</div>
+                            <div class="mt-0.5 font-bold text-slate-900">{{ $formatShort($stats['total_booking_value'] ?? 0) }}</div>
                         </a>
                         <a href="{{ route('admin.commissions.index') }}" class="rounded-xl bg-amber-50/70 border border-amber-200/70 p-3 hover:bg-amber-100/70 transition">
                             <div class="text-[11px] text-amber-800 font-semibold">Commission Pool</div>
