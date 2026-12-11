@@ -277,6 +277,14 @@ class BookingService extends BaseService
                 throw new BusinessRuleException('This booking is already cancelled.', 'BOOKING_ALREADY_CANCELLED');
             }
 
+            $totalPaid = $locked->totalPaidAmount();
+            if ($refundAmount > $totalPaid + 0.01) {
+                throw new BusinessRuleException(
+                    'Refund amount (₹'.number_format($refundAmount, 2).') cannot exceed total paid amount (₹'.number_format($totalPaid, 2).').',
+                    'REFUND_EXCEEDS_PAID',
+                );
+            }
+
             $before = $locked->only(['status', 'active_plot_id', 'eligible_at', 'refund_amount']);
             $targetStatus = $refundAmount > 0 ? PlotStatus::Refunded : PlotStatus::Cancelled;
 

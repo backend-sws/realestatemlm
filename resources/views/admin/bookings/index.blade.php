@@ -140,6 +140,9 @@
                                 <div>
                                     @if ($booking->cancelled_at)
                                         <span class="rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-rose-900">CANCELLED / REFUNDED</span>
+                                        @if ((float) $booking->refund_amount > 0)
+                                            <div class="mt-1 text-[11px] font-semibold text-rose-700">Refunded: ₹{{ number_format((float) $booking->refund_amount, 2) }}</div>
+                                        @endif
                                     @elseif ($booking->isCommissionEligible())
                                         <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-900">COMMISSION ELIGIBLE</span>
                                     @else
@@ -167,6 +170,9 @@
 
                                         <a href="{{ route('admin.bookings.ledger', ['booking_id' => $booking->booking_number]) }}" class="btn-secondary btn-sm">
                                             Ledger
+                                        </a>
+                                        <a href="{{ route('admin.bookings.receipt', ['booking' => $booking]) }}" class="btn-secondary btn-sm">
+                                            Receipt
                                         </a>
 
                                         @if (auth()->user()->canAccess('module.bookings.delete'))

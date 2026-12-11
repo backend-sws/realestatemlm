@@ -353,6 +353,30 @@ class AccountsController extends Controller
                 ]);
             });
 
+        Booking::query()
+            ->with(['lead', 'plot'])
+            ->whereNotNull('cancelled_at')
+            ->where('refund_amount', '>', 0)
+            ->when($fromDate, fn ($q) => $q->whereDate('cancelled_at', '>=', $fromDate))
+            ->when($toDate, fn ($q) => $q->whereDate('cancelled_at', '<=', $toDate))
+            ->latest('cancelled_at')
+            ->limit(250)
+            ->get()
+            ->each(function (Booking $bk) use ($transactions): void {
+                $transactions->push([
+                    'date' => $bk->cancelled_at?->format('Y-m-d'),
+                    'ref' => $bk->booking_number,
+                    'user_code' => $bk->lead?->mobile ?? 'CUSTOMER',
+                    'user_name' => $bk->lead?->name ?? 'Customer',
+                    'type' => 'Booking Refund',
+                    'direction' => 'DEBIT',
+                    'amount' => (float) $bk->refund_amount,
+                    'mode' => 'REFUND',
+                    'txn_id' => $bk->booking_number,
+                    'remark' => 'Cancelled/Refunded Plot '.($bk->plot?->plot_number ?? '—'),
+                ]);
+            });
+
         AssociateAdvanceTransaction::query()
             ->with(['associate.user'])
             ->when($fromDate, fn ($q) => $q->whereDate('payment_date', '>=', $fromDate))

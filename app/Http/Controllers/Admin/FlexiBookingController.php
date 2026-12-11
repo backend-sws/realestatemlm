@@ -8,11 +8,13 @@ use App\Enums\PlotStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Associate;
 use App\Models\Booking;
+use App\Models\CompanySettings;
 use App\Models\Lead;
 use App\Models\PlcCharge;
 use App\Models\Plot;
 use App\Models\Project;
 use App\Models\ProjectBlock;
+use App\Models\SalePayment;
 use App\Services\BookingService;
 use App\Services\PaymentService;
 use Illuminate\Http\RedirectResponse;
@@ -325,6 +327,21 @@ class FlexiBookingController extends Controller
             'bookingId' => $bookingId,
             'booking' => $booking,
             'recentBookings' => $recentBookings,
+        ]);
+    }
+
+    public function receipt(Booking $booking, ?SalePayment $payment = null): View
+    {
+        if ($payment !== null && $payment->booking_id !== $booking->id) {
+            abort(404);
+        }
+
+        $booking->load(['lead', 'plot.project', 'plot.block', 'seller.user', 'payments' => fn ($q) => $q->orderBy('installment_no')]);
+
+        return view('admin.bookings.receipt', [
+            'booking' => $booking,
+            'payment' => $payment,
+            'settings' => CompanySettings::query()->latest('policy_version')->first(),
         ]);
     }
 }

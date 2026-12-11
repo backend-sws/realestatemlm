@@ -258,6 +258,7 @@ Route::prefix('admin')
             Route::get('/bookings', [BookingController::class, 'index'])->name('bookings.index');
             Route::get('/bookings/report', [FlexiBookingController::class, 'report'])->name('bookings.report');
             Route::get('/bookings/ledger', [FlexiBookingController::class, 'ledger'])->name('bookings.ledger');
+            Route::get('/bookings/{booking}/receipt/{payment?}', [FlexiBookingController::class, 'receipt'])->name('bookings.receipt');
             Route::get('/bookings/new', [FlexiBookingController::class, 'create'])->middleware('permission:btn.create')->name('bookings.new');
             Route::post('/bookings/new', [FlexiBookingController::class, 'store'])->middleware('permission:btn.create')->name('bookings.new.store');
             Route::get('/bookings/reverse', [FlexiBookingController::class, 'reverseForm'])->middleware('permission:btn.reverse')->name('bookings.reverse');

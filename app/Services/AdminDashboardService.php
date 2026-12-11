@@ -87,12 +87,17 @@ class AdminDashboardService extends BaseService
                 ->value('total')
             : 0.0;
 
-        $totalRevenueCollected = Schema::hasTable('sale_payments')
-            ? (float) DB::table('sale_payments')
-                ->join('bookings', 'bookings.id', '=', 'sale_payments.booking_id')
-                ->whereNull('bookings.cancelled_at')
-                ->sum('sale_payments.paid_amount')
+        $grossPaymentsCollected = Schema::hasTable('sale_payments')
+            ? (float) DB::table('sale_payments')->sum('paid_amount')
             : 0.0;
+
+        $totalBookingRefunds = Schema::hasTable('bookings')
+            ? (float) DB::table('bookings')
+                ->whereNotNull('cancelled_at')
+                ->sum('refund_amount')
+            : 0.0;
+
+        $totalRevenueCollected = max(0.0, round($grossPaymentsCollected - $totalBookingRefunds, 2));
 
         $totalClearedBrokerage = Schema::hasTable('brokerage_receipts')
             ? (float) DB::table('brokerage_receipts')
@@ -200,13 +205,20 @@ class AdminDashboardService extends BaseService
             $monthStart = $now->copy()->subMonths($i);
             $monthEnd = $monthStart->copy()->endOfMonth();
 
-            $revenue = Schema::hasTable('sale_payments')
+            $grossRevenue = Schema::hasTable('sale_payments')
                 ? (float) DB::table('sale_payments')
-                    ->join('bookings', 'bookings.id', '=', 'sale_payments.booking_id')
-                    ->whereNull('bookings.cancelled_at')
-                    ->whereBetween('sale_payments.paid_at', [$monthStart->toDateTimeString(), $monthEnd->toDateTimeString()])
-                    ->sum('sale_payments.paid_amount')
+                    ->whereBetween('paid_at', [$monthStart->toDateTimeString(), $monthEnd->toDateTimeString()])
+                    ->sum('paid_amount')
                 : 0.0;
+
+            $monthRefunds = Schema::hasTable('bookings')
+                ? (float) DB::table('bookings')
+                    ->whereNotNull('cancelled_at')
+                    ->whereBetween('cancelled_at', [$monthStart->toDateTimeString(), $monthEnd->toDateTimeString()])
+                    ->sum('refund_amount')
+                : 0.0;
+
+            $revenue = max(0.0, $grossRevenue - $monthRefunds);
 
             $brokerage = Schema::hasTable('brokerage_receipts')
                 ? (float) DB::table('brokerage_receipts')

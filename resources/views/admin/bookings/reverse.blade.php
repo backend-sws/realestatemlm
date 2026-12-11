@@ -19,21 +19,15 @@
                 <div class="grid gap-4 md:grid-cols-3">
                     <div>
                         <label for="reverse-booking-no" class="block text-xs font-semibold text-slate-700 mb-1.5">Booking No : <span class="text-rose-600">*</span></label>
-                        <input
-                            id="reverse-booking-no"
-                            type="text"
-                            name="booking_number"
-                            list="active-bookings-list"
-                            value="{{ old('booking_number') }}"
-                            placeholder="e.g. BK-XXXXXXXX"
-                            required
-                            class="form-control"
-                        >
-                        <datalist id="active-bookings-list">
+                        <select id="reverse-booking-no" name="booking_number" required class="form-control" data-searchable="true">
+                            <option value="">Select Booking</option>
                             @foreach ($activeBookings as $bk)
-                                <option value="{{ $bk->booking_number }}">{{ $bk->booking_number }} — {{ $bk->lead?->name }} ({{ $bk->plot?->plot_number }})</option>
+                                @php $paidBk = $bk->totalPaidAmount(); @endphp
+                                <option value="{{ $bk->booking_number }}" data-paid="{{ $paidBk }}" @selected(old('booking_number') === $bk->booking_number)>
+                                    {{ $bk->booking_number }} — {{ $bk->lead?->name }} ({{ $bk->plot?->plot_number }}) — Paid: ₹{{ number_format($paidBk, 0) }}
+                                </option>
                             @endforeach
-                        </datalist>
+                        </select>
                         @error('booking_number')
                             <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
                         @enderror
@@ -42,6 +36,7 @@
                     <div>
                         <label for="reverse-refund" class="block text-xs font-semibold text-slate-700 mb-1.5">Refund Amount (₹)</label>
                         <input id="reverse-refund" type="number" step="0.01" min="0" name="refund_amount" value="{{ old('refund_amount', '0') }}" class="form-control">
+                        <p id="reverse-paid-hint" class="mt-1 text-[11px] text-slate-500">Select a booking to view customer's paid amount (max refundable).</p>
                     </div>
 
                     <div>
@@ -56,4 +51,26 @@
             </form>
         </section>
     </div>
+
+    <script>
+        (function () {
+            const sel = document.getElementById('reverse-booking-no');
+            const hint = document.getElementById('reverse-paid-hint');
+            const refundInput = document.getElementById('reverse-refund');
+            if (!sel || !hint) return;
+            function syncPaidHint() {
+                const opt = sel.options[sel.selectedIndex];
+                const paid = opt ? parseFloat(opt.dataset.paid || '0') : 0;
+                if (sel.value && !isNaN(paid)) {
+                    hint.textContent = 'Total Paid by Customer: ₹' + paid.toLocaleString('en-IN', { minimumFractionDigits: 2 }) + ' (all booking commissions will also be reversed).';
+                    if (refundInput) refundInput.max = paid;
+                } else {
+                    hint.textContent = "Select a booking to view customer's paid amount (max refundable).";
+                    if (refundInput) refundInput.removeAttribute('max');
+                }
+            }
+            sel.addEventListener('change', syncPaidHint);
+            syncPaidHint();
+        })();
+    </script>
 @endsection

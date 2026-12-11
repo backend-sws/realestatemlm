@@ -90,6 +90,7 @@
                             <th scope="col">Sponsor</th>
                             <th scope="col">Project / Plot</th>
                             <th scope="col">Total</th>
+                            <th scope="col">Booking Amt</th>
                             <th scope="col">Paid</th>
                             <th scope="col">Balance</th>
                             <th scope="col">Status</th>
@@ -118,22 +119,33 @@
                                     <div class="text-[11px] text-slate-600">Plot {{ $booking->plot?->plot_number }}</div>
                                 </td>
                                 <td data-label="Total">₹{{ number_format((float) $booking->agreed_price, 2) }}</td>
+                                <td data-label="Booking Amt" class="font-medium text-slate-700">₹{{ number_format((float) ($booking->token_amount ?? 0), 2) }}</td>
                                 <td data-label="Paid" class="font-semibold text-emerald-700">₹{{ number_format($paid, 2) }}</td>
-                                <td data-label="Balance" class="font-semibold text-amber-700">₹{{ number_format($bal, 2) }}</td>
+                                <td data-label="Balance" class="font-semibold text-amber-700">
+                                    ₹{{ number_format($bal, 2) }}
+                                    @if ($booking->cancelled_at && (float) $booking->refund_amount > 0)
+                                        <div class="text-[11px] font-semibold text-rose-700">Refunded: ₹{{ number_format((float) $booking->refund_amount, 2) }}</div>
+                                    @endif
+                                </td>
                                 <td data-label="Status">
                                     <span class="rounded-full bg-[#eaf7f0] px-2.5 py-0.5 text-[11px] font-bold text-[#034F2F]">
                                         {{ $booking->status->label() }}
                                     </span>
                                 </td>
                                 <td data-label="Ledger">
-                                    <a href="{{ route('admin.bookings.ledger', ['booking_id' => $booking->booking_number]) }}" class="text-xs font-semibold text-[#EC7308] hover:underline">
-                                        View Ledger →
-                                    </a>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <a href="{{ route('admin.bookings.ledger', ['booking_id' => $booking->booking_number]) }}" class="text-xs font-semibold text-[#EC7308] hover:underline">
+                                            Ledger →
+                                        </a>
+                                        <a href="{{ route('admin.bookings.receipt', ['booking' => $booking]) }}" class="text-xs font-semibold text-[#034F2F] hover:underline">
+                                            Receipt
+                                        </a>
+                                    </div>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="10" class="text-center text-slate-500 py-8">No bookings found for selected filters.</td>
+                                <td colspan="11" class="text-center text-slate-500 py-8">No bookings found for selected filters.</td>
                             </tr>
                         @endforelse
                     </tbody>

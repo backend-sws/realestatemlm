@@ -80,7 +80,7 @@ class CommissionReversalService extends BaseService
             $reversalTotal = 0.0;
 
             foreach ($originals as $entry) {
-                $reversalKey = "REV:{$locked->id}:{$entry->associate_id}:{$entry->income_type->value}";
+                $reversalKey = "REV:{$locked->id}:{$entry->id}";
 
                 if (CommissionLedger::query()->where('idempotency_key', $reversalKey)->exists()) {
                     continue;

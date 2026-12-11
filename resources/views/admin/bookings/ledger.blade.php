@@ -46,9 +46,14 @@
                     Booking Ledger {{ $booking ? '— ' . $booking->booking_number : '' }}
                 </h3>
                 @if ($booking)
-                    <span class="rounded-full bg-[#eaf7f0] px-3 py-1 text-xs font-bold text-[#034F2F]">
-                        {{ $booking->status->label() }}
-                    </span>
+                    <div class="flex items-center gap-2">
+                        <a href="{{ route('admin.bookings.receipt', ['booking' => $booking]) }}" class="btn-primary btn-sm">
+                            Print Booking Receipt
+                        </a>
+                        <span class="rounded-full bg-[#eaf7f0] px-3 py-1 text-xs font-bold text-[#034F2F]">
+                            {{ $booking->status->label() }}
+                        </span>
+                    </div>
                 @endif
             </div>
 
@@ -63,7 +68,7 @@
                         <div class="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3.5">
                             <div class="text-[11px] font-semibold text-emerald-700 uppercase">Agreed Total</div>
                             <div class="mt-1 font-bold text-lg text-[#034F2F]">₹{{ number_format((float) $booking->agreed_price, 2) }}</div>
-                            <div class="text-xs text-slate-600">Sponsor: {{ $booking->seller?->associate_code }}</div>
+                            <div class="text-xs text-slate-600">Booking Amt: <strong>₹{{ number_format((float) ($booking->token_amount ?? 0), 2) }}</strong> &middot; Sponsor: {{ $booking->seller?->associate_code }}</div>
                         </div>
                         <div class="rounded-xl border border-sky-200 bg-sky-50/50 p-3.5">
                             <div class="text-[11px] font-semibold text-sky-700 uppercase">Total Paid</div>
@@ -73,7 +78,11 @@
                         <div class="rounded-xl border border-amber-200 bg-amber-50/50 p-3.5">
                             <div class="text-[11px] font-semibold text-amber-800 uppercase">Balance Due</div>
                             <div class="mt-1 font-bold text-lg text-amber-900">₹{{ number_format(max(0.0, $booking->netPayablePrice() - $booking->totalPaidAmount()), 2) }}</div>
-                            <div class="text-xs text-slate-600">Registry: {{ $booking->registry_status }}</div>
+                            @if ($booking->cancelled_at && (float) $booking->refund_amount > 0)
+                                <div class="text-xs font-bold text-rose-700">Refunded: ₹{{ number_format((float) $booking->refund_amount, 2) }}</div>
+                            @else
+                                <div class="text-xs text-slate-600">Registry: {{ $booking->registry_status }}</div>
+                            @endif
                         </div>
                     </div>
 
@@ -86,6 +95,7 @@
                                 <th scope="col">Reference / Txn ID</th>
                                 <th scope="col">Amount</th>
                                 <th scope="col">Status</th>
+                                <th scope="col">Receipt</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -101,10 +111,15 @@
                                             {{ $payment->verified_by ? 'Verified' : 'Recorded' }}
                                         </span>
                                     </td>
+                                    <td data-label="Receipt">
+                                        <a href="{{ route('admin.bookings.receipt', ['booking' => $booking, 'payment' => $payment]) }}" class="text-xs font-semibold text-[#034F2F] hover:underline">
+                                            Print Receipt →
+                                        </a>
+                                    </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="6" class="text-center text-slate-500 py-6">No payments recorded yet for this booking.</td>
+                                    <td colspan="7" class="text-center text-slate-500 py-6">No payments recorded yet for this booking.</td>
                                 </tr>
                             @endforelse
                         </tbody>

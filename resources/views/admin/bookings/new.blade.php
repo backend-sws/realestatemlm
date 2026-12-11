@@ -133,6 +133,7 @@
                         <div>
                             <label for="booking-token-amount" class="block text-xs font-semibold text-slate-700 mb-1.5">Booking Amount</label>
                             <input id="booking-token-amount" type="number" step="0.01" min="0" name="booking_amount" value="{{ old('booking_amount', '0') }}" class="form-control">
+                            <p class="mt-1 text-[11px] text-slate-500">Agreed token / booking commitment value shown on Booking Report &amp; Receipt.</p>
                         </div>
 
                         <div>
