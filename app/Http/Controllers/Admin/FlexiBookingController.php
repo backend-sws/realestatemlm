@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\PlotStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Associate;
+use App\Models\AuditLog;
 use App\Models\Booking;
 use App\Models\CompanySettings;
 use App\Models\Lead;
@@ -316,23 +317,42 @@ class FlexiBookingController extends Controller
     {
         $bookingId = trim($request->string('booking_id')->toString());
         $booking = null;
+        $refundLogs = collect();
 
         if ($bookingId !== '') {
             $booking = Booking::query()
-                ->with(['lead', 'plot.project', 'plot.block', 'seller.user', 'payments' => fn ($q) => $q->orderBy('installment_no')])
+                ->with([
+                    'lead',
+                    'plot.project',
+                    'plot.block',
+                    'seller.user',
+                    'payments' => fn ($q) => $q->orderBy('installment_no'),
+                    'commissionLedgers' => fn ($q) => $q->with('associate.user')->orderBy('id'),
+                ])
                 ->where('booking_number', $bookingId)
                 ->first();
+
+            if ($booking !== null) {
+                $refundLogs = AuditLog::query()
+                    ->with('actor:id,name')
+                    ->where('entity_type', Booking::class)
+                    ->where('entity_id', $booking->id)
+                    ->whereIn('action', ['BOOKING_CANCELLED', 'BOOKING_ADDITIONAL_REFUND'])
+                    ->latest()
+                    ->get();
+            }
         }
 
         $recentBookings = Booking::query()
             ->with(['lead', 'plot'])
             ->latest()
-            ->limit(25)
+            ->limit(100)
             ->get();
 
         return view('admin.bookings.ledger', [
             'bookingId' => $bookingId,
             'booking' => $booking,
+            'refundLogs' => $refundLogs,
             'recentBookings' => $recentBookings,
         ]);
     }
