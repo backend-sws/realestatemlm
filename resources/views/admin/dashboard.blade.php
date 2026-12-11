@@ -20,7 +20,7 @@
             ['label' => 'Sold / Registry', 'count' => $soldPlots, 'color' => '#0f766e', 'dot' => 'bg-teal-700', 'bar' => 'bg-teal-700'],
         ];
 
-        $maxChartVal = collect($monthlySeries)->flatMap(fn (array $m) => [$m['revenue'], $m['brokerage'], $m['commission']])->max();
+        $maxChartVal = collect($monthlySeries)->flatMap(fn (array $m) => [$m['revenue'], max(0, $m['profit']), $m['commission']])->max();
         $chartScale = max(1.0, (float) $maxChartVal);
 
         $formatShort = static function (float $amount): string {
@@ -38,7 +38,7 @@
     <div class="space-y-6 w-full">
         {{-- 1. Reference-Matched Colorful 4-Column Dashboard Cards --}}
         <section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Key Performance Metrics">
-            @if ($moduleAccess['settings'] || $moduleAccess['sales'] || $moduleAccess['finance'])
+            @if ($moduleAccess['customers'] ?? false)
                 <a href="{{ route('admin.customers.index') }}" style="background-color: #123c69;" class="group flex items-center justify-between rounded-xl px-5 py-6 text-white shadow-sm hover:brightness-110 hover:-translate-y-0.5 transition">
                     <div>
                         <div class="font-display text-2xl sm:text-3xl font-bold leading-tight">{{ number_format($stats['total_customers']) }}</div>
@@ -62,7 +62,7 @@
                 </a>
             @endif
 
-            @if ($moduleAccess['sales'] || $moduleAccess['finance'])
+            @if ($moduleAccess['bookings'] ?? false)
                 <a href="{{ route('admin.bookings.index', ['status' => 'PARTIALLY_PAID']) }}" style="background-color: #71788a;" class="group flex items-center justify-between rounded-xl px-5 py-6 text-white shadow-sm hover:brightness-110 hover:-translate-y-0.5 transition">
                     <div>
                         <div class="font-display text-2xl sm:text-3xl font-bold leading-tight">{{ number_format($stats['installment_bookings']) }}</div>
@@ -85,7 +85,7 @@
             @endif
 
             @if ($moduleAccess['finance'])
-                <a href="{{ route('admin.associates.business-report') }}" style="background-color: #e8a838;" class="group flex items-center justify-between rounded-xl px-5 py-6 text-white shadow-sm hover:brightness-105 hover:-translate-y-0.5 transition">
+                <a href="{{ route('admin.accounts.transaction-report') }}" style="background-color: #e8a838;" class="group flex items-center justify-between rounded-xl px-5 py-6 text-white shadow-sm hover:brightness-105 hover:-translate-y-0.5 transition">
                     <div>
                         <div class="font-display text-2xl font-bold leading-tight">{{ number_format($stats['total_revenue_collected'], 2) }}</div>
                         <div class="mt-1 text-xs font-medium text-white/95">Revenue Collected</div>
@@ -106,7 +106,7 @@
                 </a>
             @endif
 
-            @if ($moduleAccess['sales'])
+            @if ($moduleAccess['leads'] ?? false)
                 <a href="{{ route('admin.leads.index') }}" style="background-color: #3ab54a;" class="group flex items-center justify-between rounded-xl px-5 py-6 text-white shadow-sm hover:brightness-105 hover:-translate-y-0.5 transition">
                     <div>
                         <div class="font-display text-2xl sm:text-3xl font-bold leading-tight">{{ number_format($stats['total_leads']) }}</div>
@@ -129,7 +129,7 @@
                     </svg>
                 </a>
 
-                <a href="{{ route('admin.brokerage.index') }}" style="background-color: #539de0;" class="group flex items-center justify-between rounded-xl px-5 py-6 text-white shadow-sm hover:brightness-105 hover:-translate-y-0.5 transition">
+                <a href="{{ route('admin.accounts.business-report') }}" style="background-color: #539de0;" class="group flex items-center justify-between rounded-xl px-5 py-6 text-white shadow-sm hover:brightness-105 hover:-translate-y-0.5 transition">
                     <div>
                         <div class="font-display text-2xl font-bold leading-tight">{{ number_format($stats['net_company_profit'], 2) }}</div>
                         <div class="mt-1 text-xs font-medium text-white/95">Net Company Profit</div>
@@ -172,7 +172,7 @@
                 </a>
             @endif
 
-            @if ($moduleAccess['settings'])
+            @if ($moduleAccess['users'] ?? false)
                 <a href="{{ route('admin.users.index') }}" style="background-color: #3ab54a;" class="group flex items-center justify-between rounded-xl px-5 py-6 text-white shadow-sm hover:brightness-105 hover:-translate-y-0.5 transition">
                     <div>
                         <div class="font-display text-2xl sm:text-3xl font-bold leading-tight">{{ number_format($stats['total_employees']) }}</div>
@@ -203,12 +203,12 @@
                 <div class="{{ $moduleAccess['projects'] ? 'lg:col-span-7' : 'lg:col-span-12' }} rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs flex flex-col justify-between gap-5">
                     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
                         <div>
-                            <h2 class="font-display font-bold text-base text-slate-900">6-Month Revenue, Brokerage &amp; Commission Trend</h2>
-                            <p class="text-xs text-slate-500">Monthly comparison of buyer payment collections vs cleared brokerage &amp; associate payouts</p>
+                            <h2 class="font-display font-bold text-base text-slate-900">6-Month Revenue, Net Profit &amp; Commission Trend</h2>
+                            <p class="text-xs text-slate-500">Monthly comparison of customer payment collections, net company profit &amp; associate commissions</p>
                         </div>
                         <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold">
                             <span class="inline-flex items-center gap-1.5 text-slate-700"><span class="h-2.5 w-2.5 rounded-xs bg-emerald-500"></span> Revenue</span>
-                            <span class="inline-flex items-center gap-1.5 text-slate-700"><span class="h-2.5 w-2.5 rounded-xs bg-sky-500"></span> Brokerage</span>
+                            <span class="inline-flex items-center gap-1.5 text-slate-700"><span class="h-2.5 w-2.5 rounded-xs bg-sky-500"></span> Net Profit</span>
                             <span class="inline-flex items-center gap-1.5 text-slate-700"><span class="h-2.5 w-2.5 rounded-xs bg-amber-500"></span> Commission</span>
                         </div>
                     </div>
@@ -217,7 +217,7 @@
                         @foreach ($monthlySeries as $month)
                             @php
                                 $revH = $month['revenue'] > 0 ? max(8, (int) round(($month['revenue'] / $chartScale) * 100)) : 3;
-                                $brkH = $month['brokerage'] > 0 ? max(8, (int) round(($month['brokerage'] / $chartScale) * 100)) : 3;
+                                $profH = $month['profit'] > 0 ? max(8, (int) round(($month['profit'] / $chartScale) * 100)) : 3;
                                 $comH = $month['commission'] > 0 ? max(8, (int) round(($month['commission'] / $chartScale) * 100)) : 3;
                             @endphp
                             <div class="flex flex-col items-center justify-end h-full gap-2">
@@ -228,8 +228,8 @@
                                         class="w-2.5 sm:w-3.5 rounded-t-md bg-emerald-500/90 hover:bg-emerald-600 transition"
                                     ></div>
                                     <div
-                                        title="Cleared Brokerage: ₹{{ number_format($month['brokerage']) }}"
-                                        style="height: {{ $brkH }}%"
+                                        title="Net Profit: ₹{{ number_format($month['profit']) }}"
+                                        style="height: {{ $profH }}%"
                                         class="w-2.5 sm:w-3.5 rounded-t-md bg-sky-500/90 hover:bg-sky-600 transition"
                                     ></div>
                                     <div
@@ -244,19 +244,19 @@
                     </div>
 
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                        <a href="{{ route('admin.bookings.index') }}" class="rounded-xl bg-emerald-50/70 border border-emerald-200/70 p-3 hover:bg-emerald-100/70 transition">
+                        <a href="{{ route('admin.accounts.transaction-report') }}" class="rounded-xl bg-emerald-50/70 border border-emerald-200/70 p-3 hover:bg-emerald-100/70 transition">
                             <div class="text-[11px] text-emerald-800 font-semibold">Total Revenue</div>
                             <div class="mt-0.5 font-bold text-slate-900">{{ $formatShort($stats['total_revenue_collected']) }}</div>
                         </a>
-                        <a href="{{ route('admin.brokerage.index') }}" class="rounded-xl bg-sky-50/70 border border-sky-200/70 p-3 hover:bg-sky-100/70 transition">
-                            <div class="text-[11px] text-sky-800 font-semibold">Total Brokerage</div>
-                            <div class="mt-0.5 font-bold text-slate-900">{{ $formatShort($stats['total_cleared_brokerage']) }}</div>
+                        <a href="{{ route('admin.bookings.report') }}" class="rounded-xl bg-sky-50/70 border border-sky-200/70 p-3 hover:bg-sky-100/70 transition">
+                            <div class="text-[11px] text-sky-800 font-semibold">Total Net Sales</div>
+                            <div class="mt-0.5 font-bold text-slate-900">{{ $formatShort($stats['total_net_sales']) }}</div>
                         </a>
                         <a href="{{ route('admin.commissions.index') }}" class="rounded-xl bg-amber-50/70 border border-amber-200/70 p-3 hover:bg-amber-100/70 transition">
                             <div class="text-[11px] text-amber-800 font-semibold">Commission Pool</div>
                             <div class="mt-0.5 font-bold text-slate-900">{{ $formatShort($stats['total_commission']) }}</div>
                         </a>
-                        <a href="{{ route('admin.brokerage.index') }}" class="rounded-xl bg-teal-50/70 border border-teal-200/70 p-3 hover:bg-teal-100/70 transition">
+                        <a href="{{ route('admin.accounts.business-report') }}" class="rounded-xl bg-teal-50/70 border border-teal-200/70 p-3 hover:bg-teal-100/70 transition">
                             <div class="text-[11px] text-teal-800 font-semibold">Company Profit</div>
                             <div class="mt-0.5 font-bold text-slate-900">{{ $formatShort($stats['net_company_profit']) }}</div>
                         </a>
