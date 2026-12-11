@@ -31,21 +31,16 @@
                 <div class="grid gap-4 md:grid-cols-2">
                     <div>
                         <label for="add-assoc-sponsor" class="block text-xs font-semibold text-slate-700 mb-1.5">Sponsor Id <span class="text-rose-600">*</span></label>
-                        <input
-                            id="add-assoc-sponsor"
-                            type="text"
-                            name="sponsor_code"
-                            list="assoc-sponsor-datalist"
-                            value="{{ old('sponsor_code') }}"
-                            required
-                            placeholder="SPON-ROOT or RE-1001"
-                            class="form-control"
-                        >
-                        <datalist id="assoc-sponsor-datalist">
+                        <select id="add-assoc-sponsor" name="sponsor_code" required class="form-control" data-searchable="true">
+                            <option value="">Select Sponsor (SPON-ROOT or RE-1001)</option>
                             @foreach ($sponsors as $sp)
-                                <option value="{{ $sp->associate_code }}">{{ $sp->associate_code }} — {{ $sp->user?->name }}</option>
+                                @php
+                                    $oldSp = strtoupper((string) old('sponsor_code'));
+                                    $isSelSp = $oldSp !== '' && ($oldSp === strtoupper($sp->associate_code) || ($sp->referral_code && $oldSp === strtoupper($sp->referral_code)));
+                                @endphp
+                                <option value="{{ $sp->associate_code }}" @selected($isSelSp)>{{ $sp->associate_code }} — {{ $sp->user?->name }}</option>
                             @endforeach
-                        </datalist>
+                        </select>
                         @error('sponsor_code')
                             <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
                         @enderror

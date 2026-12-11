@@ -180,12 +180,12 @@
                     <div class="grid gap-3 sm:grid-cols-2">
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Sponsor Id *</label>
-                            <input id="admin-assoc-sponsor" name="sponsor_code" type="text" list="admin-sponsor-codes" required placeholder="SPON-ROOT or RE-1001" class="form-control">
-                            <datalist id="admin-sponsor-codes">
+                            <select id="admin-assoc-sponsor" name="sponsor_code" required class="form-control" data-searchable="true">
+                                <option value="">Select Sponsor (SPON-ROOT or RE-1001)</option>
                                 @foreach ($sponsors as $sp)
                                     <option value="{{ $sp->associate_code }}">{{ $sp->associate_code }} — {{ $sp->user?->name }}</option>
                                 @endforeach
-                            </datalist>
+                            </select>
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Sponsor Name</label>

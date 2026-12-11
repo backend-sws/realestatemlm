@@ -31,23 +31,16 @@
                 <div class="grid gap-4 md:grid-cols-2">
                     <div>
                         <label for="cust-sponsor" class="block text-xs font-semibold text-slate-700 mb-1.5">Sponsor Id</label>
-                        <input
-                            id="cust-sponsor"
-                            type="text"
-                            name="sponsor_code"
-                            list="cust-sponsor-datalist"
-                            value="{{ old('sponsor_code') }}"
-                            placeholder="Optional (e.g. RE-1001 or SPON-ROOT)"
-                            class="form-control"
-                        >
-                        <datalist id="cust-sponsor-datalist">
+                        <select id="cust-sponsor" name="sponsor_code" class="form-control" data-searchable="true">
+                            <option value="">Optional (Direct Company Customer)</option>
                             @foreach ($sponsors as $sp)
-                                <option value="{{ $sp->associate_code }}">{{ $sp->associate_code }} — {{ $sp->user?->name }}</option>
-                                @if ($sp->referral_code)
-                                    <option value="{{ $sp->referral_code }}">{{ $sp->referral_code }} — {{ $sp->user?->name }}</option>
-                                @endif
+                                @php
+                                    $oldSp = strtoupper((string) old('sponsor_code'));
+                                    $isSelSp = $oldSp !== '' && ($oldSp === strtoupper($sp->associate_code) || ($sp->referral_code && $oldSp === strtoupper($sp->referral_code)));
+                                @endphp
+                                <option value="{{ $sp->associate_code }}" @selected($isSelSp)>{{ $sp->associate_code }} — {{ $sp->user?->name }}</option>
                             @endforeach
-                        </datalist>
+                        </select>
                         @error('sponsor_code')
                             <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
                         @enderror
