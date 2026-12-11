@@ -80,7 +80,7 @@
                             <th scope="col">Front</th>
                             <th scope="col">Depth</th>
                             <th scope="col">Status</th>
-                            <th scope="col">Edit</th>
+                            <th scope="col">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -108,10 +108,23 @@
                                         {{ $statusLabel }}
                                     </span>
                                 </td>
-                                <td data-label="Edit">
-                                    <button type="button" command="show-modal" commandfor="quick-edit-plot-{{ $plot->id }}" class="text-xs font-semibold text-[#EC7308] hover:underline cursor-pointer">
-                                        Edit
-                                    </button>
+                                <td data-label="Actions">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        @if (auth()->user()->canAccess('module.plots.edit'))
+                                            <button type="button" command="show-modal" commandfor="quick-edit-plot-{{ $plot->id }}" class="text-xs font-semibold text-[#EC7308] hover:underline cursor-pointer">
+                                                Edit
+                                            </button>
+                                        @endif
+                                        @if (auth()->user()->canAccess('module.plots.delete') && $plot->isDeletable())
+                                            <form method="POST" action="{{ route('admin.plots.destroy', $plot) }}" onsubmit="return confirm('Delete plot {{ $plot->plot_number }} permanently?');">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="text-xs font-semibold text-rose-600 hover:underline cursor-pointer">
+                                                    Delete
+                                                </button>
+                                            </form>
+                                        @endif
+                                    </div>
                                 </td>
                             </tr>
                         @empty

@@ -229,6 +229,13 @@ class ProjectController extends Controller
         return $this->respondWithResult($request, $result, 'admin.projects.show', ['project' => $plot->project_id]);
     }
 
+    public function destroyPlot(Request $request, Plot $plot): RedirectResponse
+    {
+        $result = $this->plotService->deletePlot($request->user(), $plot);
+
+        return $this->respondWithResult($request, $result, 'admin.plot-management.report');
+    }
+
     public function storePlot(StorePlotRequest $request, Project $project): RedirectResponse
     {
         $result = $this->plotService->createPlot($request->user(), $project, $request->validated());

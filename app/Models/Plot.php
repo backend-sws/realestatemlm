@@ -127,4 +127,17 @@ class Plot extends Model
             && $this->hold_expires_at !== null
             && $this->hold_expires_at->isPast();
     }
+
+    public function isDeletable(): bool
+    {
+        if ($this->status !== PlotStatus::Available || $this->held_by_associate_id !== null || $this->is_subdivided_parent) {
+            return false;
+        }
+
+        if ($this->bookings()->exists() || $this->plotHolds()->exists() || $this->childPlots()->exists()) {
+            return false;
+        }
+
+        return ! Lead::query()->where('interested_plot_id', $this->id)->exists();
+    }
 }

@@ -9,6 +9,7 @@ use App\Exceptions\BusinessRuleException;
 use App\Exceptions\UnauthorizedActionException;
 use App\Models\Associate;
 use App\Models\LandParcel;
+use App\Models\Lead;
 use App\Models\Plot;
 use App\Models\PlotPriceHistory;
 use App\Models\Project;
@@ -571,6 +572,72 @@ class PlotInventoryService extends BaseService
             );
 
             return $this->ok("Plot {$locked->plot_number} broken into ".count($createdNames).' plots: '.implode(', ', $createdNames).'.', $locked);
+        });
+    }
+
+    /**
+     * Permanently delete a mistakenly created plot only when it is Vacant/Available
+     * and has zero bookings, holds, child plots, or CRM lead links.
+     */
+    public function deletePlot(User $actor, Plot $plot): ServiceResult
+    {
+        if (! $actor->canAccess('module.plots.delete')) {
+            throw new UnauthorizedActionException('You do not have permission to delete plots.');
+        }
+
+        return $this->runInTransaction(function () use ($actor, $plot): ServiceResult {
+            $locked = Plot::query()->lockForUpdate()->findOrFail($plot->id);
+
+            if ($locked->status !== PlotStatus::Available || $locked->held_by_associate_id !== null) {
+                throw new BusinessRuleException(
+                    "Plot {$locked->plot_number} cannot be deleted because its status is {$locked->status->label()}.",
+                    'PLOT_NOT_DELETABLE',
+                );
+            }
+
+            if ($locked->bookings()->exists()) {
+                throw new BusinessRuleException(
+                    "Plot {$locked->plot_number} cannot be deleted because it is linked to booking records.",
+                    'PLOT_HAS_BOOKINGS',
+                );
+            }
+
+            if ($locked->plotHolds()->exists()) {
+                throw new BusinessRuleException(
+                    "Plot {$locked->plot_number} cannot be deleted because it is linked to plot hold records.",
+                    'PLOT_HAS_HOLDS',
+                );
+            }
+
+            if ($locked->is_subdivided_parent || $locked->childPlots()->exists()) {
+                throw new BusinessRuleException(
+                    "Plot {$locked->plot_number} cannot be deleted because it has subdivided child plots.",
+                    'PLOT_HAS_CHILDREN',
+                );
+            }
+
+            if (Lead::query()->where('interested_plot_id', $locked->id)->exists()) {
+                throw new BusinessRuleException(
+                    "Plot {$locked->plot_number} cannot be deleted because it is linked to CRM leads.",
+                    'PLOT_HAS_LEADS',
+                );
+            }
+
+            $plotNumber = $locked->plot_number;
+            $before = $locked->toArray();
+
+            $locked->priceHistories()->delete();
+            $locked->delete();
+
+            $this->recordAudit(
+                action: 'PLOT_DELETED',
+                entityType: Plot::class,
+                entityId: $plot->id,
+                before: $before,
+                reason: "Deleted mistakenly created plot {$plotNumber} by {$actor->name}",
+            );
+
+            return $this->ok("Plot {$plotNumber} deleted successfully.");
         });
     }
 }

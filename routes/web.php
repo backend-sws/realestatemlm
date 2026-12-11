@@ -173,6 +173,7 @@ Route::prefix('admin')
             Route::post('/parcels/{parcel}/subdivide', [ProjectController::class, 'subdivideParcel'])->name('parcels.subdivide');
             Route::post('/projects/{project}/plots', [ProjectController::class, 'storePlot'])->name('projects.plots.store');
             Route::put('/plots/{plot}', [ProjectController::class, 'updatePlot'])->name('plots.update');
+            Route::delete('/plots/{plot}', [ProjectController::class, 'destroyPlot'])->middleware('permission:btn.delete')->name('plots.destroy');
             Route::post('/plots/{plot}/split', [ProjectController::class, 'splitPlot'])->name('plots.split');
             Route::put('/plots/{plot}/price', [ProjectController::class, 'updatePlotPrice'])->name('plots.price.update');
             Route::patch('/plots/{plot}/status', [ProjectController::class, 'changePlotStatus'])->name('plots.status.update');

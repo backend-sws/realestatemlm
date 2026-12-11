@@ -71,6 +71,12 @@ class PlotManagementController extends Controller
 
     public function destroyPlc(PlcCharge $plc): RedirectResponse
     {
+        if (Plot::query()->where('plc_charge_id', $plc->id)->exists()) {
+            return redirect()
+                ->route('admin.plot-management.plc')
+                ->withErrors(['plc' => "PLC charge \"{$plc->name}\" cannot be deleted because it is assigned to existing plots."]);
+        }
+
         $plc->delete();
 
         return redirect()->route('admin.plot-management.plc')->with('status', 'PLC charge removed.');
@@ -216,6 +222,12 @@ class PlotManagementController extends Controller
 
     public function destroyBlock(ProjectBlock $block): RedirectResponse
     {
+        if ($block->plots()->exists()) {
+            return redirect()
+                ->route('admin.plot-management.blocks')
+                ->withErrors(['block' => "Block \"{$block->name}\" cannot be deleted because it has existing plots. Delete or move its plots first."]);
+        }
+
         $block->delete();
 
         return redirect()->route('admin.plot-management.blocks')->with('status', 'Block deleted.');

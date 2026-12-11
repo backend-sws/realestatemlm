@@ -108,11 +108,15 @@
                                 <td data-label="Action">
                                     <div class="flex items-center gap-2">
                                         <a href="{{ route('admin.plot-management.blocks', ['edit' => $block->id]) }}" class="btn-secondary btn-sm">Edit</a>
-                                        <form method="POST" action="{{ route('admin.plot-management.blocks.destroy', $block) }}" onsubmit="return confirm('Delete this block?')">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 cursor-pointer">Delete</button>
-                                        </form>
+                                        @if ((int) $block->plots_count === 0)
+                                            <form method="POST" action="{{ route('admin.plot-management.blocks.destroy', $block) }}" onsubmit="return confirm('Delete this block?')">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 cursor-pointer">Delete</button>
+                                            </form>
+                                        @else
+                                            <span class="text-[11px] font-medium text-slate-400" title="Delete plots in this block first">Has Plots</span>
+                                        @endif
                                     </div>
                                 </td>
                             </tr>
