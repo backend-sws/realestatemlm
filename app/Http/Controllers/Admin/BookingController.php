@@ -113,10 +113,18 @@ class BookingController extends Controller
             'reason' => ['required', 'string', 'min:5', 'max:255'],
         ]);
 
+        $refundAmount = (float) ($validated['refund_amount'] ?? 0);
+        $maxRefundable = max(0.0, round($booking->totalPaidAmount() - (float) ($booking->refund_amount ?? 0), 2));
+        if ($refundAmount > $maxRefundable + 0.01) {
+            return back()->withInput()->withErrors([
+                'refund_amount' => 'Refund amount (₹'.number_format($refundAmount, 2).') cannot exceed customer paid / remaining refundable amount (₹'.number_format($maxRefundable, 2).').',
+            ]);
+        }
+
         $result = $this->bookingService->cancelBooking(
             $request->user(),
             $booking,
-            (float) ($validated['refund_amount'] ?? 0),
+            $refundAmount,
             $validated['reason'],
         );
 

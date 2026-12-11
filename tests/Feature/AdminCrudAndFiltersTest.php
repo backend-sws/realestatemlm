@@ -200,7 +200,7 @@ class AdminCrudAndFiltersTest extends TestCase
         $this->assertNull($cancelled->active_plot_id);
         $this->assertNotNull($cancelled->cancelled_at);
         $this->assertSame(PlotStatus::Refunded, $cancelled->status);
-        $this->assertSame(PlotStatus::Refunded, $plot->fresh()->status);
+        $this->assertSame(PlotStatus::Available, $plot->fresh()->status);
     }
 
     public function test_brokerage_receipt_edit_and_associate_edit_and_cms_updates(): void

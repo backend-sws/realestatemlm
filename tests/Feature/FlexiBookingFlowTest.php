@@ -97,6 +97,6 @@ class FlexiBookingFlowTest extends TestCase
 
         $this->assertNotNull($booking->fresh()->cancelled_at);
         $this->assertNull($booking->fresh()->active_plot_id);
-        $this->assertSame(PlotStatus::Refunded, $plot->fresh()->status);
+        $this->assertSame(PlotStatus::Available, $plot->fresh()->status);
     }
 }

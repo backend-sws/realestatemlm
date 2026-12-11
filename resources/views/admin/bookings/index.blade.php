@@ -382,9 +382,12 @@
                             <p class="text-xs text-slate-600">
                                 Cancelling releases the plot lock and posts non-destructive commission reversals if commissions were generated.
                             </p>
+                            @php
+                                $maxRefund = max(0.0, round($booking->totalPaidAmount() - (float) ($booking->refund_amount ?? 0), 2));
+                            @endphp
                             <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">Refund Amount (₹)</label>
-                                <input name="refund_amount" type="number" step="0.01" min="0" value="{{ $booking->totalPaidAmount() }}" class="form-control">
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Refund Amount (₹) <span class="text-slate-400 font-normal">(Max: ₹{{ number_format($maxRefund, 2) }})</span></label>
+                                <input name="refund_amount" type="number" step="0.01" min="0" max="{{ $maxRefund }}" value="{{ $maxRefund }}" class="form-control">
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">Cancellation Reason *</label>

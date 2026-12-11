@@ -48,6 +48,9 @@
                         <label for="reverse-refund" class="block text-xs font-semibold text-slate-700 mb-1.5">Refund Amount (₹)</label>
                         <input id="reverse-refund" type="number" step="0.01" min="0" name="refund_amount" value="{{ old('refund_amount', '0') }}" class="form-control">
                         <p id="reverse-paid-hint" class="mt-1 text-[11px] text-slate-500">Select a booking to view customer's paid amount (max refundable).</p>
+                        @error('refund_amount')
+                            <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     <div>

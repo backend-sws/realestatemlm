@@ -295,7 +295,9 @@ class BookingService extends BaseService
                     'refund_amount' => $newRefundTotal,
                 ]);
                 $locked->plot->update([
-                    'status' => PlotStatus::Refunded,
+                    'status' => PlotStatus::Available,
+                    'held_by_associate_id' => null,
+                    'hold_expires_at' => null,
                 ]);
 
                 $this->recordAudit(
@@ -332,7 +334,9 @@ class BookingService extends BaseService
             ]);
 
             $locked->plot->update([
-                'status' => $targetStatus,
+                'status' => PlotStatus::Available,
+                'held_by_associate_id' => null,
+                'hold_expires_at' => null,
             ]);
 
             if ($locked->businessLedgers()->where('entry_type', 'CREDIT')->exists() || $locked->commissionLedgers()->exists()) {
