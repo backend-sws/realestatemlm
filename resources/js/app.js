@@ -2205,9 +2205,12 @@ function initPermissionGuards() {
                 return (
                     href.includes('export=csv') ||
                     href.includes('reports/export') ||
+                    href.includes('/export') ||
                     text === 'print' ||
                     text.includes('excel') ||
-                    text.includes('export csv')
+                    text.includes('export csv') ||
+                    text.includes('download csv') ||
+                    text.includes('print ')
                 );
             },
         },
@@ -2217,11 +2220,16 @@ function initPermissionGuards() {
                 const text = (el.textContent || '').trim().toLowerCase();
                 const form = el.closest('form');
                 const method = (form?.querySelector('input[name="_method"]')?.value || '').toUpperCase();
+                const href = (el.getAttribute('href') || '').toLowerCase();
                 return (
                     method === 'DELETE' ||
                     text === 'delete' ||
                     text.startsWith('delete ') ||
                     text === 'remove' ||
+                    text.startsWith('remove ') ||
+                    text === 'cancel booking' ||
+                    text === 'reverse booking' ||
+                    href.includes('/bookings/reverse') ||
                     (el.tagName === 'BUTTON' && el.type === 'submit' && el.classList.contains('btn-danger'))
                 );
             },
@@ -2254,13 +2262,19 @@ function initPermissionGuards() {
             key: 'btn.approve',
             test: (el) => {
                 const text = (el.textContent || '').trim().toLowerCase();
+                const action = (el.closest('form')?.getAttribute('action') || '').toLowerCase();
                 return (
                     text === 'approve' ||
                     text.startsWith('approve ') ||
                     text === 'verify' ||
                     text.startsWith('verify ') ||
                     text === 'reject' ||
-                    text.includes('lock profile')
+                    text.startsWith('reject ') ||
+                    text.includes('lock profile') ||
+                    text.includes('unlock profile') ||
+                    action.includes('/kyc') ||
+                    action.includes('/approve') ||
+                    action.includes('/verify')
                 );
             },
         },
@@ -2268,7 +2282,26 @@ function initPermissionGuards() {
             key: 'btn.edit',
             test: (el) => {
                 const text = (el.textContent || '').trim().toLowerCase();
-                return text === 'edit' || text.startsWith('edit ') || text === 'update';
+                const cmdFor = (el.getAttribute('commandfor') || '').toLowerCase();
+                const href = (el.getAttribute('href') || '').toLowerCase();
+                const form = el.closest('form');
+                const method = (form?.querySelector('input[name="_method"]')?.value || '').toUpperCase();
+                const action = (form?.getAttribute('action') || '').toLowerCase();
+                const isPutOrPatch = (method === 'PUT' || method === 'PATCH') && !action.includes('/kyc') && !action.includes('/approve') && !action.includes('/verify');
+                return (
+                    text === 'edit' ||
+                    text.startsWith('edit ') ||
+                    text === 'update' ||
+                    text.startsWith('update ') ||
+                    text === 'save' ||
+                    text.startsWith('save ') ||
+                    text === 'password' ||
+                    text.includes('change password') ||
+                    cmdFor.startsWith('edit-') ||
+                    cmdFor.startsWith('password-') ||
+                    href.includes('/edit-rank') ||
+                    (el.tagName === 'BUTTON' && el.type === 'submit' && isPutOrPatch)
+                );
             },
         },
         {
@@ -2277,11 +2310,30 @@ function initPermissionGuards() {
                 const form = el.closest('form');
                 const formMethod = (form?.getAttribute('method') || 'GET').toUpperCase();
                 const action = (form?.getAttribute('action') || '').toLowerCase();
-                if (action.includes('logout')) {
+                if (action.includes('logout') || action.includes('impersonate') || action.includes('reverse') || action.includes('closing-generate')) {
                     return false;
                 }
                 const text = (el.textContent || '').trim().toLowerCase();
-                const isAddTrigger = text.startsWith('+ add') || text.startsWith('add ') || text === 'new booking' || text === '+ create';
+                const href = (el.getAttribute('href') || '').toLowerCase();
+                const cmdFor = (el.getAttribute('commandfor') || '').toLowerCase();
+                const isAddTrigger =
+                    text.startsWith('+ add') ||
+                    text.startsWith('add ') ||
+                    text.startsWith('+ onboard') ||
+                    text.startsWith('onboard ') ||
+                    text.startsWith('+ new') ||
+                    text.startsWith('+ create') ||
+                    text.startsWith('create ') ||
+                    text.startsWith('+ schedule') ||
+                    text.startsWith('+ mother') ||
+                    text.startsWith('+ single') ||
+                    text.startsWith('+ upload') ||
+                    text === 'new booking' ||
+                    href.endsWith('/create') ||
+                    href.endsWith('/bookings/new') ||
+                    cmdFor.startsWith('create-') ||
+                    cmdFor.startsWith('add-') ||
+                    cmdFor.startsWith('onboard-');
                 const isPostSubmit = el.tagName === 'BUTTON' && el.type === 'submit' && formMethod === 'POST' && !form?.querySelector('input[name="_method"]');
                 return isAddTrigger || isPostSubmit;
             },
