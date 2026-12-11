@@ -34,7 +34,7 @@ class FlexiBookingController extends Controller
                 'blocks',
                 'plots' => fn ($q) => $q
                     ->with('plcCharge')
-                    ->whereIn('status', [PlotStatus::Available->value, PlotStatus::Held->value])
+                    ->where('status', PlotStatus::Available->value)
                     ->where('is_subdivided_parent', false)
                     ->orderBy('plot_number'),
             ])

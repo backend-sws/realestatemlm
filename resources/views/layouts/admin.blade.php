@@ -13,7 +13,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body data-disabled-permissions="{{ auth()->user()?->canAccessAdminPanel() ? implode(',', \App\Services\PermissionService::disabledButtonPermissions(auth()->user())) : '' }}" class="min-h-dvh bg-gradient-to-br from-[#F8FAFC] via-[#FAF9F6] to-[#F4FBF7] text-slate-900 antialiased">
+<body data-disabled-permissions="{{ auth()->user()?->canAccessAdminPanel() ? implode(',', \App\Services\PermissionService::disabledButtonPermissions(auth()->user(), \App\Services\PermissionService::resolveModuleFromRequest(request()))) : '' }}" class="min-h-dvh bg-gradient-to-br from-[#F8FAFC] via-[#FAF9F6] to-[#F4FBF7] text-slate-900 antialiased">
     @php
         $user = auth()->user();
         $role = $user?->role;

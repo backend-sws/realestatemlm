@@ -38,74 +38,113 @@
             @method('PUT')
             <input type="hidden" name="role" value="{{ $selectedRole->value }}">
 
-            <div class="grid gap-6 lg:grid-cols-2">
-                {{-- Sidebar Modules --}}
-                <section class="rounded-2xl border border-emerald-200 bg-white shadow-sm overflow-hidden">
-                    <div class="admin-card-header px-5 py-3.5 flex items-center justify-between gap-2">
-                        <div>
-                            <h2 class="font-display text-sm font-bold text-slate-900">1. Sidebar Modules Visibility</h2>
-                            <p class="text-[11px] text-slate-500">Checked modules appear in the sidebar and are accessible to {{ $selectedRole->label() }}.</p>
-                        </div>
-                        <div class="flex gap-1.5">
-                            <button type="button" class="btn-outline btn-xs" onclick="document.querySelectorAll('.perm-module-cb').forEach(c => { if(!c.disabled) c.checked = true; })">All</button>
-                            <button type="button" class="btn-outline btn-xs" onclick="document.querySelectorAll('.perm-module-cb').forEach(c => { if(!c.disabled) c.checked = false; })">None</button>
-                        </div>
+            {{-- 1. Module-Wise Granular CRUD Matrix --}}
+            <section class="rounded-2xl border border-emerald-200 bg-white shadow-sm overflow-hidden">
+                <div class="admin-card-header px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="font-display text-sm font-bold text-slate-900">1. Module-Wise Granular Permissions (Independent CRUD)</h2>
+                        <p class="text-[11px] text-slate-500">Har module ke liye <strong>View, Create, Edit, Delete, Approve</strong> aur <strong>Export</strong> alag-alag control karein for {{ $selectedRole->label() }}.</p>
                     </div>
-                    <div class="divide-y divide-slate-100">
-                        @foreach ($catalog['modules'] as $key => $meta)
-                            @php
-                                $locked = $selectedRole === \App\Enums\UserRole::SuperAdmin && $key === 'module.settings';
-                                $checked = $locked || ($matrix[$key] ?? false);
-                            @endphp
-                            <label class="flex items-start justify-between gap-4 px-5 py-3 hover:bg-slate-50/70 cursor-pointer">
-                                <div>
-                                    <div class="text-xs font-bold text-slate-900">{{ $meta['label'] }}</div>
-                                    <div class="text-[11px] text-slate-500">{{ $meta['description'] }}</div>
-                                </div>
-                                <input
-                                    type="checkbox"
-                                    name="permissions[]"
-                                    value="{{ $key }}"
-                                    @checked($checked)
-                                    @disabled($locked)
-                                    class="perm-module-cb mt-1 h-4 w-4 accent-[#034F2F] rounded"
-                                >
-                            </label>
-                        @endforeach
+                    <div class="flex flex-wrap gap-1.5">
+                        <button type="button" class="btn-outline btn-xs" onclick="document.querySelectorAll('.perm-matrix-cb').forEach(c => { if(!c.disabled) c.checked = true; })">Select All</button>
+                        <button type="button" class="btn-outline btn-xs" onclick="document.querySelectorAll('.perm-matrix-cb').forEach(c => { if(!c.disabled) c.checked = c.dataset.action === 'view'; })">View Only All</button>
+                        <button type="button" class="btn-outline btn-xs" onclick="document.querySelectorAll('.perm-matrix-cb').forEach(c => { if(!c.disabled) c.checked = false; })">Clear All</button>
                     </div>
-                </section>
+                </div>
 
-                {{-- Action Buttons & Controls --}}
-                <section class="rounded-2xl border border-amber-200 bg-white shadow-sm overflow-hidden">
-                    <div class="admin-card-header px-5 py-3.5 flex items-center justify-between gap-2">
-                        <div>
-                            <h2 class="font-display text-sm font-bold text-slate-900">2. Action Buttons &amp; Controls Visibility</h2>
-                            <p class="text-[11px] text-slate-500">Unchecked buttons are automatically hidden across screens for {{ $selectedRole->label() }}.</p>
-                        </div>
-                        <div class="flex gap-1.5">
-                            <button type="button" class="btn-outline btn-xs" onclick="document.querySelectorAll('.perm-btn-cb').forEach(c => c.checked = true)">All</button>
-                            <button type="button" class="btn-outline btn-xs" onclick="document.querySelectorAll('.perm-btn-cb').forEach(c => c.checked = false)">None</button>
-                        </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-slate-200 bg-slate-50/90 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                                <th scope="col" class="px-5 py-3 min-w-[260px]">Module</th>
+                                @foreach ($moduleActions as $actionKey => $actionLabel)
+                                    <th scope="col" class="px-3 py-3 text-center whitespace-nowrap">
+                                        <div>{{ $actionLabel }}</div>
+                                        <div class="mt-1 flex items-center justify-center gap-1 font-normal normal-case">
+                                            <button type="button" class="text-[10px] text-emerald-700 hover:underline" onclick="document.querySelectorAll('.perm-matrix-cb[data-action=\'{{ $actionKey }}\']').forEach(c => { if(!c.disabled) c.checked = true; })">All</button>
+                                            <span class="text-slate-300">/</span>
+                                            <button type="button" class="text-[10px] text-rose-600 hover:underline" onclick="document.querySelectorAll('.perm-matrix-cb[data-action=\'{{ $actionKey }}\']').forEach(c => { if(!c.disabled) c.checked = false; })">None</button>
+                                        </div>
+                                    </th>
+                                @endforeach
+                                <th scope="col" class="px-4 py-3 text-right whitespace-nowrap">Row</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            @foreach ($catalog['modules'] as $moduleKey => $meta)
+                                <tr class="hover:bg-slate-50/70 transition" data-module-row="{{ $moduleKey }}">
+                                    <td class="px-5 py-3.5 align-top">
+                                        <div class="text-xs font-bold text-slate-900">{{ $meta['label'] }}</div>
+                                        <div class="text-[11px] text-slate-500 mt-0.5">{{ $meta['description'] }}</div>
+                                    </td>
+                                    @foreach ($moduleActions as $actionKey => $actionLabel)
+                                        @php
+                                            $permKey = \App\Services\PermissionService::permissionKeyForModuleAction($moduleKey, $actionKey);
+                                            $locked = $selectedRole === \App\Enums\UserRole::SuperAdmin && in_array($permKey, ['module.settings', 'module.settings.edit'], true);
+                                            $checked = $locked || ($matrix[$permKey] ?? false);
+                                            $accentClass = match ($actionKey) {
+                                                'delete' => 'accent-rose-600',
+                                                'edit' => 'accent-amber-600',
+                                                'approve' => 'accent-indigo-600',
+                                                'export' => 'accent-sky-600',
+                                                default => 'accent-[#034F2F]',
+                                            };
+                                        @endphp
+                                        <td class="px-3 py-3.5 text-center align-middle">
+                                            <label class="inline-flex items-center justify-center p-1.5 rounded-lg hover:bg-slate-100 cursor-pointer" title="{{ $meta['label'] }} — {{ $actionLabel }}">
+                                                <input
+                                                    type="checkbox"
+                                                    name="permissions[]"
+                                                    value="{{ $permKey }}"
+                                                    data-module="{{ $moduleKey }}"
+                                                    data-action="{{ $actionKey }}"
+                                                    @checked($checked)
+                                                    @disabled($locked)
+                                                    class="perm-matrix-cb h-4 w-4 rounded {{ $accentClass }}"
+                                                >
+                                            </label>
+                                        </td>
+                                    @endforeach
+                                    <td class="px-4 py-3.5 text-right align-middle whitespace-nowrap">
+                                        <div class="inline-flex items-center gap-1.5">
+                                            <button type="button" class="btn-outline btn-xs" onclick="this.closest('tr').querySelectorAll('.perm-matrix-cb').forEach(c => { if(!c.disabled) c.checked = true; })">All</button>
+                                            <button type="button" class="btn-outline btn-xs" onclick="this.closest('tr').querySelectorAll('.perm-matrix-cb').forEach(c => { if(!c.disabled) c.checked = false; })">None</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            {{-- 2. Special High-Risk Controls --}}
+            <section class="rounded-2xl border border-amber-200 bg-white shadow-sm overflow-hidden">
+                <div class="admin-card-header px-5 py-3.5 flex items-center justify-between gap-2">
+                    <div>
+                        <h2 class="font-display text-sm font-bold text-slate-900">2. Special High-Risk Actions</h2>
+                        <p class="text-[11px] text-slate-500">Sensitive financial &amp; impersonation actions for {{ $selectedRole->label() }}.</p>
                     </div>
-                    <div class="divide-y divide-slate-100">
-                        @foreach ($catalog['buttons'] as $key => $meta)
-                            <label class="flex items-start justify-between gap-4 px-5 py-3 hover:bg-slate-50/70 cursor-pointer">
-                                <div>
-                                    <div class="text-xs font-bold text-slate-900">{{ $meta['label'] }}</div>
-                                    <div class="text-[11px] text-slate-500">{{ $meta['description'] }}</div>
-                                </div>
-                                <input
-                                    type="checkbox"
-                                    name="permissions[]"
-                                    value="{{ $key }}"
-                                    @checked($matrix[$key] ?? false)
-                                    class="perm-btn-cb mt-1 h-4 w-4 accent-[#EC7308] rounded"
-                                >
-                            </label>
-                        @endforeach
-                    </div>
-                </section>
-            </div>
+                </div>
+                <div class="grid gap-3 p-5 sm:grid-cols-3">
+                    @foreach ($specialButtonKeys as $key)
+                        @php $meta = $catalog['buttons'][$key] ?? ['label' => $key, 'description' => '']; @endphp
+                        <label class="flex items-start justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/50 p-3.5 hover:bg-slate-50 cursor-pointer">
+                            <div>
+                                <div class="text-xs font-bold text-slate-900">{{ $meta['label'] }}</div>
+                                <div class="text-[11px] text-slate-500 mt-0.5">{{ $meta['description'] }}</div>
+                            </div>
+                            <input
+                                type="checkbox"
+                                name="permissions[]"
+                                value="{{ $key }}"
+                                @checked($matrix[$key] ?? false)
+                                class="perm-matrix-cb mt-0.5 h-4 w-4 accent-[#EC7308] rounded shrink-0"
+                            >
+                        </label>
+                    @endforeach
+                </div>
+            </section>
 
             <div class="flex justify-end">
                 <button type="submit" class="btn-primary">Save {{ $selectedRole->label() }} Permissions</button>
@@ -134,15 +173,18 @@
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Module / Button *</label>
                     <select name="permission_key" required class="form-control" data-searchable="true">
-                        <option value="">Select Permission</option>
-                        <optgroup label="Modules">
-                            @foreach ($catalog['modules'] as $key => $meta)
-                                <option value="{{ $key }}">{{ $meta['label'] }}</option>
-                            @endforeach
-                        </optgroup>
-                        <optgroup label="Action Buttons">
-                            @foreach ($catalog['buttons'] as $key => $meta)
-                                <option value="{{ $key }}">{{ $meta['label'] }}</option>
+                        <option value="">Select Module Action</option>
+                        @foreach ($catalog['modules'] as $moduleKey => $meta)
+                            <optgroup label="{{ $meta['label'] }}">
+                                @foreach ($moduleActions as $actionKey => $actionLabel)
+                                    @php $optKey = \App\Services\PermissionService::permissionKeyForModuleAction($moduleKey, $actionKey); @endphp
+                                    <option value="{{ $optKey }}">{{ $meta['label'] }} — {{ $actionLabel }}</option>
+                                @endforeach
+                            </optgroup>
+                        @endforeach
+                        <optgroup label="Special High-Risk Actions">
+                            @foreach ($specialButtonKeys as $key)
+                                <option value="{{ $key }}">{{ $catalog['buttons'][$key]['label'] ?? $key }}</option>
                             @endforeach
                         </optgroup>
                     </select>
@@ -177,7 +219,10 @@
                                 <td>{{ $idx + 1 }}</td>
                                 <th scope="row">{{ $ov->user?->name }} <span class="text-xs text-slate-500">({{ $ov->user?->email }})</span></th>
                                 <td>{{ $ov->user?->role?->label() }}</td>
-                                <td class="font-mono text-xs">{{ $ov->permission_key }}</td>
+                                <td>
+                                    <div class="text-xs font-semibold text-slate-800">{{ \App\Services\PermissionService::labelForKey($ov->permission_key) }}</div>
+                                    <div class="font-mono text-[10px] text-slate-400">{{ $ov->permission_key }}</div>
+                                </td>
                                 <td>
                                     <span class="rounded-full px-2.5 py-0.5 text-xs font-bold {{ $ov->allowed ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800' }}">
                                         {{ $ov->allowed ? 'Allowed' : 'Hidden / Denied' }}

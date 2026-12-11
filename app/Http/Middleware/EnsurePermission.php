@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Exceptions\UnauthorizedActionException;
+use App\Services\PermissionService;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -19,8 +20,10 @@ class EnsurePermission
             return redirect()->route('login');
         }
 
+        $moduleKey = PermissionService::resolveModuleFromRequest($request);
+
         foreach ($permissions as $permission) {
-            if ($user->canAccess($permission)) {
+            if (PermissionService::canAccessForModule($user, $permission, $moduleKey)) {
                 return $next($request);
             }
         }

@@ -8,10 +8,36 @@ use App\Enums\UserRole;
 use App\Models\RolePermission;
 use App\Models\User;
 use App\Models\UserPermissionOverride;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 
 class PermissionService
 {
+    /**
+     * Granular CRUD + action keys supported independently per module.
+     *
+     * @var array<string, string>
+     */
+    public const MODULE_ACTIONS = [
+        'view' => 'View',
+        'create' => 'Create',
+        'edit' => 'Edit',
+        'delete' => 'Delete',
+        'approve' => 'Approve / Verify',
+        'export' => 'Export / Print',
+    ];
+
+    /**
+     * Special global high-risk action keys.
+     *
+     * @var array<int, string>
+     */
+    public const SPECIAL_BUTTON_KEYS = [
+        'btn.payout_authorize',
+        'btn.reverse',
+        'btn.impersonate',
+    ];
+
     /**
      * @var array<string, array<string, bool>>
      */
@@ -121,15 +147,58 @@ class PermissionService
     public static function allKeys(): array
     {
         $catalog = self::catalog();
+        $keys = [];
 
-        return array_values(array_merge(
-            array_keys($catalog['modules']),
-            array_keys($catalog['buttons']),
-        ));
+        foreach (array_keys($catalog['modules']) as $moduleKey) {
+            $keys[] = $moduleKey;
+            foreach (array_keys(self::MODULE_ACTIONS) as $action) {
+                if ($action === 'view') {
+                    continue;
+                }
+                $keys[] = "{$moduleKey}.{$action}";
+            }
+        }
+
+        foreach (self::SPECIAL_BUTTON_KEYS as $specialKey) {
+            $keys[] = $specialKey;
+        }
+
+        return $keys;
+    }
+
+    public static function permissionKeyForModuleAction(string $moduleKey, string $action): string
+    {
+        return $action === 'view' ? $moduleKey : "{$moduleKey}.{$action}";
+    }
+
+    public static function labelForKey(string $permissionKey): string
+    {
+        $catalog = self::catalog();
+
+        if (isset($catalog['modules'][$permissionKey])) {
+            return $catalog['modules'][$permissionKey]['label'].' — View';
+        }
+
+        if (isset($catalog['buttons'][$permissionKey])) {
+            return $catalog['buttons'][$permissionKey]['label'];
+        }
+
+        if (preg_match('/^(module\.[a-z_]+)\.(create|edit|delete|approve|export)$/', $permissionKey, $m) === 1) {
+            $moduleLabel = $catalog['modules'][$m[1]]['label'] ?? $m[1];
+            $actionLabel = self::MODULE_ACTIONS[$m[2]] ?? ucfirst($m[2]);
+
+            return "{$moduleLabel} — {$actionLabel}";
+        }
+
+        return $permissionKey;
     }
 
     public static function defaultForRole(UserRole $role, string $permissionKey): bool
     {
+        if (preg_match('/^(module\.[a-z_]+)\.(create|edit|delete|approve|export)$/', $permissionKey, $m) === 1) {
+            return self::defaultForRole($role, $m[1]) && self::defaultForRole($role, 'btn.'.$m[2]);
+        }
+
         if ($role === UserRole::SuperAdmin) {
             return true;
         }
@@ -269,15 +338,78 @@ class PermissionService
     }
 
     /**
+     * Infer the module key (e.g. 'module.plots') from the current request's route middleware or path.
+     */
+    public static function resolveModuleFromRequest(Request $request): ?string
+    {
+        $middlewares = $request->route()?->gatherMiddleware() ?? [];
+
+        foreach ($middlewares as $middleware) {
+            if (! is_string($middleware) || ! str_starts_with($middleware, 'permission:')) {
+                continue;
+            }
+
+            $list = explode(',', substr($middleware, strlen('permission:')));
+            foreach ($list as $item) {
+                $item = trim($item);
+                if (preg_match('/^module\.[a-z_]+$/', $item) === 1) {
+                    return $item;
+                }
+            }
+        }
+
+        $path = trim($request->path(), '/');
+
+        return match (true) {
+            str_starts_with($path, 'admin/settings'), str_starts_with($path, 'admin/roles-permissions') => 'module.settings',
+            str_starts_with($path, 'admin/leads') => 'module.leads',
+            str_starts_with($path, 'admin/associates'), str_starts_with($path, 'admin/genealogy'), str_starts_with($path, 'admin/rank-slabs') => 'module.associates',
+            str_starts_with($path, 'admin/advances') => 'module.advance',
+            str_starts_with($path, 'admin/customers') => 'module.customers',
+            str_starts_with($path, 'admin/projects'), str_starts_with($path, 'admin/plots'), str_starts_with($path, 'admin/plot-management'), str_starts_with($path, 'admin/plc-charges') => 'module.plots',
+            str_starts_with($path, 'admin/bookings') => 'module.bookings',
+            str_starts_with($path, 'admin/accounts'), str_starts_with($path, 'admin/commissions'), str_starts_with($path, 'admin/payouts'), str_starts_with($path, 'admin/expenses'), str_starts_with($path, 'admin/tds'), str_starts_with($path, 'admin/reports') => 'module.accounts',
+            str_starts_with($path, 'admin/rewards'), str_starts_with($path, 'admin/announcements'), str_starts_with($path, 'admin/support') => 'module.engagement',
+            str_starts_with($path, 'admin/cms') => 'module.cms',
+            str_starts_with($path, 'admin/users') => 'module.users',
+            default => null,
+        };
+    }
+
+    /**
+     * Evaluate a permission key with optional module context so btn.create/edit/delete/approve/export
+     * resolve independently per module (e.g. module.plots.delete).
+     */
+    public static function canAccessForModule(User $user, string $permissionKey, ?string $moduleKey = null): bool
+    {
+        if (
+            $moduleKey !== null
+            && in_array($permissionKey, ['btn.create', 'btn.edit', 'btn.delete', 'btn.approve', 'btn.export'], true)
+        ) {
+            $action = substr($permissionKey, 4);
+
+            return self::canAccess($user, "{$moduleKey}.{$action}");
+        }
+
+        return self::canAccess($user, $permissionKey);
+    }
+
+    /**
      * @return array<int, string>
      */
-    public static function disabledButtonPermissions(User $user): array
+    public static function disabledButtonPermissions(User $user, ?string $moduleKey = null): array
     {
         $disabled = [];
 
-        foreach (array_keys(self::catalog()['buttons']) as $btnKey) {
-            if (! self::canAccess($user, $btnKey)) {
+        foreach (['btn.create', 'btn.edit', 'btn.delete', 'btn.approve', 'btn.export'] as $btnKey) {
+            if (! self::canAccessForModule($user, $btnKey, $moduleKey)) {
                 $disabled[] = $btnKey;
+            }
+        }
+
+        foreach (self::SPECIAL_BUTTON_KEYS as $specialKey) {
+            if (! self::canAccess($user, $specialKey)) {
+                $disabled[] = $specialKey;
             }
         }
 

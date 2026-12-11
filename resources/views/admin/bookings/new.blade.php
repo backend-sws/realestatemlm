@@ -70,6 +70,7 @@
                             <select id="booking-plot" name="plot_id" required class="form-control">
                                 <option value="">Select Plot</option>
                             </select>
+                            <p class="mt-1 text-[11px] text-slate-500">Note: Only <strong>Available</strong> plots appear here (Booked, Held, and Sold plots are excluded).</p>
                             @error('plot_id')
                                 <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
                             @enderror

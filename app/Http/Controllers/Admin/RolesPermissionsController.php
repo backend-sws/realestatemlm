@@ -49,6 +49,8 @@ class RolesPermissionsController extends Controller
             'selectedRole' => $selectedRole,
             'matrix' => $matrix,
             'catalog' => $catalog,
+            'moduleActions' => PermissionService::MODULE_ACTIONS,
+            'specialButtonKeys' => PermissionService::SPECIAL_BUTTON_KEYS,
             'users' => $users,
             'overrides' => $overrides,
         ]);
@@ -67,8 +69,8 @@ class RolesPermissionsController extends Controller
         $actorId = $request->user()->id;
 
         foreach (PermissionService::allKeys() as $key) {
-            // SuperAdmin always retains Master & Policy Settings access so they cannot lock themselves out.
-            $allowed = ($role === UserRole::SuperAdmin && $key === 'module.settings')
+            // SuperAdmin always retains Master & Policy Settings View + Edit access so they cannot lock themselves out.
+            $allowed = ($role === UserRole::SuperAdmin && in_array($key, ['module.settings', 'module.settings.edit'], true))
                 ? true
                 : $granted->has($key);
 
