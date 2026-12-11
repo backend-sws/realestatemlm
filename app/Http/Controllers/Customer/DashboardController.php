@@ -8,12 +8,15 @@ use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\Plot;
 use App\Services\CustomerPortalService;
+use App\Traits\NormalizesContact;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
+    use NormalizesContact;
+
     public function __construct(
         private readonly CustomerPortalService $portalService,
     ) {}
@@ -50,17 +53,25 @@ class DashboardController extends Controller
 
     public function updateProfile(Request $request): RedirectResponse
     {
+        if ($request->filled('mobile')) {
+            $normalized = $this->normalizeMobile((string) $request->input('mobile'));
+            if ($normalized !== null) {
+                $request->merge(['mobile' => $normalized]);
+            }
+        }
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'min:2', 'max:120'],
             'father_husband_name' => ['nullable', 'string', 'max:150'],
             'gender' => ['nullable', 'string', 'in:Male,Female,Other'],
-            'mobile' => ['required', 'string', 'min:10', 'max:20'],
+            'mobile' => ['required', 'string', 'regex:/^[6-9]\d{9}$/'],
             'email' => ['required', 'email', 'max:160'],
             'country' => ['nullable', 'string', 'max:80'],
             'state' => ['nullable', 'string', 'max:100'],
+            'district' => ['nullable', 'string', 'max:100'],
             'city' => ['nullable', 'string', 'max:100'],
             'landmark' => ['nullable', 'string', 'max:150'],
-            'pincode' => ['nullable', 'string', 'max:20'],
+            'pincode' => ['nullable', 'string', 'regex:/^[1-9][0-9]{5}$/'],
             'address' => ['nullable', 'string', 'max:255'],
             'date_of_birth' => ['nullable', 'date'],
             'pan_number' => ['nullable', 'string', 'regex:/^[A-Za-z]{5}[0-9]{4}[A-Za-z]{1}$/'],
@@ -70,6 +81,10 @@ class DashboardController extends Controller
             'remove_photo' => ['nullable', 'boolean'],
             'current_password' => ['nullable', 'string'],
             'new_password' => ['nullable', 'string', 'min:8', 'confirmed'],
+        ], [
+            'mobile.regex' => 'Enter a valid 10-digit Indian mobile number.',
+            'pincode.regex' => 'Enter a valid 6-digit Indian PIN code.',
+            'pan_number.regex' => 'Enter a valid 10-character PAN number (e.g. ABCDE1234F).',
         ]);
 
         $result = $this->portalService->updateProfile(

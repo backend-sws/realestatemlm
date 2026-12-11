@@ -115,9 +115,31 @@
                         </select>
                     </div>
 
+                    @php
+                        $indiaStatesAdminCust = config('india_locations.states', []);
+                        $oldCustState = old('state');
+                        $oldCustDistrict = old('district');
+                    @endphp
                     <div>
                         <label for="cust-state" class="block text-xs font-semibold text-slate-700 mb-1.5">Select State</label>
-                        <input id="cust-state" type="text" name="state" value="{{ old('state') }}" placeholder="e.g. Uttar Pradesh, Bihar, Rajasthan" class="form-control">
+                        <select id="cust-state" name="state" class="form-control" data-searchable="true">
+                            <option value="">Select State</option>
+                            @foreach (array_keys($indiaStatesAdminCust) as $st)
+                                <option value="{{ $st }}" @selected($oldCustState === $st)>{{ $st }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="cust-district" class="block text-xs font-semibold text-slate-700 mb-1.5">Select District</label>
+                        <select id="cust-district" name="district" class="form-control" data-searchable="true">
+                            <option value="">Select District</option>
+                            @if ($oldCustState && isset($indiaStatesAdminCust[$oldCustState]))
+                                @foreach ($indiaStatesAdminCust[$oldCustState] as $dist)
+                                    <option value="{{ $dist }}" @selected($oldCustDistrict === $dist)>{{ $dist }}</option>
+                                @endforeach
+                            @endif
+                        </select>
                     </div>
 
                     <div>
@@ -132,12 +154,12 @@
 
                     <div>
                         <label for="cust-pan" class="block text-xs font-semibold text-slate-700 mb-1.5">PAN No</label>
-                        <input id="cust-pan" type="text" name="pan_number" value="{{ old('pan_number') }}" placeholder="XXXXX9999X" class="form-control uppercase">
+                        <input id="cust-pan" type="text" name="pan_number" maxlength="10" pattern="[A-Za-z]{5}[0-9]{4}[A-Za-z]{1}" title="Format: ABCDE1234F" value="{{ old('pan_number') }}" placeholder="XXXXX9999X" class="form-control uppercase">
                     </div>
 
                     <div>
                         <label for="cust-pin" class="block text-xs font-semibold text-slate-700 mb-1.5">Pincode</label>
-                        <input id="cust-pin" type="text" name="pincode" value="{{ old('pincode') }}" inputmode="numeric" class="form-control">
+                        <input id="cust-pin" type="text" name="pincode" maxlength="6" pattern="[1-9][0-9]{5}" title="Enter valid 6-digit Indian PIN code" placeholder="e.g. 800001" value="{{ old('pincode') }}" inputmode="numeric" class="form-control">
                     </div>
                 </div>
 
@@ -189,6 +211,29 @@
                 input.addEventListener('input', sync);
                 input.addEventListener('change', sync);
                 sync();
+            }
+
+            const indiaStates = @json(config('india_locations.states', []));
+            const stateSel = document.getElementById('cust-state');
+            const distSel = document.getElementById('cust-district');
+            const initialDist = @json(old('district'));
+            function populateCustDistricts(preserve) {
+                if (!stateSel || !distSel) return;
+                const list = indiaStates[stateSel.value] || [];
+                const target = preserve ? (initialDist || '') : '';
+                distSel.innerHTML = '<option value="">Select District</option>';
+                list.forEach(function (d) {
+                    const o = document.createElement('option');
+                    o.value = d;
+                    o.textContent = d;
+                    if (d === target) o.selected = true;
+                    distSel.appendChild(o);
+                });
+                distSel.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            if (stateSel && distSel) {
+                stateSel.addEventListener('change', function () { populateCustDistricts(false); });
+                populateCustDistricts(true);
             }
         })();
     </script>

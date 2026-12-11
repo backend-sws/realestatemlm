@@ -93,6 +93,16 @@ class CustomerPortalService extends BaseService
             ->latest()
             ->get();
 
+        $normalizedCustMobile = $this->normalizeMobile((string) $customer->mobile) ?? (string) $customer->mobile;
+        $myPlotInquiries = LandingInquiry::query()
+            ->where('inquiry_type', 'PLOT_CALLBACK')
+            ->where(function ($q) use ($normalizedCustMobile, $customer): void {
+                $q->where('normalized_mobile', $normalizedCustMobile)
+                    ->orWhere('notes', 'like', "%({$customer->email})%");
+            })
+            ->latest()
+            ->get();
+
         return [
             'customer' => $customer,
             'bookings' => $bookings,
@@ -104,6 +114,7 @@ class CustomerPortalService extends BaseService
                 'available_plots_count' => $availablePlots->count(),
             ],
             'availablePlots' => $availablePlots,
+            'myPlotInquiries' => $myPlotInquiries,
             'projects' => $projects,
             'tickets' => $tickets,
             'projectFilter' => $projectId,
@@ -240,6 +251,7 @@ class CustomerPortalService extends BaseService
                 'email' => $normalizedEmail,
                 'country' => isset($data['country']) ? trim((string) $data['country']) : $locked->country,
                 'state' => isset($data['state']) ? trim((string) $data['state']) : $locked->state,
+                'district' => isset($data['district']) ? trim((string) $data['district']) : $locked->district,
                 'city' => isset($data['city']) ? trim((string) $data['city']) : null,
                 'landmark' => isset($data['landmark']) ? trim((string) $data['landmark']) : $locked->landmark,
                 'pincode' => isset($data['pincode']) ? trim((string) $data['pincode']) : $locked->pincode,

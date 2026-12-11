@@ -119,7 +119,7 @@ class LeadManagementController extends Controller
             'country' => ['nullable', 'string', 'max:80'],
             'state' => ['nullable', 'string', 'max:100'],
             'city' => ['nullable', 'string', 'max:100'],
-            'pincode' => ['nullable', 'string', 'max:20'],
+            'pincode' => ['nullable', 'string', 'regex:/^[1-9][0-9]{5}$/'],
             'lead_date' => ['nullable', 'date'],
             'follow_up_date' => ['nullable', 'date'],
             'next_follow_up_date' => ['nullable', 'date'],

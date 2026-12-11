@@ -34,7 +34,7 @@ class StoreAdminAssociateRequest extends BaseFormRequest
             'district' => ['nullable', 'string', 'max:100'],
             'city' => ['nullable', 'string', 'max:100'],
             'landmark' => ['nullable', 'string', 'max:150'],
-            'pincode' => ['nullable', 'string', 'max:20'],
+            'pincode' => ['nullable', 'string', 'regex:/^[1-9][0-9]{5}$/'],
             'date_of_birth' => ['nullable', 'date'],
             'pan_number' => ['required', 'string', 'regex:/^[A-Za-z]{5}[0-9]{4}[A-Za-z]{1}$/'],
             'aadhar_number' => ['nullable', 'string', 'max:20'],

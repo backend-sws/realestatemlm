@@ -365,8 +365,16 @@
                                 @endif
                             </div>
 
+                            @php
+                                $alreadyInquired = $myPlotInquiries->contains(fn ($inq) => str_starts_with((string) $inq->plot_dimension, $plot->plot_number . ' '));
+                            @endphp
                             <form method="POST" action="{{ route('customer.plots.inquire', $plot) }}" class="space-y-2 pt-2 border-t border-slate-100">
                                 @csrf
+                                @if ($alreadyInquired)
+                                    <div class="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                                        ✓ Enquiry Submitted
+                                    </div>
+                                @endif
                                 <input name="notes" type="text" placeholder="Optional note (e.g. Weekend site visit)" class="form-control text-xs">
                                 <button type="submit" class="btn-secondary w-full justify-center">
                                     Request Callback / Book Visit
@@ -378,6 +386,54 @@
                             No available plots matched your current filters.
                         </div>
                     @endforelse
+                </div>
+
+                {{-- My Plot Enquiry History --}}
+                <div class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+                    <div class="admin-card-header px-5 py-3.5 flex items-center justify-between gap-2">
+                        <div>
+                            <h3 class="font-display text-sm font-bold text-slate-900">My Plot Enquiry History ({{ $myPlotInquiries->count() }})</h3>
+                            <p class="text-[11px] text-slate-500">Track all plot callback / site visit requests you have submitted.</p>
+                        </div>
+                    </div>
+                    <div class="p-4">
+                        <x-ui.table id="customer-plot-inquiries-table" caption="My Plot Enquiry Requests">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Date</th>
+                                    <th scope="col">Project / Location</th>
+                                    <th scope="col">Plot</th>
+                                    <th scope="col">Your Note</th>
+                                    <th scope="col">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse ($myPlotInquiries as $inq)
+                                    @php
+                                        $inqBadge = match ($inq->status) {
+                                            'CONVERTED' => 'bg-emerald-100 text-emerald-900',
+                                            'CONTACTED' => 'bg-sky-100 text-sky-900',
+                                            'ARCHIVED' => 'bg-slate-100 text-slate-700',
+                                            default => 'bg-amber-100 text-amber-900',
+                                        };
+                                    @endphp
+                                    <tr>
+                                        <td class="whitespace-nowrap text-xs text-slate-600">{{ $inq->created_at?->format('d M Y, h:i A') }}</td>
+                                        <th scope="row">{{ $inq->preferred_area }}</th>
+                                        <td data-label="Plot" class="font-semibold text-slate-800">{{ $inq->plot_dimension }}</td>
+                                        <td data-label="Your Note" class="text-xs text-slate-600">{{ $inq->notes }}</td>
+                                        <td data-label="Status">
+                                            <span class="rounded-full px-2.5 py-0.5 text-[11px] font-bold {{ $inqBadge }}">{{ $inq->status }}</span>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="5" class="text-center text-slate-500 py-6">You have not submitted any plot enquiry requests yet.</td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </x-ui.table>
+                    </div>
                 </div>
             </section>
         @endif
@@ -454,7 +510,7 @@
                         </div>
                         <div>
                             <label for="cust-mobile" class="block text-xs font-semibold text-slate-700 mb-1">Mobile Number *</label>
-                            <input id="cust-mobile" name="mobile" type="text" required value="{{ old('mobile', $customer->mobile) }}" class="form-control">
+                            <input id="cust-mobile" name="mobile" type="text" inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" title="Enter valid 10-digit Indian mobile number" required value="{{ old('mobile', $customer->mobile) }}" class="form-control">
                         </div>
                         <div>
                             <label for="cust-email" class="block text-xs font-semibold text-slate-700 mb-1">Email Address *</label>
@@ -475,15 +531,36 @@
                         </div>
                         <div>
                             <label for="cust-pan" class="block text-xs font-semibold text-slate-700 mb-1">PAN No.</label>
-                            <input id="cust-pan" name="pan_number" type="text" value="{{ old('pan_number', $customer->pan_number) }}" placeholder="XXXXX9999X" class="form-control uppercase">
+                            <input id="cust-pan" name="pan_number" type="text" maxlength="10" pattern="[A-Za-z]{5}[0-9]{4}[A-Za-z]{1}" title="Format: ABCDE1234F" value="{{ old('pan_number', $customer->pan_number) }}" placeholder="XXXXX9999X" class="form-control uppercase">
                         </div>
                         <div>
                             <label for="cust-country" class="block text-xs font-semibold text-slate-700 mb-1">Country</label>
                             <input id="cust-country" name="country" type="text" value="{{ old('country', $customer->country ?? 'India') }}" class="form-control">
                         </div>
+                        @php
+                            $indiaStatesCust = config('india_locations.states', []);
+                            $selectedCustState = old('state', $customer->state);
+                            $selectedCustDistrict = old('district', $customer->district);
+                        @endphp
                         <div>
-                            <label for="cust-state" class="block text-xs font-semibold text-slate-700 mb-1">State</label>
-                            <input id="cust-state" name="state" type="text" value="{{ old('state', $customer->state) }}" class="form-control">
+                            <label for="cust-portal-state" class="block text-xs font-semibold text-slate-700 mb-1">Select State</label>
+                            <select id="cust-portal-state" name="state" class="form-control" data-searchable="true">
+                                <option value="">Select State</option>
+                                @foreach (array_keys($indiaStatesCust) as $st)
+                                    <option value="{{ $st }}" @selected($selectedCustState === $st)>{{ $st }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label for="cust-portal-district" class="block text-xs font-semibold text-slate-700 mb-1">Select District</label>
+                            <select id="cust-portal-district" name="district" class="form-control" data-searchable="true">
+                                <option value="">Select District</option>
+                                @if ($selectedCustState && isset($indiaStatesCust[$selectedCustState]))
+                                    @foreach ($indiaStatesCust[$selectedCustState] as $dist)
+                                        <option value="{{ $dist }}" @selected($selectedCustDistrict === $dist)>{{ $dist }}</option>
+                                    @endforeach
+                                @endif
+                            </select>
                         </div>
                         <div>
                             <label for="cust-city" class="block text-xs font-semibold text-slate-700 mb-1">City</label>
@@ -495,7 +572,7 @@
                         </div>
                         <div>
                             <label for="cust-pin" class="block text-xs font-semibold text-slate-700 mb-1">Pincode</label>
-                            <input id="cust-pin" name="pincode" type="text" value="{{ old('pincode', $customer->pincode) }}" class="form-control">
+                            <input id="cust-pin" name="pincode" type="text" inputmode="numeric" maxlength="6" pattern="[1-9][0-9]{5}" title="Enter valid 6-digit Indian PIN code" placeholder="e.g. 800001" value="{{ old('pincode', $customer->pincode) }}" class="form-control">
                         </div>
                         <div>
                             <label for="cust-address" class="block text-xs font-semibold text-slate-700 mb-1">Residential Address</label>
@@ -630,4 +707,33 @@
             </div>
         @endif
     </div>
+
+    <script>
+        (function () {
+            const indiaStates = @json(config('india_locations.states', []));
+            const stateSel = document.getElementById('cust-portal-state');
+            const districtSel = document.getElementById('cust-portal-district');
+            const initialDistrict = @json(old('district', $customer->district));
+
+            function syncDistricts(preserve) {
+                if (!stateSel || !districtSel) return;
+                const list = indiaStates[stateSel.value] || [];
+                const target = preserve ? (initialDistrict || '') : '';
+                districtSel.innerHTML = '<option value="">Select District</option>';
+                list.forEach(function (d) {
+                    const o = document.createElement('option');
+                    o.value = d;
+                    o.textContent = d;
+                    if (d === target) o.selected = true;
+                    districtSel.appendChild(o);
+                });
+                districtSel.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+
+            if (stateSel && districtSel) {
+                stateSel.addEventListener('change', function () { syncDistricts(false); });
+                syncDistricts(true);
+            }
+        })();
+    </script>
 @endsection

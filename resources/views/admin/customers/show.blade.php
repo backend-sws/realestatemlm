@@ -193,6 +193,44 @@
                         </x-ui.table>
                     </div>
                 </section>
+
+                {{-- Customer Plot Enquiry Requests --}}
+                <section class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+                    <div class="admin-card-header px-5 py-3.5 flex items-center justify-between gap-2">
+                        <h3 class="font-display text-sm font-bold text-slate-900">Plot Enquiry Requests ({{ $plotInquiries->count() }})</h3>
+                        <a href="{{ route('admin.landing-cms.index', ['tab' => 'inquiries']) }}" class="text-xs font-semibold text-[#034F2F] hover:underline">Manage in Inquiries →</a>
+                    </div>
+                    <div class="p-4">
+                        <x-ui.table id="admin-customer-plot-inquiries-table" caption="Customer Plot Enquiry Requests">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Date</th>
+                                    <th scope="col">Project / Location</th>
+                                    <th scope="col">Plot</th>
+                                    <th scope="col">Notes</th>
+                                    <th scope="col">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse ($plotInquiries as $inq)
+                                    <tr>
+                                        <td class="whitespace-nowrap text-xs text-slate-600">{{ $inq->created_at?->format('d M Y, h:i A') }}</td>
+                                        <th scope="row">{{ $inq->preferred_area }}</th>
+                                        <td data-label="Plot" class="font-semibold">{{ $inq->plot_dimension }}</td>
+                                        <td data-label="Notes" class="text-xs text-slate-600">{{ $inq->notes }}</td>
+                                        <td data-label="Status">
+                                            <span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">{{ $inq->status }}</span>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="5" class="text-center text-slate-500 py-5">No plot enquiry requests submitted by this customer.</td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </x-ui.table>
+                    </div>
+                </section>
             </div>
         </div>
     </div>

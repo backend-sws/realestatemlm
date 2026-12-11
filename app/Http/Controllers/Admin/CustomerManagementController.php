@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Associate;
 use App\Models\AuditLog;
 use App\Models\Booking;
+use App\Models\LandingInquiry;
 use App\Models\Lead;
 use App\Models\SupportTicket;
 use App\Models\User;
@@ -155,10 +156,11 @@ class CustomerManagementController extends Controller
             'address' => ['nullable', 'string', 'max:500'],
             'country' => ['nullable', 'string', 'max:80'],
             'state' => ['nullable', 'string', 'max:100'],
+            'district' => ['nullable', 'string', 'max:100'],
             'city' => ['nullable', 'string', 'max:100'],
             'landmark' => ['nullable', 'string', 'max:150'],
             'pan_number' => ['nullable', 'string', 'regex:/^[A-Za-z]{5}[0-9]{4}[A-Za-z]{1}$/'],
-            'pincode' => ['nullable', 'string', 'max:20'],
+            'pincode' => ['nullable', 'string', 'regex:/^[1-9][0-9]{5}$/'],
             'date_of_birth' => ['nullable', 'date'],
             'nominee_name' => ['nullable', 'string', 'max:150'],
             'nominee_relation' => ['nullable', 'string', 'max:80'],
@@ -195,6 +197,7 @@ class CustomerManagementController extends Controller
                 'address' => $validated['address'] ?? null,
                 'country' => $validated['country'] ?? 'India',
                 'state' => $validated['state'] ?? null,
+                'district' => $validated['district'] ?? null,
                 'city' => $validated['city'] ?? null,
                 'landmark' => $validated['landmark'] ?? null,
                 'pincode' => $validated['pincode'] ?? null,
@@ -267,6 +270,16 @@ class CustomerManagementController extends Controller
             ->latest()
             ->get();
 
+        $normalizedCustMobile = $this->normalizeMobile((string) $customer->mobile) ?? (string) $customer->mobile;
+        $plotInquiries = LandingInquiry::query()
+            ->where('inquiry_type', 'PLOT_CALLBACK')
+            ->where(function ($q) use ($normalizedCustMobile, $customer): void {
+                $q->where('normalized_mobile', $normalizedCustMobile)
+                    ->orWhere('notes', 'like', "%({$customer->email})%");
+            })
+            ->latest()
+            ->get();
+
         $payments = $bookings->flatMap(function (Booking $bk) {
             return $bk->payments->map(function ($pmt) use ($bk) {
                 $pmt->booking_number_label = $bk->booking_number;
@@ -289,6 +302,7 @@ class CustomerManagementController extends Controller
                 'balance_due' => max(0.0, $netTotal - $paidTotal),
             ],
             'tickets' => $tickets,
+            'plotInquiries' => $plotInquiries,
         ]);
     }
 

@@ -189,7 +189,7 @@ class DashboardController extends Controller
             'state' => ['nullable', 'string', 'max:100'],
             'city' => ['nullable', 'string', 'max:100'],
             'landmark' => ['nullable', 'string', 'max:150'],
-            'pincode' => ['nullable', 'string', 'max:20'],
+            'pincode' => ['nullable', 'string', 'regex:/^[1-9][0-9]{5}$/'],
             'address' => ['nullable', 'string', 'max:255'],
             'nominee_name' => ['nullable', 'string', 'max:150'],
             'nominee_relation' => ['nullable', 'string', 'max:80'],

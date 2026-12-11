@@ -24,6 +24,7 @@ use Illuminate\Notifications\Notifiable;
     'profile_photo_path',
     'city',
     'state',
+    'district',
     'country',
     'landmark',
     'pincode',
