@@ -272,12 +272,47 @@ class BookingService extends BaseService
 
         return $this->runInTransaction(function () use ($actor, $booking, $refundAmount, $reason): ServiceResult {
             $locked = Booking::query()->with('plot')->lockForUpdate()->findOrFail($booking->id);
+            $totalPaid = $locked->totalPaidAmount();
 
             if ($locked->cancelled_at !== null) {
-                throw new BusinessRuleException('This booking is already cancelled.', 'BOOKING_ALREADY_CANCELLED');
+                $alreadyRefunded = round((float) $locked->refund_amount, 2);
+                $remainingRefundable = round(max(0.0, $totalPaid - $alreadyRefunded), 2);
+
+                if ($refundAmount <= 0 || $remainingRefundable <= 0.0) {
+                    throw new BusinessRuleException('This booking is already cancelled.', 'BOOKING_ALREADY_CANCELLED');
+                }
+
+                if ($refundAmount > $remainingRefundable + 0.01) {
+                    throw new BusinessRuleException(
+                        'Additional refund (₹'.number_format($refundAmount, 2).') exceeds remaining refundable amount (₹'.number_format($remainingRefundable, 2).').',
+                        'REFUND_EXCEEDS_PAID',
+                    );
+                }
+
+                $newRefundTotal = round($alreadyRefunded + $refundAmount, 2);
+                $locked->update([
+                    'status' => PlotStatus::Refunded,
+                    'refund_amount' => $newRefundTotal,
+                ]);
+                $locked->plot->update([
+                    'status' => PlotStatus::Refunded,
+                ]);
+
+                $this->recordAudit(
+                    action: 'BOOKING_ADDITIONAL_REFUND',
+                    entityType: Booking::class,
+                    entityId: $locked->id,
+                    before: ['refund_amount' => $alreadyRefunded],
+                    after: ['refund_amount' => $newRefundTotal, 'tranche_amount' => $refundAmount],
+                    reason: $reason,
+                );
+
+                return $this->ok(
+                    'Additional refund of ₹'.number_format($refundAmount, 2)." recorded for {$locked->booking_number}. Total refunded: ₹".number_format($newRefundTotal, 2).'.',
+                    $locked->fresh(),
+                );
             }
 
-            $totalPaid = $locked->totalPaidAmount();
             if ($refundAmount > $totalPaid + 0.01) {
                 throw new BusinessRuleException(
                     'Refund amount (₹'.number_format($refundAmount, 2).') cannot exceed total paid amount (₹'.number_format($totalPaid, 2).').',

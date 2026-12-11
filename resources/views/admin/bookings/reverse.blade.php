@@ -22,9 +22,20 @@
                         <select id="reverse-booking-no" name="booking_number" required class="form-control" data-searchable="true">
                             <option value="">Select Booking</option>
                             @foreach ($activeBookings as $bk)
-                                @php $paidBk = $bk->totalPaidAmount(); @endphp
-                                <option value="{{ $bk->booking_number }}" data-paid="{{ $paidBk }}" @selected(old('booking_number') === $bk->booking_number)>
-                                    {{ $bk->booking_number }} — {{ $bk->lead?->name }} ({{ $bk->plot?->plot_number }}) — Paid: ₹{{ number_format($paidBk, 0) }}
+                                @php
+                                    $paidBk = $bk->totalPaidAmount();
+                                    $refundedBk = (float) ($bk->refund_amount ?? 0);
+                                    $remainingBk = max(0.0, $paidBk - $refundedBk);
+                                @endphp
+                                <option
+                                    value="{{ $bk->booking_number }}"
+                                    data-paid="{{ $paidBk }}"
+                                    data-refunded="{{ $refundedBk }}"
+                                    data-remaining="{{ $remainingBk }}"
+                                    data-cancelled="{{ $bk->cancelled_at ? '1' : '0' }}"
+                                    @selected(old('booking_number') === $bk->booking_number)
+                                >
+                                    {{ $bk->booking_number }} — {{ $bk->lead?->name }} ({{ $bk->plot?->plot_number }}) — Paid: ₹{{ number_format($paidBk, 0) }}@if ($bk->cancelled_at) | Refunded: ₹{{ number_format($refundedBk, 0) }} | Rem: ₹{{ number_format($remainingBk, 0) }}@endif
                                 </option>
                             @endforeach
                         </select>
@@ -61,9 +72,17 @@
             function syncPaidHint() {
                 const opt = sel.options[sel.selectedIndex];
                 const paid = opt ? parseFloat(opt.dataset.paid || '0') : 0;
+                const refunded = opt ? parseFloat(opt.dataset.refunded || '0') : 0;
+                const remaining = opt ? parseFloat(opt.dataset.remaining || '0') : 0;
+                const isCancelled = opt && opt.dataset.cancelled === '1';
+
                 if (sel.value && !isNaN(paid)) {
-                    hint.textContent = 'Total Paid by Customer: ₹' + paid.toLocaleString('en-IN', { minimumFractionDigits: 2 }) + ' (all booking commissions will also be reversed).';
-                    if (refundInput) refundInput.max = paid;
+                    if (isCancelled) {
+                        hint.textContent = 'Already Cancelled | Paid: ₹' + paid.toLocaleString('en-IN', { minimumFractionDigits: 2 }) + ' | Refunded: ₹' + refunded.toLocaleString('en-IN', { minimumFractionDigits: 2 }) + ' | Remaining Refundable: ₹' + remaining.toLocaleString('en-IN', { minimumFractionDigits: 2 });
+                    } else {
+                        hint.textContent = 'Total Paid by Customer: ₹' + paid.toLocaleString('en-IN', { minimumFractionDigits: 2 }) + ' (all booking commissions will also be reversed).';
+                    }
+                    if (refundInput) refundInput.max = remaining;
                 } else {
                     hint.textContent = "Select a booking to view customer's paid amount (max refundable).";
                     if (refundInput) refundInput.removeAttribute('max');

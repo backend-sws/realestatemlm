@@ -262,11 +262,18 @@ class FlexiBookingController extends Controller
     public function reverseForm(): View
     {
         $activeBookings = Booking::query()
-            ->with(['lead', 'plot.project'])
-            ->whereNull('cancelled_at')
+            ->with(['lead', 'plot.project', 'payments'])
             ->latest()
-            ->limit(50)
-            ->get();
+            ->limit(100)
+            ->get()
+            ->filter(function (Booking $bk): bool {
+                if ($bk->cancelled_at === null) {
+                    return true;
+                }
+
+                return ($bk->totalPaidAmount() - (float) $bk->refund_amount) > 0.01;
+            })
+            ->values();
 
         return view('admin.bookings.reverse', [
             'activeBookings' => $activeBookings,
