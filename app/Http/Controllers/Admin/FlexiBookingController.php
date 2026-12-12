@@ -59,6 +59,7 @@ class FlexiBookingController extends Controller
         $associates = Associate::query()
             ->with('user')
             ->where('status', 'ACTIVE')
+            ->whereNull('leadership_type')
             ->orderBy('associate_code')
             ->get();
 
@@ -107,6 +108,11 @@ class FlexiBookingController extends Controller
             'transaction_id' => ['nullable', 'string', 'max:120'],
             'bank_name' => ['nullable', 'string', 'max:120'],
         ]);
+
+        $seller = Associate::query()->findOrFail($validated['seller_associate_id']);
+        if ($seller->isLeadershipAccount()) {
+            return back()->withInput()->withErrors(['seller_associate_id' => 'Director and Company ID accounts cannot sell plots directly.']);
+        }
 
         $leadId = $validated['customer_lead_id'] ?? null;
         if ($leadId === null) {
@@ -257,6 +263,7 @@ class FlexiBookingController extends Controller
         $associates = Associate::query()
             ->with('user')
             ->where('status', 'ACTIVE')
+            ->whereNull('leadership_type')
             ->orderBy('associate_code')
             ->get();
 
@@ -314,6 +321,11 @@ class FlexiBookingController extends Controller
             'bank_name' => ['nullable', 'string', 'max:120'],
             'reason' => ['required', 'string', 'min:3', 'max:255'],
         ]);
+
+        $seller = Associate::query()->findOrFail($validated['seller_associate_id']);
+        if ($seller->isLeadershipAccount()) {
+            return back()->withInput()->withErrors(['seller_associate_id' => 'Director and Company ID accounts cannot sell plots directly.']);
+        }
 
         $booking->load(['plot', 'lead', 'payments' => fn ($q) => $q->orderBy('installment_no')]);
 

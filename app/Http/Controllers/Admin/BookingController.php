@@ -78,7 +78,7 @@ class BookingController extends Controller
             ],
             'leads' => Lead::query()->whereNotIn('status', ['CLOSED', 'DUPLICATE_PENDING'])->orderByDesc('id')->get(),
             'availablePlots' => Plot::query()->with('project')->whereIn('status', [PlotStatus::Available->value, PlotStatus::Held->value])->get(),
-            'associates' => Associate::query()->with('user')->where('status', 'ACTIVE')->get(),
+            'associates' => Associate::query()->with('user')->where('status', 'ACTIVE')->whereNull('leadership_type')->get(),
             'banks' => CompanySettings::query()->latest('policy_version')->first()?->resolvedBankLabels() ?? [],
             'plotStatuses' => PlotStatus::cases(),
             'search' => $search,

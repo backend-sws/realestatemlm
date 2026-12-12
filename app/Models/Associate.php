@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'referral_clicks',
     'sponsor_id',
     'rank_slab_id',
+    'leadership_type',
     'father_husband_name',
     'gender',
     'religion',
@@ -134,8 +135,29 @@ class Associate extends Model
         return $this->hasMany(LandingInquiry::class, 'referred_by_associate_id')->latest();
     }
 
+    public const LEADERSHIP_DIRECTOR_1 = 'DIRECTOR_1';
+
+    public const LEADERSHIP_DIRECTOR_2 = 'DIRECTOR_2';
+
+    public const LEADERSHIP_COMPANY_ID = 'COMPANY_ID';
+
     public function isActive(): bool
     {
         return strtoupper((string) $this->status) === 'ACTIVE';
+    }
+
+    public function isLeadershipAccount(): bool
+    {
+        return $this->leadership_type !== null && $this->leadership_type !== '';
+    }
+
+    public function leadershipLabel(): ?string
+    {
+        return match ($this->leadership_type) {
+            self::LEADERSHIP_DIRECTOR_1 => 'Director 1 (1% Fixed)',
+            self::LEADERSHIP_DIRECTOR_2 => 'Director 2 (1% Fixed)',
+            self::LEADERSHIP_COMPANY_ID => 'Company ID (1% Fixed)',
+            default => null,
+        };
     }
 }

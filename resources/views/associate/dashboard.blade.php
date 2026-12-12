@@ -22,7 +22,9 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-1.5">
-                <button type="button" command="show-modal" commandfor="assoc-lead-modal" class="btn-primary btn-sm">+ Register Client Lead</button>
+                @unless ($associate->isLeadershipAccount())
+                    <button type="button" command="show-modal" commandfor="assoc-lead-modal" class="btn-primary btn-sm">+ Register Client Lead</button>
+                @endunless
                 <button type="button" command="show-modal" commandfor="assoc-ticket-modal" class="btn-secondary btn-sm">+ Support Ticket</button>
                 <a href="{{ route('associate.dashboard', ['tab' => 'income']) }}" class="btn-secondary btn-sm">Income Statement</a>
             </div>
@@ -111,7 +113,8 @@
             </section>
 
             <div class="grid gap-6 lg:grid-cols-12 items-start">
-                {{-- Referral Links, Tracking & Direct WhatsApp / Social Share --}}
+                {{-- Referral Links, Tracking & Direct WhatsApp / Social Share (temporarily hidden) --}}
+                @if (false)
                 <section class="lg:col-span-12 rounded-2xl border border-emerald-200 bg-white p-4 sm:p-6 shadow-sm space-y-5">
                     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
                         <div>
@@ -189,6 +192,7 @@
                         </div>
                     </div>
                 </section>
+                @endif
 
                 {{-- Rank Progress Card --}}
                 <section class="lg:col-span-7 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">

@@ -287,114 +287,172 @@ class PlotManagementController extends Controller
 
     public function storePlots(Request $request): RedirectResponse
     {
-        $validated = $request->validate([
+        $projectValidated = $request->validate([
             'project_id' => ['required', 'integer', 'exists:projects,id'],
             'project_block_id' => ['required', 'integer', 'exists:project_blocks,id'],
-            'property_type' => ['required', 'string', 'max:80'],
-            'plot_no_from' => ['required', 'integer', 'min:1', 'max:99999'],
-            'plot_no_to' => ['nullable', 'integer', 'gte:plot_no_from', 'max:99999'],
-            'area' => ['required', 'numeric', 'min:50', 'max:1000000'],
-            'facing' => ['nullable', 'string', 'max:50'],
-            'width_ft' => ['nullable', 'numeric', 'min:1', 'max:5000'],
-            'length_ft' => ['nullable', 'numeric', 'min:1', 'max:5000'],
-            'plc_charge_id' => ['nullable', 'integer', 'exists:plc_charges,id'],
-            'suffix' => ['nullable', 'string', 'max:20'],
-            'rate_per_sqft' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
         ]);
 
-        $block = ProjectBlock::query()
-            ->where('id', $validated['project_block_id'])
-            ->where('project_id', $validated['project_id'])
-            ->firstOrFail();
-
-        $from = (int) $validated['plot_no_from'];
-        $to = (int) ($validated['plot_no_to'] ?: $from);
-        if (($to - $from + 1) > 200) {
-            return back()->withInput()->withErrors(['plot_no_to' => 'You can generate at most 200 plots in one batch.']);
+        if ($request->has('ranges')) {
+            $rangesValidated = $request->validate([
+                'ranges' => ['required', 'array', 'min:1', 'max:20'],
+                'ranges.*.property_type' => ['required', 'string', 'max:80'],
+                'ranges.*.plot_no_from' => ['required', 'integer', 'min:1', 'max:99999'],
+                'ranges.*.plot_no_to' => ['nullable', 'integer', 'min:1', 'max:99999'],
+                'ranges.*.area' => ['required', 'numeric', 'min:50', 'max:1000000'],
+                'ranges.*.width_ft' => ['nullable', 'numeric', 'min:1', 'max:5000'],
+                'ranges.*.length_ft' => ['nullable', 'numeric', 'min:1', 'max:5000'],
+                'ranges.*.plc_charge_id' => ['nullable', 'integer', 'exists:plc_charges,id'],
+                'ranges.*.suffix' => ['nullable', 'string', 'max:20'],
+                'ranges.*.rate_per_sqft' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
+            ]);
+            $rawRanges = $rangesValidated['ranges'];
+        } else {
+            $singleValidated = $request->validate([
+                'property_type' => ['required', 'string', 'max:80'],
+                'plot_no_from' => ['required', 'integer', 'min:1', 'max:99999'],
+                'plot_no_to' => ['nullable', 'integer', 'gte:plot_no_from', 'max:99999'],
+                'area' => ['required', 'numeric', 'min:50', 'max:1000000'],
+                'facing' => ['nullable', 'string', 'max:50'],
+                'width_ft' => ['nullable', 'numeric', 'min:1', 'max:5000'],
+                'length_ft' => ['nullable', 'numeric', 'min:1', 'max:5000'],
+                'plc_charge_id' => ['nullable', 'integer', 'exists:plc_charges,id'],
+                'suffix' => ['nullable', 'string', 'max:20'],
+                'rate_per_sqft' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
+            ]);
+            $rawRanges = [$singleValidated];
         }
 
-        $suffix = isset($validated['suffix']) ? trim($validated['suffix']) : '';
-        $plc = ! empty($validated['plc_charge_id'])
-            ? PlcCharge::query()->find($validated['plc_charge_id'])
-            : null;
-        $isCorner = $plc !== null && str_contains(strtoupper($plc->name), 'CORNER');
-        $area = (float) $validated['area'];
-        $rate = isset($validated['rate_per_sqft']) && (float) $validated['rate_per_sqft'] > 0
-            ? (float) $validated['rate_per_sqft']
-            : 1200.0;
-        $basePrice = round($area * $rate, 2);
-        $plcAmount = 0.0;
-        if ($plc !== null) {
-            $plcAmount = $plc->charge_type === 'PERCENTAGE'
-                ? round($basePrice * ((float) $plc->amount / 100), 2)
-                : round((float) $plc->amount * $area, 2);
+        $block = ProjectBlock::query()
+            ->where('id', $projectValidated['project_block_id'])
+            ->where('project_id', $projectValidated['project_id'])
+            ->firstOrFail();
+
+        $totalRequested = 0;
+        $batchNumbers = [];
+        $preparedRanges = [];
+
+        foreach ($rawRanges as $idx => $range) {
+            $from = (int) $range['plot_no_from'];
+            $to = (int) ($range['plot_no_to'] ?: $from);
+
+            if ($to < $from) {
+                return back()->withInput()->withErrors([
+                    "ranges.{$idx}.plot_no_to" => 'Plot No To must be greater than or equal to Plot No From.',
+                ]);
+            }
+
+            $totalRequested += ($to - $from + 1);
+            if ($totalRequested > 300) {
+                return back()->withInput()->withErrors([
+                    'ranges' => 'You can generate at most 300 plots across all ranges in one batch.',
+                ]);
+            }
+
+            $suffix = isset($range['suffix']) ? trim((string) $range['suffix']) : '';
+            for ($num = $from; $num <= $to; $num++) {
+                $plotNumber = $block->name.'-'.$num.($suffix !== '' ? '-'.$suffix : '');
+                if (isset($batchNumbers[$plotNumber])) {
+                    return back()->withInput()->withErrors([
+                        "ranges.{$idx}.plot_no_from" => "Plot number {$plotNumber} overlaps with another range in this batch.",
+                    ]);
+                }
+                $batchNumbers[$plotNumber] = true;
+            }
+
+            $plc = ! empty($range['plc_charge_id'])
+                ? PlcCharge::query()->find($range['plc_charge_id'])
+                : null;
+            $isCorner = $plc !== null && str_contains(strtoupper($plc->name), 'CORNER');
+            $area = (float) $range['area'];
+            $rate = isset($range['rate_per_sqft']) && (float) $range['rate_per_sqft'] > 0
+                ? (float) $range['rate_per_sqft']
+                : 1200.0;
+            $basePrice = round($area * $rate, 2);
+            $plcAmount = 0.0;
+            if ($plc !== null) {
+                $plcAmount = $plc->charge_type === 'PERCENTAGE'
+                    ? round($basePrice * ((float) $plc->amount / 100), 2)
+                    : round((float) $plc->amount * $area, 2);
+            }
+
+            $preparedRanges[] = [
+                'from' => $from,
+                'to' => $to,
+                'suffix' => $suffix,
+                'property_type' => $range['property_type'],
+                'area' => $area,
+                'width_ft' => $range['width_ft'] ?? null,
+                'length_ft' => $range['length_ft'] ?? null,
+                'facing' => $range['facing'] ?? null,
+                'plc_charge_id' => $range['plc_charge_id'] ?? null,
+                'is_corner' => $isCorner,
+                'base_price' => $basePrice,
+                'plc_amount' => $plcAmount,
+            ];
         }
 
         $createdCount = 0;
         $skippedCount = 0;
 
         DB::transaction(function () use (
-            $from,
-            $to,
+            $preparedRanges,
             $block,
-            $suffix,
-            $validated,
-            $area,
-            $basePrice,
-            $plcAmount,
-            $isCorner,
+            $projectValidated,
             &$createdCount,
             &$skippedCount
         ): void {
-            for ($num = $from; $num <= $to; $num++) {
-                $plotNumber = $block->name.'-'.$num.($suffix !== '' ? '-'.$suffix : '');
+            foreach ($preparedRanges as $range) {
+                for ($num = $range['from']; $num <= $range['to']; $num++) {
+                    $plotNumber = $block->name.'-'.$num.($range['suffix'] !== '' ? '-'.$range['suffix'] : '');
 
-                $exists = Plot::query()
-                    ->where('project_id', $validated['project_id'])
-                    ->where('plot_number', $plotNumber)
-                    ->exists();
+                    $exists = Plot::query()
+                        ->where('project_id', $projectValidated['project_id'])
+                        ->where('plot_number', $plotNumber)
+                        ->exists();
 
-                if ($exists) {
-                    $skippedCount++;
+                    if ($exists) {
+                        $skippedCount++;
 
-                    continue;
+                        continue;
+                    }
+
+                    Plot::query()->create([
+                        'project_id' => $projectValidated['project_id'],
+                        'project_block_id' => $block->id,
+                        'plot_number' => $plotNumber,
+                        'suffix' => $range['suffix'] !== '' ? $range['suffix'] : null,
+                        'block_sector' => $block->name,
+                        'property_type' => $range['property_type'],
+                        'area' => $range['area'],
+                        'unit' => 'SQ_FT',
+                        'width_ft' => $range['width_ft'],
+                        'length_ft' => $range['length_ft'],
+                        'facing' => $range['facing'],
+                        'plc_charge_id' => $range['plc_charge_id'],
+                        'is_corner' => $range['is_corner'],
+                        'base_price' => $range['base_price'],
+                        'premium_discount' => $range['plc_amount'],
+                        'status' => PlotStatus::Available,
+                    ]);
+                    $createdCount++;
                 }
-
-                Plot::query()->create([
-                    'project_id' => $validated['project_id'],
-                    'project_block_id' => $block->id,
-                    'plot_number' => $plotNumber,
-                    'suffix' => $suffix !== '' ? $suffix : null,
-                    'block_sector' => $block->name,
-                    'property_type' => $validated['property_type'],
-                    'area' => $area,
-                    'unit' => 'SQ_FT',
-                    'width_ft' => $validated['width_ft'] ?? null,
-                    'length_ft' => $validated['length_ft'] ?? null,
-                    'facing' => $validated['facing'] ?? null,
-                    'plc_charge_id' => $validated['plc_charge_id'] ?? null,
-                    'is_corner' => $isCorner,
-                    'base_price' => $basePrice,
-                    'premium_discount' => $plcAmount,
-                    'status' => PlotStatus::Available,
-                ]);
-                $createdCount++;
             }
         });
 
-        $message = $createdCount.' plot(s) added successfully.';
+        $message = $createdCount.' plot(s) added successfully across '.count($preparedRanges).' range(s).';
         if ($skippedCount > 0) {
             $message .= ' '.$skippedCount.' duplicate plot number(s) skipped.';
         }
 
         $this->recordAudit('PLOTS_BATCH_CREATED', ProjectBlock::class, $block->id, after: [
-            'project_id' => $validated['project_id'],
+            'project_id' => $projectValidated['project_id'],
             'block' => $block->name,
+            'ranges_count' => count($preparedRanges),
             'created_count' => $createdCount,
             'skipped_count' => $skippedCount,
         ]);
 
-        return redirect()->route('admin.plot-management.report', ['project_id' => $validated['project_id'], 'project_block_id' => $block->id])
+        return redirect()->route('admin.plot-management.report', ['project_id' => $projectValidated['project_id'], 'project_block_id' => $block->id])
             ->with('status', $message);
     }
 
@@ -446,8 +504,8 @@ class PlotManagementController extends Controller
     public function updatePlotQuick(Request $request, Plot $plot): RedirectResponse
     {
         $validated = $request->validate([
+            'plot_number' => ['required', 'string', 'max:50'],
             'area' => ['required', 'numeric', 'min:50', 'max:1000000'],
-            'facing' => ['nullable', 'string', 'max:50'],
             'width_ft' => ['nullable', 'numeric', 'min:1', 'max:5000'],
             'length_ft' => ['nullable', 'numeric', 'min:1', 'max:5000'],
             'property_type' => ['nullable', 'string', 'max:80'],
@@ -455,6 +513,17 @@ class PlotManagementController extends Controller
             'base_price' => ['required', 'numeric', 'min:0'],
         ]);
 
+        $duplicateExists = Plot::query()
+            ->where('project_id', $plot->project_id)
+            ->where('plot_number', trim($validated['plot_number']))
+            ->where('id', '!=', $plot->id)
+            ->exists();
+
+        if ($duplicateExists) {
+            return back()->withErrors(['plot_number' => 'Plot number '.$validated['plot_number'].' already exists in this project.']);
+        }
+
+        $validated['plot_number'] = trim($validated['plot_number']);
         $plot->update($validated);
 
         return back()->with('status', 'Plot '.$plot->plot_number.' updated.');

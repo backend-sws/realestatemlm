@@ -59,7 +59,7 @@
                                 <th scope="row">{{ $assoc->associate_code }}</th>
                                 <td data-label="Name" class="font-semibold text-[#001935]">{{ $assoc->user?->name }}</td>
                                 <td data-label="Sponsor">{{ $assoc->sponsor?->associate_code ?? 'Root' }}</td>
-                                <td data-label="Rank">{{ $assoc->rankSlab?->name ?? 'Standard' }}</td>
+                                <td data-label="Rank">{{ $assoc->isLeadershipAccount() ? $assoc->leadershipLabel() : ($assoc->rankSlab?->name ?? 'Standard') }}</td>
                                 <td data-label="Bookings">{{ (int) ($biz->booking_count ?? 0) }}</td>
                                 <td data-label="Self Business" class="font-bold text-[#034F2F]">₹{{ number_format((float) ($biz->total_business ?? 0), 2) }}</td>
                                 <td data-label="Commission" class="font-bold text-[#c25500]">₹{{ number_format((float) ($comm->total_commission ?? 0), 2) }}</td>

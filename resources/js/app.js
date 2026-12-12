@@ -1444,26 +1444,27 @@ function initGenealogyCanvases() {
                 const isMatch = matchesSearch(node);
                 const hasChildren = (node.children || []).length > 0;
                 const isCollapsed = collapsedIds.has(node.id);
+                const isRed = Boolean(node.is_inactive_red);
                 const kycOk = String(node.kyc_status || '').toLowerCase() === 'verified';
 
                 // Card Drop Shadow
                 ctx.save();
-                ctx.shadowColor = isMatch ? 'rgba(245, 158, 11, 0.35)' : 'rgba(15, 23, 42, 0.08)';
-                ctx.shadowBlur = isSelected || isMatch ? 16 : 10;
+                ctx.shadowColor = isRed ? 'rgba(220, 38, 38, 0.25)' : (isMatch ? 'rgba(245, 158, 11, 0.35)' : 'rgba(15, 23, 42, 0.08)');
+                ctx.shadowBlur = isSelected || isMatch || isRed ? 16 : 10;
                 ctx.shadowOffsetY = 4;
                 roundRectPath(ctx, x, y, CARD_W, CARD_H, 12);
-                ctx.fillStyle = '#ffffff';
+                ctx.fillStyle = isRed ? '#fef2f2' : '#ffffff';
                 ctx.fill();
                 ctx.restore();
 
                 // Outer Border
                 roundRectPath(ctx, x, y, CARD_W, CARD_H, 12);
-                ctx.lineWidth = isMatch ? 2.8 : (isSelected ? 2.4 : 1.2);
-                ctx.strokeStyle = isMatch ? '#d97706' : (isSelected ? '#059669' : '#cbd5e1');
+                ctx.lineWidth = isMatch || isRed ? 2.4 : (isSelected ? 2.4 : 1.2);
+                ctx.strokeStyle = isRed ? '#dc2626' : (isMatch ? '#d97706' : (isSelected ? '#059669' : '#cbd5e1'));
                 ctx.stroke();
 
                 // Header Band
-                const headerColor = depth === 0 ? '#064e3b' : (depth === 1 ? '#0f766e' : '#0369a1');
+                const headerColor = isRed ? '#b91c1c' : (depth === 0 ? '#064e3b' : (depth === 1 ? '#0f766e' : '#0369a1'));
                 ctx.save();
                 roundRectPath(ctx, x, y, CARD_W, 28, 12);
                 ctx.clip();

@@ -49,6 +49,7 @@ class CompanySettingsService extends BaseService
 
             $settings->update([
                 'company_name' => $data['company_name'],
+                'support_email' => array_key_exists('support_email', $data) ? $data['support_email'] : $settings->support_email,
                 'max_commission_cap' => $maxCap,
                 'qualification_period' => $qualificationPeriod,
                 'self_target_mode' => $selfTargetMode,

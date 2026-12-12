@@ -203,7 +203,7 @@ class AssociateManagementController extends Controller
 
     public function editRankForm(Request $request): View
     {
-        $associates = Associate::query()->with(['user', 'rankSlab'])->orderBy('associate_code')->get();
+        $associates = Associate::query()->with(['user', 'rankSlab'])->whereNull('leadership_type')->orderBy('associate_code')->get();
         $rankSlabs = RankSlab::query()->orderBy('rank_level')->get();
         $selectedId = $request->integer('associate_id');
 
@@ -223,6 +223,9 @@ class AssociateManagementController extends Controller
         ]);
 
         $associate = Associate::query()->findOrFail($validated['associate_id']);
+        if ($associate->isLeadershipAccount()) {
+            return back()->withInput()->withErrors(['associate_id' => 'Director and Company ID accounts are locked at 1% fixed commission and cannot use Rank Slabs.']);
+        }
         $oldSlabId = $associate->rank_slab_id;
         $associate->update(['rank_slab_id' => $validated['rank_slab_id']]);
 

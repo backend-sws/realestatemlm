@@ -69,11 +69,7 @@ class AssociateReferralAndTreeTest extends TestCase
 
         $overview = $this->actingAs($assocUser)->get('/associate/dashboard?tab=overview');
         $overview->assertOk();
-        $overview->assertSee('Associate Share Links &amp; Live Tracking', false);
-        $overview->assertSee('https://wa.me/?text=', false);
-        $overview->assertSee('https://t.me/share/url', false);
-        $overview->assertSee(route('register', ['ref' => $rootAssoc->associate_code]), false);
-        $overview->assertSee(route('landing', ['ref' => $rootAssoc->associate_code]), false);
+        $overview->assertDontSee('Associate Share Links &amp; Live Tracking', false);
 
         $treeView = $this->actingAs($assocUser)->get('/associate/dashboard?tab=network');
         $treeView->assertOk();
@@ -192,6 +188,6 @@ class AssociateReferralAndTreeTest extends TestCase
 
         $overview = $this->actingAs($assocUser)->get('/associate/dashboard?tab=overview');
         $overview->assertOk();
-        $overview->assertSee('Link Clicks:');
+        $overview->assertDontSee('Link Clicks:');
     }
 }

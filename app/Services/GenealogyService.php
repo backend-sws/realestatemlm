@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Exceptions\BusinessRuleException;
 use App\Exceptions\UnauthorizedActionException;
 use App\Models\Associate;
+use App\Models\AssociateBusinessLedger;
 use App\Models\AssociateSponsorHistory;
 use App\Models\User;
 use App\Support\ServiceResult;
@@ -28,6 +29,13 @@ class GenealogyService extends BaseService
             ->with(['user', 'sponsor'])
             ->orderBy('id')
             ->get();
+
+        $businessByAssociate = AssociateBusinessLedger::query()
+            ->selectRaw('associate_id, COALESCE(SUM(self_business_delta), 0) + COALESCE(SUM(group_business_delta), 0) as total_business')
+            ->groupBy('associate_id')
+            ->pluck('total_business', 'associate_id');
+
+        $threeMonthsCutoff = now()->subMonths(3);
 
         $bySponsor = $allAssociates->groupBy('sponsor_id');
         $countsCache = [];
@@ -63,14 +71,22 @@ class GenealogyService extends BaseService
                 || str_contains(strtolower((string) $associate->user?->mobile), $searchTerm);
         };
 
-        $buildNode = function (Associate $associate, int $depth = 0) use (&$buildNode, $bySponsor, $countDescendants): array {
+        $buildNode = function (Associate $associate, int $depth = 0) use (&$buildNode, $bySponsor, $countDescendants, $businessByAssociate, $threeMonthsCutoff): array {
             $children = $bySponsor->get($associate->id, collect());
+            $totalBusiness = round((float) ($businessByAssociate->get($associate->id, 0) ?? 0), 2);
+            $joinedAt = $associate->activated_at ?? $associate->created_at;
+            $isInactiveRed = ! $associate->isLeadershipAccount()
+                && $joinedAt !== null
+                && $joinedAt->lte($threeMonthsCutoff)
+                && $totalBusiness <= 0.0;
 
             return [
                 'associate' => $associate,
                 'depth' => $depth,
                 'direct_count' => $children->count(),
                 'total_team_count' => $countDescendants($associate->id),
+                'total_business' => $totalBusiness,
+                'is_inactive_red' => $isInactiveRed,
                 'children' => $depth < 8
                     ? $children->map(fn (Associate $child): array => $buildNode($child, $depth + 1))->values()->all()
                     : [],
@@ -102,6 +118,8 @@ class GenealogyService extends BaseService
                 'status' => $assoc->status,
                 'direct_count' => $node['direct_count'],
                 'total_team_count' => $node['total_team_count'],
+                'total_business' => $node['total_business'],
+                'is_inactive_red' => $node['is_inactive_red'],
                 'joined_at' => $assoc->created_at?->format('d M Y') ?? '—',
                 'profile_url' => route('admin.associates.show', $assoc),
                 'children' => array_map($serializeNode, $node['children']),

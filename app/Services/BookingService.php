@@ -50,6 +50,10 @@ class BookingService extends BaseService
                     throw new BusinessRuleException('Primary closing Associate must be active.', 'INACTIVE_SELLER');
                 }
 
+                if ($seller->isLeadershipAccount()) {
+                    throw new BusinessRuleException('Director and Company ID accounts cannot sell plots directly.', 'LEADERSHIP_CANNOT_SELL');
+                }
+
                 if ($plot->isHoldExpired()) {
                     $plot->status = PlotStatus::Available;
                 }

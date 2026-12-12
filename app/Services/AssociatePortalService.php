@@ -51,7 +51,7 @@ class AssociatePortalService extends BaseService
         $nextSlab = null;
         $progressPercent = 100.0;
 
-        if ($settings !== null) {
+        if ($settings !== null && ! $associate->isLeadershipAccount()) {
             $nextSlab = RankSlab::query()
                 ->where('policy_version', $settings->policy_version)
                 ->where('rank_level', '>', $rankEval['rank_level'])
@@ -93,8 +93,9 @@ class AssociatePortalService extends BaseService
             ])
             ->sum('amount');
 
-        $downlineRows = $this->getSafeDownlineList($associate, $settings);
-        $downlineTree = $this->getSafeDownlineTree($associate, $settings);
+        $downlineDepth = $associate->isLeadershipAccount() ? 50 : 5;
+        $downlineRows = $this->getSafeDownlineList($associate, $settings, $downlineDepth);
+        $downlineTree = $this->getSafeDownlineTree($associate, $settings, $downlineDepth);
         $referredCustomers = $this->getReferredCustomersSummary($associate);
         $referredInquiries = LandingInquiry::query()
             ->where('referred_by_associate_id', $associate->id)
@@ -380,7 +381,7 @@ class AssociatePortalService extends BaseService
             $children = Associate::query()
                 ->with(['user:id,name', 'rankSlab:id,name,commission_rate'])
                 ->whereIn('sponsor_id', $frontier)
-                ->get(['id', 'user_id', 'associate_code', 'sponsor_id', 'rank_slab_id', 'kyc_status', 'status', 'activated_at', 'created_at']);
+                ->get(['id', 'user_id', 'associate_code', 'sponsor_id', 'rank_slab_id', 'leadership_type', 'kyc_status', 'status', 'activated_at', 'created_at']);
 
             $nextFrontier = [];
             foreach ($children as $child) {

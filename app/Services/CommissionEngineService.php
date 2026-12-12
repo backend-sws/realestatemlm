@@ -77,6 +77,13 @@ class CommissionEngineService extends BaseService
 
         $seller = Associate::query()->with(['user', 'sponsor'])->findOrFail($booking->seller_associate_id);
 
+        if ($seller->isLeadershipAccount()) {
+            throw new BusinessRuleException(
+                'Director and Company ID accounts cannot sell plots directly.',
+                'LEADERSHIP_CANNOT_SELL',
+            );
+        }
+
         $lines = [];
         $allocatedRateBelow = 0.0;
         $totalPayout = 0.0;
@@ -125,6 +132,12 @@ class CommissionEngineService extends BaseService
             }
             $visited[$current->id] = true;
 
+            if ($current->isLeadershipAccount()) {
+                $current = $current->sponsor_id ? Associate::query()->with('user')->find($current->sponsor_id) : null;
+
+                continue;
+            }
+
             $eval = $this->rankService->evaluateAssociate(
                 associate: $current,
                 settings: $settings,
@@ -163,11 +176,56 @@ class CommissionEngineService extends BaseService
             $current = $current->sponsor_id ? Associate::query()->with('user')->find($current->sponsor_id) : null;
         }
 
+        $leadershipOrder = [
+            Associate::LEADERSHIP_COMPANY_ID,
+            Associate::LEADERSHIP_DIRECTOR_2,
+            Associate::LEADERSHIP_DIRECTOR_1,
+        ];
+
+        $leadershipAccounts = Associate::query()
+            ->with('user')
+            ->whereIn('leadership_type', $leadershipOrder)
+            ->get()
+            ->keyBy('leadership_type');
+
+        $leadershipCount = 0;
+
+        foreach ($leadershipOrder as $leadershipType) {
+            $leader = $leadershipAccounts->get($leadershipType);
+
+            if ($leader === null || ! $leader->isActive()) {
+                continue;
+            }
+
+            $leaderAmount = round(($commissionBase * 1.0) / 100, 2);
+            $lines[] = [
+                'associate_id' => $leader->id,
+                'associate_code' => $leader->associate_code,
+                'associate_name' => $leader->user?->name ?? ($leader->leadershipLabel() ?? $leadershipType),
+                'upline_depth' => $depth,
+                'income_type' => IncomeType::Team,
+                'rank_level' => 0,
+                'rank_name' => $leader->leadershipLabel() ?? $leadershipType,
+                'rank_snapshot_rate' => 1.0,
+                'allocated_rate_below' => 0.0,
+                'differential_rate' => 1.0,
+                'commission_base' => $commissionBase,
+                'amount' => $leaderAmount,
+                'note' => 'Fixed 1% leadership share',
+            ];
+            $totalPayout += $leaderAmount;
+            $leadershipCount++;
+            $depth++;
+        }
+
+        $totalAllowedCap = $effectiveCap + ($leadershipCount * 1.0);
+        $maxChainPayout = round(($commissionBase * $totalAllowedCap) / 100, 2);
+
         $totalPayout = round($totalPayout, 2);
 
         if ($totalPayout > $maxChainPayout + 0.05) {
             throw new BusinessRuleException(
-                "Calculated total payout (₹{$totalPayout}) exceeds V1 cap ({$effectiveCap}% = ₹{$maxChainPayout}).",
+                "Calculated total payout (₹{$totalPayout}) exceeds V1 cap ({$totalAllowedCap}% = ₹{$maxChainPayout}).",
                 'COMMISSION_CAP_EXCEEDED',
             );
         }
@@ -176,7 +234,7 @@ class CommissionEngineService extends BaseService
             'booking' => $booking,
             'settings' => $settings,
             'commission_base' => $commissionBase,
-            'effective_cap' => $effectiveCap,
+            'effective_cap' => $totalAllowedCap,
             'max_chain_payout' => $maxChainPayout,
             'total_payout' => $totalPayout,
             'company_retained' => max(0.0, round($commissionBase - $totalPayout, 2)),

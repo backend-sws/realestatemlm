@@ -50,6 +50,20 @@ class RankQualificationService extends BaseService
             ];
         }
 
+        if ($associate->isLeadershipAccount()) {
+            return [
+                'rank_level' => 0,
+                'rank_code' => (string) $associate->leadership_type,
+                'name' => $associate->leadershipLabel() ?? 'Leadership Account (1% Fixed)',
+                'rate' => 1.0,
+                'self_business' => $selfBusiness,
+                'group_business' => $groupBusiness,
+                'qualified' => true,
+                'using_draft_slabs' => false,
+                'reason' => 'Fixed 1% leadership account (not subject to Rank Slab).',
+            ];
+        }
+
         $slabs = RankSlab::query()
             ->where('policy_version', $resolvedSettings->policy_version)
             ->where('enabled', true)

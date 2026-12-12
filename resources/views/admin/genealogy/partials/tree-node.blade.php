@@ -1,13 +1,14 @@
 @php
     /** @var \App\Models\Associate $associate */
     $associate = $node['associate'];
+    $isInactiveRed = (bool) ($node['is_inactive_red'] ?? false);
 @endphp
 
-<div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+<div class="rounded-xl border p-4 {{ $isInactiveRed ? 'border-rose-300 bg-rose-50/80' : 'border-slate-200 bg-slate-50/70' }}">
     <details @if ($node['depth'] < 2) open @endif>
         <summary class="cursor-pointer list-none flex flex-wrap items-center justify-between gap-3">
             <div class="flex flex-wrap items-center gap-3">
-                <span class="rounded-lg bg-emerald-900 px-2.5 py-1 font-mono text-xs font-bold text-white">
+                <span class="rounded-lg {{ $isInactiveRed ? 'bg-rose-700' : 'bg-emerald-900' }} px-2.5 py-1 font-mono text-xs font-bold text-white">
                     {{ $associate->associate_code }}
                 </span>
                 <div>
@@ -25,6 +26,11 @@
                 <span class="rounded-full bg-white border border-slate-200 px-2.5 py-0.5 font-semibold text-slate-700">
                     Total Team: {{ $node['total_team_count'] }}
                 </span>
+                @if ($isInactiveRed)
+                    <span class="rounded-full bg-rose-100 border border-rose-300 px-2.5 py-0.5 font-bold text-rose-800">
+                        3+ Months • Zero Business
+                    </span>
+                @endif
                 <span class="rounded-full px-2.5 py-0.5 font-semibold {{ $associate->kyc_status->value === 'VERIFIED' ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900' }}">
                     {{ $associate->kyc_status->label() }}
                 </span>

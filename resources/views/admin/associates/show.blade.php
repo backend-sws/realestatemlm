@@ -32,7 +32,7 @@
                     @endif
 
                     <dl class="space-y-2 text-xs">
-                        <div class="flex justify-between gap-2"><dt class="text-slate-500">Rank / Level</dt><dd class="font-semibold text-[#034F2F]">{{ $associate->rankSlab?->name ?? 'Standard Associate' }}</dd></div>
+                        <div class="flex justify-between gap-2"><dt class="text-slate-500">Rank / Level</dt><dd class="font-semibold text-[#034F2F]">{{ $associate->isLeadershipAccount() ? $associate->leadershipLabel() : ($associate->rankSlab?->name ?? 'Standard Associate') }}</dd></div>
                         <div class="flex justify-between gap-2"><dt class="text-slate-500">Email</dt><dd class="font-medium">{{ $associate->user?->email }}</dd></div>
                         <div class="flex justify-between gap-2"><dt class="text-slate-500">Mobile</dt><dd class="font-medium">{{ $associate->user?->mobile }}</dd></div>
                         <div class="flex justify-between gap-2"><dt class="text-slate-500">Father / Husband</dt><dd class="font-medium">{{ $associate->father_husband_name ?: '—' }}</dd></div>

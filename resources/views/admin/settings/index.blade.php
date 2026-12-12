@@ -57,6 +57,12 @@
                     </div>
 
                     <div>
+                        <label for="s-email" class="block text-xs font-semibold text-slate-700 mb-1">Company Email</label>
+                        <input id="s-email" name="support_email" type="email" value="{{ old('support_email', $settings->support_email) }}" placeholder="info@company.com" class="form-control">
+                        <p class="text-[11px] text-slate-500 mt-1">Printed on booking &amp; payment receipts.</p>
+                    </div>
+
+                    <div>
                         <label for="s-cap" class="block text-xs font-semibold text-slate-700 mb-1">Max Commission Cap (% — V1 Max 18%) *</label>
                         <input id="s-cap" name="max_commission_cap" type="number" step="0.01" min="1" max="18" value="{{ old('max_commission_cap', $settings->max_commission_cap) }}" required class="form-control">
                         <p class="text-[11px] text-slate-500 mt-1">Total direct + upline commission on any payment cannot exceed this %.</p>

@@ -24,7 +24,7 @@ class FlexiBookingFlowTest extends TestCase
     {
         $this->seed(DatabaseSeeder::class);
         $superAdmin = User::query()->where('email', 'superadmin@realestatemlm.test')->firstOrFail();
-        $associate = Associate::query()->where('status', 'ACTIVE')->firstOrFail();
+        $associate = Associate::query()->where('status', 'ACTIVE')->whereNull('leadership_type')->firstOrFail();
 
         $project = Project::query()->create([
             'project_code' => 'PRJ-FLX1',
@@ -117,7 +117,7 @@ class FlexiBookingFlowTest extends TestCase
     {
         $this->seed(DatabaseSeeder::class);
         $superAdmin = User::query()->where('email', 'superadmin@realestatemlm.test')->firstOrFail();
-        $associate = Associate::query()->where('status', 'ACTIVE')->firstOrFail();
+        $associate = Associate::query()->where('status', 'ACTIVE')->whereNull('leadership_type')->firstOrFail();
 
         $project = Project::query()->create([
             'project_code' => 'PRJ-FLX2',

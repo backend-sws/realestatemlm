@@ -112,15 +112,21 @@
                                 <div class="text-xs text-slate-500 font-mono">{{ $associate->user?->mobile }}</div>
                             </td>
                             <td data-label="Rank">
-                                @php
-                                    $displaySlab = $associate->rankSlab ?? $rankSlabs->first();
-                                @endphp
-                                @if ($displaySlab)
-                                    <span class="inline-flex items-center gap-1 rounded-full {{ $associate->rankSlab ? 'bg-indigo-50 border-indigo-200 text-indigo-900' : 'bg-slate-100 border-slate-200 text-slate-700' }} border px-2.5 py-0.5 text-xs font-bold">
-                                        {{ $displaySlab->name }} ({{ number_format((float) $displaySlab->commission_rate, 2) }}%)
+                                @if ($associate->isLeadershipAccount())
+                                    <span class="inline-flex items-center gap-1 rounded-full bg-amber-50 border-amber-200 text-amber-900 border px-2.5 py-0.5 text-xs font-bold">
+                                        {{ $associate->leadershipLabel() }}
                                     </span>
                                 @else
-                                    <span class="text-xs text-slate-400">—</span>
+                                    @php
+                                        $displaySlab = $associate->rankSlab ?? $rankSlabs->first();
+                                    @endphp
+                                    @if ($displaySlab)
+                                        <span class="inline-flex items-center gap-1 rounded-full {{ $associate->rankSlab ? 'bg-indigo-50 border-indigo-200 text-indigo-900' : 'bg-slate-100 border-slate-200 text-slate-700' }} border px-2.5 py-0.5 text-xs font-bold">
+                                            {{ $displaySlab->name }} ({{ number_format((float) $displaySlab->commission_rate, 2) }}%)
+                                        </span>
+                                    @else
+                                        <span class="text-xs text-slate-400">—</span>
+                                    @endif
                                 @endif
                             </td>
                             <td data-label="Sponsor">{{ $associate->sponsor ? $associate->sponsor->associate_code . ' (' . $associate->sponsor->user?->name . ')' : 'Company Root' }}</td>

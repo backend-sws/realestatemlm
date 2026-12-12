@@ -176,9 +176,12 @@ class PhaseThreeCommissionEngineTest extends TestCase
         $this->assertSame(400.0, $amountsByCode['U5']);  // 16% - 15% = 1%
         $this->assertSame(400.0, $amountsByCode['U6']);  // 17% - 16% = 1%
         $this->assertSame(400.0, $amountsByCode['U7']);  // 18% - 17% = 1%
+        $this->assertSame(400.0, $amountsByCode['COMP-1000']); // 1% fixed
+        $this->assertSame(400.0, $amountsByCode['DIR-1002']);  // 1% fixed
+        $this->assertSame(400.0, $amountsByCode['DIR-1001']);  // 1% fixed
 
-        $this->assertSame(7200.0, $preview['total_payout']);
-        $this->assertSame(32800.0, $preview['company_retained']);
+        $this->assertSame(8400.0, $preview['total_payout']);
+        $this->assertSame(31600.0, $preview['company_retained']);
     }
 
     public function test_a09_a10_a11_a12_differential_cap_self_exclusion_and_branch_isolation(): void
@@ -224,10 +227,10 @@ class PhaseThreeCommissionEngineTest extends TestCase
         $this->assertSame(500.0, (float) $topComm->amount);
         $this->assertFalse(CommissionLedger::query()->where('booking_id', $sale->id)->where('associate_id', $midLow->id)->exists());
 
-        // A13: Repeat generation on same booking is idempotent (row count stays 2)
+        // A13: Repeat generation on same booking is idempotent (row count stays 5: seller + top + 3 fixed 1% leadership)
         $this->actingAs($financeAdmin)->post("/admin/commissions/{$sale->id}/generate")
             ->assertRedirect(route('admin.commissions.index', ['tab' => 'ledger']));
-        $this->assertSame(2, CommissionLedger::query()->where('booking_id', $sale->id)->count());
+        $this->assertSame(5, CommissionLedger::query()->where('booking_id', $sale->id)->count());
     }
 
     public function test_a06_and_a17_ineligible_blocked_and_approval_requires_live_payout_switch(): void
@@ -320,5 +323,58 @@ class PhaseThreeCommissionEngineTest extends TestCase
         $this->actingAs($financeAdmin)->get('/admin/commissions?tab=preview')->assertOk()->assertSee('Differential Payout Preview');
         $this->actingAs($financeAdmin)->get('/admin/commissions?tab=ledger')->assertOk()->assertSee($entry->idempotency_key);
         $this->actingAs($financeAdmin)->get('/admin/commissions?tab=volume')->assertOk()->assertSee('Self &amp; Group Business Volume Ledger', false);
+    }
+
+    public function test_leadership_accounts_cannot_sell_plots_and_see_full_downline_tree(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $superAdmin = User::query()->where('email', 'superadmin@realestatemlm.test')->firstOrFail();
+        $director1 = Associate::query()->where('associate_code', 'DIR-1001')->firstOrFail();
+        $director2 = Associate::query()->where('associate_code', 'DIR-1002')->firstOrFail();
+        $companyId = Associate::query()->where('associate_code', 'COMP-1000')->firstOrFail();
+
+        $project = Project::query()->create([
+            'project_code' => 'PRJ-LDR',
+            'name' => 'Leadership Park',
+            'location' => 'Central Ave',
+            'rera_status' => 'REGISTERED',
+            'status' => 'ACTIVE',
+        ]);
+
+        $plot = Plot::query()->create([
+            'project_id' => $project->id,
+            'plot_number' => 'L-101',
+            'block_sector' => 'L',
+            'area' => 1000,
+            'unit' => 'SQ_FT',
+            'base_price' => 1000000,
+            'status' => PlotStatus::Available,
+        ]);
+
+        foreach ([$director1, $director2, $companyId] as $leader) {
+            $this->actingAs($superAdmin)->post(route('admin.bookings.new.store'), [
+                'booking_date' => now()->toDateString(),
+                'customer_name' => 'Blocked Buyer',
+                'mobile' => '9876500000',
+                'seller_associate_id' => $leader->id,
+                'project_id' => $project->id,
+                'plot_id' => $plot->id,
+                'rate_per_sqft' => 1000,
+                'total_amount' => 1000000,
+                'paid_amount' => 100000,
+                'payment_mode' => 'UPI',
+                'payment_date' => now()->toDateString(),
+            ])->assertSessionHasErrors('seller_associate_id');
+        }
+
+        // Director 1 can log into the Associate Portal and see the entire downline tree including RE-1001
+        $this->actingAs($director1->user)
+            ->get(route('associate.dashboard', ['tab' => 'network']))
+            ->assertOk()
+            ->assertSee('DIR-1001')
+            ->assertSee('DIR-1002')
+            ->assertSee('COMP-1000')
+            ->assertSee('RE-1001')
+            ->assertDontSee('+ Register Client Lead');
     }
 }

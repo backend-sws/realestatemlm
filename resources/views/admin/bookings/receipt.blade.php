@@ -24,8 +24,8 @@
 
         $companyName = $settings?->company_name ?: config('app.name');
         $companyAddress = $settings?->office_address ?: '';
-        $companyPhone = $settings?->contact_phone ?: '';
-        $companyEmail = $settings?->contact_email ?: '';
+        $companyPhone = $settings?->support_phone ?: '';
+        $companyEmail = $settings?->support_email ?: '';
         $logoUrl = $siteBrand['logo_url'] ?? null;
     @endphp
 

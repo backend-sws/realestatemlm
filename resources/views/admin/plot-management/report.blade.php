@@ -75,8 +75,8 @@
                             <th scope="col">Project Name</th>
                             <th scope="col">Block Name</th>
                             <th scope="col">Plot No</th>
+                            <th scope="col">Type</th>
                             <th scope="col">Landarea</th>
-                            <th scope="col">Facing</th>
                             <th scope="col">Front</th>
                             <th scope="col">Depth</th>
                             <th scope="col">Status</th>
@@ -99,8 +99,8 @@
                                 <td data-label="Project Name" class="font-medium text-[#001935]">{{ $plot->project?->name ?? '—' }}</td>
                                 <td data-label="Block Name">{{ $plot->block?->name ?? $plot->block_sector ?? '—' }}</td>
                                 <td data-label="Plot No" class="font-bold text-[#034F2F]">{{ $plot->plot_number }}</td>
+                                <td data-label="Type" class="text-xs font-medium text-slate-700">{{ $plot->property_type ?: 'Residential Plot' }}</td>
                                 <td data-label="Landarea">{{ number_format((float) $plot->area, 2) }}</td>
-                                <td data-label="Facing">{{ $plot->facing ?: '—' }}</td>
                                 <td data-label="Front">{{ $plot->width_ft !== null ? number_format((float) $plot->width_ft, 0) : '—' }}</td>
                                 <td data-label="Depth">{{ $plot->length_ft !== null ? number_format((float) $plot->length_ft, 0) : '—' }}</td>
                                 <td data-label="Status">
@@ -148,22 +148,53 @@
                 @csrf
                 @method('PUT')
 
-                <div class="grid gap-3 sm:grid-cols-2">
+                @php
+                    $editRatePerSqft = (float) $plot->area > 0 ? round((float) $plot->base_price / (float) $plot->area, 2) : 0;
+                    $propertyTypes = ['Residential Plot', 'Commercial Plot', 'Corner Plot', 'Semi-Commercial'];
+                    $currentType = $plot->property_type ?: 'Residential Plot';
+                @endphp
+                <div class="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
+                    <span>Project: <strong class="text-slate-900">{{ $plot->project?->name ?? '—' }}</strong></span>
+                    <span>Block: <strong class="text-slate-900">{{ $plot->block?->name ?? $plot->block_sector ?? '—' }}</strong></span>
+                    <span>Status: <strong class="text-[#034F2F]">{{ $plot->status === \App\Enums\PlotStatus::Available ? 'Vacant' : $plot->status->label() }}</strong></span>
+                </div>
+
+                <div class="grid gap-3 sm:grid-cols-2" data-plot-edit-group>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Landarea (Sqft)</label>
-                        <input type="number" step="0.01" name="area" value="{{ $plot->area }}" required class="form-control">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Plot Number *</label>
+                        <input type="text" name="plot_number" value="{{ $plot->plot_number }}" required class="form-control">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Base Price (₹)</label>
-                        <input type="number" step="0.01" name="base_price" value="{{ $plot->base_price }}" required class="form-control">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Property Type *</label>
+                        <select name="property_type" class="form-control">
+                            @foreach ($propertyTypes as $type)
+                                <option value="{{ $type }}" @selected($currentType === $type)>{{ $type }}</option>
+                            @endforeach
+                            @if (! in_array($currentType, $propertyTypes, true))
+                                <option value="{{ $currentType }}" selected>{{ $currentType }}</option>
+                            @endif
+                        </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Facing</label>
-                        <input type="text" name="facing" value="{{ $plot->facing }}" class="form-control">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Landarea (Sqft) *</label>
+                        <input type="number" step="0.01" name="area" value="{{ $plot->area }}" data-edit-area required class="form-control">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Property Type</label>
-                        <input type="text" name="property_type" value="{{ $plot->property_type }}" class="form-control">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Base Rate per Sq.Ft (₹)</label>
+                        <input type="number" step="0.01" value="{{ $editRatePerSqft }}" data-edit-rate class="form-control">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Base Price (₹) *</label>
+                        <input type="number" step="0.01" name="base_price" value="{{ $plot->base_price }}" data-edit-price required class="form-control">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">PLC</label>
+                        <select name="plc_charge_id" class="form-control">
+                            <option value="">None</option>
+                            @foreach ($plcs as $plc)
+                                <option value="{{ $plc->id }}" @selected((int) $plot->plc_charge_id === $plc->id)>{{ $plc->name }}</option>
+                            @endforeach
+                        </select>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Front (ft)</label>
@@ -172,15 +203,6 @@
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Depth (ft)</label>
                         <input type="number" step="0.01" name="length_ft" value="{{ $plot->length_ft }}" class="form-control">
-                    </div>
-                    <div class="sm:col-span-2">
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">PLC</label>
-                        <select name="plc_charge_id" class="form-control">
-                            <option value="">None</option>
-                            @foreach ($plcs as $plc)
-                                <option value="{{ $plc->id }}" @selected((int) $plot->plc_charge_id === $plc->id)>{{ $plc->name }}</option>
-                            @endforeach
-                        </select>
                     </div>
                 </div>
 
@@ -215,6 +237,40 @@
 
             projectSelect.addEventListener('change', populateBlocks);
             populateBlocks();
+
+            document.querySelectorAll('[data-plot-edit-group]').forEach(function (group) {
+                const areaInput = group.querySelector('[data-edit-area]');
+                const rateInput = group.querySelector('[data-edit-rate]');
+                const priceInput = group.querySelector('[data-edit-price]');
+
+                if (!areaInput || !rateInput || !priceInput) {
+                    return;
+                }
+
+                rateInput.addEventListener('input', function () {
+                    const area = parseFloat(areaInput.value || '0');
+                    const rate = parseFloat(rateInput.value || '0');
+                    if (area > 0 && rate >= 0) {
+                        priceInput.value = (area * rate).toFixed(2);
+                    }
+                });
+
+                areaInput.addEventListener('input', function () {
+                    const area = parseFloat(areaInput.value || '0');
+                    const rate = parseFloat(rateInput.value || '0');
+                    if (area > 0 && rate >= 0) {
+                        priceInput.value = (area * rate).toFixed(2);
+                    }
+                });
+
+                priceInput.addEventListener('input', function () {
+                    const area = parseFloat(areaInput.value || '0');
+                    const price = parseFloat(priceInput.value || '0');
+                    if (area > 0 && price >= 0) {
+                        rateInput.value = (price / area).toFixed(2);
+                    }
+                });
+            });
         })();
     </script>
 @endsection
