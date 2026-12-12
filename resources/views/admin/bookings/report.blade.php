@@ -142,9 +142,15 @@
                                         <a href="{{ route('admin.bookings.ledger', ['booking_id' => $booking->booking_number]) }}" class="text-xs font-semibold text-[#EC7308] hover:underline">
                                             Ledger →
                                         </a>
-                                        <a href="{{ route('admin.bookings.receipt', ['booking' => $booking]) }}" class="text-xs font-semibold text-[#034F2F] hover:underline">
-                                            Receipt
-                                        </a>
+                                        @if ($booking->netPayablePrice() > 0 && $booking->totalPaidAmount() >= ($booking->netPayablePrice() - 0.01))
+                                            <a href="{{ route('admin.bookings.receipt', ['booking' => $booking, 'final' => 1]) }}" class="text-xs font-bold text-[#034F2F] hover:underline">
+                                                Final Receipt
+                                            </a>
+                                        @else
+                                            <a href="{{ route('admin.bookings.receipt', ['booking' => $booking]) }}" class="text-xs font-semibold text-[#034F2F] hover:underline">
+                                                Receipt
+                                            </a>
+                                        @endif
                                         @if (! $booking->cancelled_at && auth()->user()->canAccess('module.bookings.edit'))
                                             <a href="{{ route('admin.bookings.edit', ['booking' => $booking]) }}" class="text-xs font-semibold text-sky-700 hover:underline">
                                                 Edit

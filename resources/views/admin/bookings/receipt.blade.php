@@ -10,17 +10,23 @@
         $bookingAmt = (float) ($booking->token_amount ?? ($terms['booking_amount'] ?? 0));
         $totalPaid = $booking->totalPaidAmount();
         $netPayable = $booking->netPayablePrice();
-        $balanceDue = max(0.0, $netPayable - $totalPaid);
+        $grossAgreed = (float) $booking->agreed_price;
 
         $plcCharges = (float) ($terms['plc_charges'] ?? 0);
         $otherCharges = (float) ($terms['other_charges'] ?? 0);
         $plotArea = (float) ($booking->plot?->area ?? 0);
-        $ratePerSqft = (float) ($terms['rate_per_sqft'] ?? ($plotArea > 0 ? round(((float) $booking->agreed_price - $plcCharges - $otherCharges) / $plotArea, 2) : 0));
-        $plotAmount = (float) ($terms['plot_amount'] ?? max(0.0, (float) $booking->agreed_price - $plcCharges - $otherCharges));
+        $ratePerSqft = (float) ($terms['rate_per_sqft'] ?? ($plotArea > 0 ? round(($grossAgreed - $plcCharges - $otherCharges) / $plotArea, 2) : 0));
+        $plotAmount = (float) ($terms['plot_amount'] ?? max(0.0, $grossAgreed - $plcCharges - $otherCharges));
         $discountAmount = (float) $booking->discount_amount;
         $discountType = $terms['discount_type'] ?? 'FLAT';
         $discountValue = (float) ($terms['discount_value'] ?? $discountAmount);
         $discountedPlotAmount = max(0.0, $plotAmount - $discountAmount);
+
+        $isFullyPaid = $netPayable > 0 && $totalPaid >= ($netPayable - 0.01);
+        $isFinalReceipt = $isFullyPaid && ($payment === null || request()->boolean('final'));
+        $showDiscount = $discountAmount > 0 && $isFinalReceipt;
+        $displayPayable = $showDiscount ? $netPayable : $grossAgreed;
+        $balanceDue = max(0.0, $displayPayable - $totalPaid);
 
         $companyName = $settings?->company_name ?: config('app.name');
         $companyAddress = $settings?->office_address ?: '';
@@ -78,7 +84,7 @@
             <div class="flex items-center gap-2">
                 @if ($payment)
                     <a href="{{ route('admin.bookings.receipt', ['booking' => $booking]) }}" class="btn-secondary btn-sm">
-                        Full Booking Receipt
+                        {{ $isFullyPaid ? 'Final Receipt (With Discount)' : 'Full Booking Receipt' }}
                     </a>
                 @endif
                 @if (! $booking->cancelled_at && auth()->user()->canAccess('module.bookings.edit'))
@@ -145,7 +151,13 @@
 
                     <div class="text-right shrink-0 space-y-1">
                         <div class="inline-block rounded bg-[#034F2F] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-white">
-                            {{ $payment ? 'Official Payment Receipt' : 'Plot Booking Invoice / Receipt' }}
+                            @if ($isFinalReceipt)
+                                Final Settlement Receipt (With Discount)
+                            @elseif ($payment)
+                                Official Payment Receipt
+                            @else
+                                Plot Booking Invoice / Receipt
+                            @endif
                         </div>
                         <table class="ml-auto text-[11px] text-slate-700 border-collapse">
                             <tr>
@@ -263,7 +275,7 @@
                                     <td class="px-2.5 py-1.5 text-right font-semibold text-slate-900">₹{{ number_format($plotAmount, 2) }}</td>
                                 </tr>
 
-                                @if ($discountAmount > 0)
+                                @if ($showDiscount)
                                     <tr class="border-b border-slate-200">
                                         <td class="px-2.5 py-1.5 border-r border-slate-200 text-slate-500">2</td>
                                         <td class="px-2.5 py-1.5 border-r border-slate-200 font-semibold text-rose-700">Less: Discount on Plot Price</td>
@@ -281,7 +293,7 @@
 
                                 @if ($plcCharges > 0)
                                     <tr class="border-b border-slate-200">
-                                        <td class="px-2.5 py-1.5 border-r border-slate-200 text-slate-500">{{ $discountAmount > 0 ? 3 : 2 }}</td>
+                                        <td class="px-2.5 py-1.5 border-r border-slate-200 text-slate-500">{{ $showDiscount ? 3 : 2 }}</td>
                                         <td class="px-2.5 py-1.5 border-r border-slate-200 font-semibold text-slate-800">Add: PLC Charges {{ ! empty($terms['plc_name']) ? '(' . $terms['plc_name'] . ')' : '' }}</td>
                                         <td class="px-2.5 py-1.5 border-r border-slate-200 text-slate-600">
                                             {{ ! empty($terms['plc_rate']) ? 'Rate: ' . $terms['plc_rate'] : 'Preferential Location Charge' }}
@@ -301,8 +313,8 @@
                             </tbody>
                             <tfoot>
                                 <tr class="border-b border-slate-300 bg-slate-100/90 font-bold text-slate-900">
-                                    <td class="px-2.5 py-1.5 text-right" colspan="3">Net Total Payable Amount</td>
-                                    <td class="px-2.5 py-1.5 text-right text-xs">₹{{ number_format($netPayable, 2) }}</td>
+                                    <td class="px-2.5 py-1.5 text-right" colspan="3">{{ $showDiscount ? 'Net Total Payable Amount (After Discount)' : 'Total Payable Amount (Full Price)' }}</td>
+                                    <td class="px-2.5 py-1.5 text-right text-xs">₹{{ number_format($displayPayable, 2) }}</td>
                                 </tr>
                                 @if ($bookingAmt > 0)
                                     <tr class="border-b border-slate-200 text-amber-900 bg-amber-50/40">

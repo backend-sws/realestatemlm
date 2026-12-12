@@ -51,9 +51,15 @@
                                 Reverse / Refund
                             </a>
                         @endif
-                        <a href="{{ route('admin.bookings.receipt', ['booking' => $booking]) }}" class="btn-primary btn-sm">
-                            Print Booking Receipt
-                        </a>
+                        @if ($booking->netPayablePrice() > 0 && $booking->totalPaidAmount() >= ($booking->netPayablePrice() - 0.01))
+                            <a href="{{ route('admin.bookings.receipt', ['booking' => $booking, 'final' => 1]) }}" class="btn-primary btn-sm">
+                                Final Receipt (With Discount)
+                            </a>
+                        @else
+                            <a href="{{ route('admin.bookings.receipt', ['booking' => $booking]) }}" class="btn-primary btn-sm">
+                                Print Booking Receipt
+                            </a>
+                        @endif
                         <span class="rounded-full px-3 py-1 text-xs font-bold {{ $booking->cancelled_at ? 'bg-rose-100 text-rose-800' : 'bg-[#eaf7f0] text-[#034F2F]' }}">
                             {{ $booking->status->label() }}
                         </span>
