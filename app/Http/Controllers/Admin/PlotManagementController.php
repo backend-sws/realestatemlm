@@ -485,7 +485,7 @@ class PlotManagementController extends Controller
             ->when($statusFilter !== '', fn ($q) => $q->where('status', $statusFilter))
             ->orderBy('project_id')
             ->orderBy('block_sector')
-            ->orderBy('plot_number')
+            ->orderByPlotNumberNatural()
             ->paginate(25)
             ->withQueryString();
 

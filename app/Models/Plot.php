@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Enums\PlotStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -139,5 +140,10 @@ class Plot extends Model
         }
 
         return ! Lead::query()->where('interested_plot_id', $this->id)->exists();
+    }
+
+    public function scopeOrderByPlotNumberNatural(Builder $query): Builder
+    {
+        return $query->orderByRaw("LENGTH(SUBSTRING_INDEX(plot_number, '-', 1)), SUBSTRING_INDEX(plot_number, '-', 1), CAST(SUBSTRING_INDEX(SUBSTRING_INDEX(plot_number, '-', 2), '-', -1) AS UNSIGNED), plot_number");
     }
 }
