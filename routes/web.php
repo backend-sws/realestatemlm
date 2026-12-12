@@ -271,6 +271,8 @@ Route::prefix('admin')
             Route::patch('/bookings/{booking}/verify', [BookingController::class, 'verifySale'])->middleware('permission:btn.approve')->name('bookings.verify');
             Route::post('/bookings/{booking}/cancel', [BookingController::class, 'cancel'])->middleware('permission:btn.delete')->name('bookings.cancel');
             Route::post('/bookings/{booking}/payments', [BookingController::class, 'recordPayment'])->middleware('permission:btn.create')->name('bookings.payments.store');
+            Route::patch('/bookings/{booking}/payments/{payment}/verify', [BookingController::class, 'verifyPayment'])->middleware('role:super_admin')->name('bookings.payments.verify');
+            Route::patch('/bookings/{booking}/payments/{payment}/reject', [BookingController::class, 'rejectPayment'])->middleware('role:super_admin')->name('bookings.payments.reject');
         });
 
         // Phase 2-4: Accounts, Commissions, Payouts & Reports (Permission-Controlled)

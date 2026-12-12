@@ -95,7 +95,9 @@ class Booking extends Model
 
     public function totalPaidAmount(): float
     {
-        return (float) $this->payments()->sum('paid_amount');
+        return (float) $this->payments()
+            ->whereNotIn('verification_status', ['PENDING', 'REJECTED'])
+            ->sum('paid_amount');
     }
 
     public function totalClearedBrokerage(): float

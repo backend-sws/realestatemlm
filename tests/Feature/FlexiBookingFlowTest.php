@@ -7,8 +7,10 @@ namespace Tests\Feature;
 use App\Enums\PlotStatus;
 use App\Models\Associate;
 use App\Models\Booking;
+use App\Models\CommissionLedger;
 use App\Models\Plot;
 use App\Models\Project;
+use App\Models\SalePayment;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -192,6 +194,34 @@ class FlexiBookingFlowTest extends TestCase
         $this->assertSame(1190000.0, $booking->netPayablePrice());
         $this->assertSame(150000.0, $booking->totalPaidAmount());
         $this->assertSame('Ramesh Kumar Updated', $booking->lead?->name);
-        $this->assertTrue($booking->commissionEntries()->where('status', '!=', 'REVERSED')->exists());
+        $this->assertTrue(CommissionLedger::query()->where('booking_id', $booking->id)->where('status', '!=', 'REVERSED')->exists());
+
+        // Registry + Pay records as PENDING until Super Admin verifies
+        $financeAdmin = User::query()->where('email', 'finance@realestatemlm.test')->firstOrFail();
+        $this->actingAs($financeAdmin)->post(route('admin.bookings.payments.store', $booking), [
+            'paid_amount' => 100000,
+            'payment_mode' => 'BANK_TRANSFER',
+            'bank_name' => 'HDFC Bank — Main A/C',
+            'bank_reference' => 'UTR-PEND-001',
+            'paid_at' => now()->toDateString(),
+        ])->assertRedirect(route('admin.bookings.index'));
+
+        $pendingPayment = SalePayment::query()->where('booking_id', $booking->id)->latest('id')->firstOrFail();
+        $this->assertSame('PENDING', $pendingPayment->verification_status);
+        $this->assertSame('HDFC Bank — Main A/C', $pendingPayment->bank_name);
+        $this->assertSame(150000.0, $booking->fresh()->totalPaidAmount());
+
+        // Non-SuperAdmin cannot verify payment
+        $this->actingAs($financeAdmin)
+            ->patch(route('admin.bookings.payments.verify', [$booking, $pendingPayment]))
+            ->assertForbidden();
+
+        // SuperAdmin verifies payment -> marks VERIFIED & updates paid total
+        $this->actingAs($superAdmin)
+            ->patch(route('admin.bookings.payments.verify', [$booking, $pendingPayment]))
+            ->assertRedirect(route('admin.bookings.index'));
+
+        $this->assertSame('VERIFIED', $pendingPayment->fresh()->verification_status);
+        $this->assertSame(250000.0, $booking->fresh()->totalPaidAmount());
     }
 }

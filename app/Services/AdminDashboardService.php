@@ -88,7 +88,9 @@ class AdminDashboardService extends BaseService
             : 0.0;
 
         $grossPaymentsCollected = Schema::hasTable('sale_payments')
-            ? (float) DB::table('sale_payments')->sum('paid_amount')
+            ? (float) DB::table('sale_payments')
+                ->whereNotIn('verification_status', ['PENDING', 'REJECTED'])
+                ->sum('paid_amount')
             : 0.0;
 
         $totalBookingRefunds = Schema::hasTable('bookings')
@@ -207,6 +209,7 @@ class AdminDashboardService extends BaseService
 
             $grossRevenue = Schema::hasTable('sale_payments')
                 ? (float) DB::table('sale_payments')
+                    ->whereNotIn('verification_status', ['PENDING', 'REJECTED'])
                     ->whereBetween('paid_at', [$monthStart->toDateTimeString(), $monthEnd->toDateTimeString()])
                     ->sum('paid_amount')
                 : 0.0;

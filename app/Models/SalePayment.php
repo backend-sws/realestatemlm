@@ -15,11 +15,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'due_amount',
     'paid_amount',
     'payment_mode',
+    'bank_name',
     'bank_reference',
     'receipt_number',
     'payment_slip_path',
     'paid_at',
     'verified_by',
+    'verification_status',
+    'verified_at',
 ])]
 class SalePayment extends Model
 {
@@ -33,7 +36,18 @@ class SalePayment extends Model
             'due_amount' => 'decimal:2',
             'paid_amount' => 'decimal:2',
             'paid_at' => 'datetime',
+            'verified_at' => 'datetime',
         ];
+    }
+
+    public function isPendingVerification(): bool
+    {
+        return $this->verification_status === 'PENDING';
+    }
+
+    public function isVerified(): bool
+    {
+        return $this->verification_status === 'VERIFIED' || $this->verification_status === null;
     }
 
     public function booking(): BelongsTo

@@ -114,6 +114,7 @@
                             $paidAmt = $booking->totalPaidAmount();
                             $netAmt = $booking->netPayablePrice();
                             $pct = $netAmt > 0 ? min(100, round(($paidAmt / $netAmt) * 100)) : 0;
+                            $pendingPayments = $booking->payments->where('verification_status', 'PENDING');
                         @endphp
                         <tr>
                             <th scope="row">
@@ -134,6 +135,11 @@
                                 <div class="mt-0.5 text-[11px] {{ $booking->cancelled_at ? 'text-rose-700 font-semibold' : 'text-slate-500' }}">
                                     {{ $booking->status->label() }} ({{ $pct }}%)
                                 </div>
+                                @if ($pendingPayments->isNotEmpty())
+                                    <div class="mt-1 inline-flex items-center gap-1 rounded-full bg-amber-100 border border-amber-300 px-2 py-0.5 text-[10px] font-bold text-amber-900">
+                                        Pending Verification: ₹{{ number_format((float) $pendingPayments->sum('paid_amount'), 2) }} ({{ $pendingPayments->count() }})
+                                    </div>
+                                @endif
                             </td>
                             <td data-label="Eligibility">
                                 <div class="text-xs mb-1">Registry: <strong>{{ $booking->registry_status }}</strong></div>
@@ -156,6 +162,12 @@
                                         @if (auth()->user()->canAccess('module.bookings.create') || auth()->user()->canAccess('module.bookings.edit'))
                                             <button type="button" command="show-modal" commandfor="pay-booking-{{ $booking->id }}" class="btn-primary btn-sm">
                                                 + Pay
+                                            </button>
+                                        @endif
+
+                                        @if ($pendingPayments->isNotEmpty() && auth()->user()?->hasRole(\App\Enums\UserRole::SuperAdmin))
+                                            <button type="button" command="show-modal" commandfor="verify-payments-{{ $booking->id }}" class="rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-[#034F2F] hover:bg-emerald-100 transition cursor-pointer">
+                                                Verify Pay ({{ $pendingPayments->count() }})
                                             </button>
                                         @endif
 
@@ -287,8 +299,9 @@
                     <x-ui.modal :id="'pay-booking-' . $booking->id" :title="'Record Installment — ' . $booking->booking_number">
                         <form method="POST" action="{{ route('admin.bookings.payments.store', $booking) }}" enctype="multipart/form-data" class="space-y-4">
                             @csrf
-                            <div class="rounded-xl bg-[#eaf7f0] px-3 py-2 text-xs text-[#034F2F]">
-                                Balance Due: <strong>₹{{ number_format(max(0.0, $booking->netPayablePrice() - $booking->totalPaidAmount()), 2) }}</strong>
+                            <div class="rounded-xl bg-[#eaf7f0] px-3 py-2 text-xs text-[#034F2F] space-y-0.5">
+                                <div>Balance Due: <strong>₹{{ number_format(max(0.0, $booking->netPayablePrice() - $booking->totalPaidAmount()), 2) }}</strong></div>
+                                <div class="text-[11px] text-amber-800">Note: Payment will stay <strong>PENDING</strong> until verified by Super Admin.</div>
                             </div>
                             <div class="grid gap-3 sm:grid-cols-2">
                                 <div>
@@ -303,11 +316,21 @@
                                         <option value="UPI">UPI</option>
                                         <option value="CHEQUE">CHEQUE</option>
                                         <option value="CASH">CASH</option>
+                                        <option value="RTGS_NEFT">RTGS / NEFT</option>
                                     </select>
                                 </div>
                                 <div>
                                     <label class="block text-xs font-semibold text-slate-700 mb-1">Payment Date *</label>
                                     <input name="paid_at" type="date" value="{{ now()->toDateString() }}" required class="form-control">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Select Bank</label>
+                                    <select name="bank_name" class="form-control">
+                                        <option value="">{{ count($banks ?? []) > 0 ? 'Select Company Bank Account' : 'No company bank added' }}</option>
+                                        @foreach ($banks ?? [] as $bank)
+                                            <option value="{{ $bank }}">{{ $bank }}</option>
+                                        @endforeach
+                                    </select>
                                 </div>
                                 <div>
                                     <label class="block text-xs font-semibold text-slate-700 mb-1">Bank Reference / UTR</label>
@@ -319,9 +342,55 @@
                                 </div>
                             </div>
                             <div class="flex justify-end pt-2">
-                                <button type="submit" class="btn-primary">Record Payment</button>
+                                <button type="submit" class="btn-primary">Submit for Verification</button>
                             </div>
                         </form>
+                    </x-ui.modal>
+                @endif
+
+                @if ($booking->payments->where('verification_status', 'PENDING')->isNotEmpty() && auth()->user()?->hasRole(\App\Enums\UserRole::SuperAdmin))
+                    <x-ui.modal :id="'verify-payments-' . $booking->id" :title="'Super Admin Payment Verification — ' . $booking->booking_number">
+                        <div class="space-y-3">
+                            <p class="text-xs text-slate-600">Review payment details below. Verifying marks the installment as PAID, updates booking balance, and triggers associate commission.</p>
+                            @foreach ($booking->payments->where('verification_status', 'PENDING') as $pendingPmt)
+                                <div class="rounded-xl border border-amber-200 bg-amber-50/60 p-3.5 space-y-2.5 text-xs">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <div>
+                                            <span class="font-bold text-[#001935]">Inst #{{ $pendingPmt->installment_no }} ({{ $pendingPmt->receipt_number }})</span>
+                                            <span class="ml-2 font-extrabold text-[#034F2F] text-sm">₹{{ number_format((float) $pendingPmt->paid_amount, 2) }}</span>
+                                        </div>
+                                        <span class="rounded-full bg-amber-200/80 px-2 py-0.5 text-[10px] font-bold text-amber-900">PENDING</span>
+                                    </div>
+                                    <div class="grid gap-1 sm:grid-cols-2 text-[11px] text-slate-700">
+                                        <div><strong>Mode:</strong> {{ str_replace('_', ' ', (string) $pendingPmt->payment_mode) }}</div>
+                                        <div><strong>Date:</strong> {{ $pendingPmt->paid_at?->format('d M Y') ?? $pendingPmt->created_at?->format('d M Y') }}</div>
+                                        <div><strong>Bank:</strong> {{ $pendingPmt->bank_name ?: '—' }}</div>
+                                        <div><strong>Ref / UTR:</strong> <span class="font-mono">{{ $pendingPmt->bank_reference ?: '—' }}</span></div>
+                                    </div>
+                                    @if ($pendingPmt->payment_slip_path)
+                                        <div>
+                                            <a href="{{ route('documents.payment-slip', $pendingPmt) }}" target="_blank" class="text-[11px] font-semibold text-sky-700 hover:underline">View Payment Slip ↗</a>
+                                        </div>
+                                    @endif
+                                    <div class="flex flex-wrap items-center justify-end gap-2 pt-1 border-t border-amber-200/80">
+                                        <form method="POST" action="{{ route('admin.bookings.payments.reject', [$booking, $pendingPmt]) }}">
+                                            @csrf
+                                            @method('PATCH')
+                                            <button type="submit" class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 cursor-pointer">
+                                                Reject
+                                            </button>
+                                        </form>
+                                        <form method="POST" action="{{ route('admin.bookings.payments.verify', [$booking, $pendingPmt]) }}">
+                                            @csrf
+                                            @method('PATCH')
+                                            <button type="submit" class="btn-primary btn-sm">
+                                                Verify &amp; Mark Paid
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
                     </x-ui.modal>
                 @endif
 

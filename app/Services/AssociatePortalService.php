@@ -184,6 +184,7 @@ class AssociatePortalService extends BaseService
         $businessDateWiseQuery = SalePayment::query()
             ->with(['booking.seller.user', 'booking.lead', 'booking.plot'])
             ->where('paid_amount', '>', 0)
+            ->whereNotIn('verification_status', ['PENDING', 'REJECTED'])
             ->whereHas('booking', fn ($q) => $q->whereIn('seller_associate_id', $teamAssociateIds)->whereNull('cancelled_at'));
 
         if ($fromDate !== null && $fromDate !== '') {
@@ -210,6 +211,7 @@ class AssociatePortalService extends BaseService
 
         $emiPaymentsQuery = SalePayment::query()
             ->with(['booking.seller.user', 'booking.lead', 'booking.plot.project'])
+            ->whereNotIn('verification_status', ['PENDING', 'REJECTED'])
             ->whereHas('booking', fn ($q) => $q->whereIn('seller_associate_id', $teamAssociateIds)->whereNull('cancelled_at'));
 
         if ($fromDate !== null && $fromDate !== '') {

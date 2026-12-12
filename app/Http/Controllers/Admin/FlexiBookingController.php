@@ -416,7 +416,8 @@ class FlexiBookingController extends Controller
             $bankName,
             $firstPayment,
             $paidAmountInput,
-            $existingTerms
+            $existingTerms,
+            $oldValues
         ): void {
             if ($newPlotId !== (int) $booking->plot_id && $targetPlot !== null) {
                 $oldPlot = $booking->plot;

@@ -10,8 +10,10 @@ use App\Http\Requests\Admin\StoreBookingRequest;
 use App\Http\Requests\Admin\StorePaymentRequest;
 use App\Models\Associate;
 use App\Models\Booking;
+use App\Models\CompanySettings;
 use App\Models\Lead;
 use App\Models\Plot;
+use App\Models\SalePayment;
 use App\Services\BookingService;
 use App\Services\PaymentService;
 use Illuminate\Http\RedirectResponse;
@@ -50,7 +52,7 @@ class BookingController extends Controller
 
         $activeStats = Booking::query()
             ->whereNull('cancelled_at')
-            ->withSum('payments as paid_sum', 'paid_amount')
+            ->withSum(['payments as paid_sum' => fn ($q) => $q->whereNotIn('verification_status', ['PENDING', 'REJECTED'])], 'paid_amount')
             ->get(['id', 'agreed_price', 'discount_amount', 'registry_status', 'eligible_at']);
 
         $totalBookingsCount = Booking::query()->count();
@@ -77,6 +79,7 @@ class BookingController extends Controller
             'leads' => Lead::query()->whereNotIn('status', ['CLOSED', 'DUPLICATE_PENDING'])->orderByDesc('id')->get(),
             'availablePlots' => Plot::query()->with('project')->whereIn('status', [PlotStatus::Available->value, PlotStatus::Held->value])->get(),
             'associates' => Associate::query()->with('user')->where('status', 'ACTIVE')->get(),
+            'banks' => CompanySettings::query()->latest('policy_version')->first()?->resolvedBankLabels() ?? [],
             'plotStatuses' => PlotStatus::cases(),
             'search' => $search,
             'statusFilter' => $statusFilter,
@@ -138,6 +141,30 @@ class BookingController extends Controller
             $booking,
             $request->validated(),
             $request->file('payment_slip'),
+            requireVerification: true,
+        );
+
+        return $this->respondWithResult($request, $result, 'admin.bookings.index');
+    }
+
+    public function verifyPayment(Request $request, Booking $booking, SalePayment $payment): RedirectResponse
+    {
+        $result = $this->paymentService->verifyPayment($request->user(), $booking, $payment);
+
+        return $this->respondWithResult($request, $result, 'admin.bookings.index');
+    }
+
+    public function rejectPayment(Request $request, Booking $booking, SalePayment $payment): RedirectResponse
+    {
+        $validated = $request->validate([
+            'reason' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $result = $this->paymentService->rejectPayment(
+            $request->user(),
+            $booking,
+            $payment,
+            $validated['reason'] ?? 'Rejected by Super Admin',
         );
 
         return $this->respondWithResult($request, $result, 'admin.bookings.index');
