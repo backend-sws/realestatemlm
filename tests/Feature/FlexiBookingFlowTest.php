@@ -72,7 +72,7 @@ class FlexiBookingFlowTest extends TestCase
         $booking = Booking::query()->latest('id')->firstOrFail();
         $response->assertRedirect(route('admin.bookings.ledger', ['booking_id' => $booking->booking_number]));
         $this->assertTrue(User::query()->where('mobile', '9876543219')->where('role', UserRole::Customer->value)->exists());
-        $this->assertTrue(User::query()->where('mobile', '9876543219')->where('role', \App\Enums\UserRole::Customer->value)->exists());
+        $this->assertTrue(User::query()->where('mobile', '9876543219')->where('role', UserRole::Customer->value)->exists());
         $this->assertSame(120000.0, (float) $booking->discount_amount);
         $this->assertSame(1130000.0, $booking->netPayablePrice());
         $this->assertSame(PlotStatus::PartiallyPaid, $plot->fresh()->status);

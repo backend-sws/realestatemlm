@@ -85,10 +85,11 @@ class PayoutController extends Controller
     public function authorizeBatch(Request $request, PayoutBatch $batch): RedirectResponse
     {
         $validated = $request->validate([
-            'reason' => ['required', 'string', 'min:3', 'max:255'],
+            'reason' => ['nullable', 'string', 'min:3', 'max:255'],
         ]);
 
-        $result = $this->payoutService->authorizeBatch($request->user(), $batch, $validated['reason']);
+        $reason = trim((string) ($validated['reason'] ?? '')) ?: "Authorized payout batch {$batch->batch_code}";
+        $result = $this->payoutService->authorizeBatch($request->user(), $batch, $reason);
 
         return $this->respondWithResult($request, $result, 'admin.payouts.index', ['tab' => 'batches', 'batch_id' => $batch->id]);
     }

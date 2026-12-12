@@ -97,6 +97,7 @@
                                 @if (auth()->user()->canAccess('btn.payout_authorize') && in_array($closing->status, [\App\Enums\PayoutStatus::Draft, \App\Enums\PayoutStatus::PendingApproval], true))
                                     <form method="POST" action="{{ route('admin.payouts.batches.authorize', $closing) }}" class="inline">
                                         @csrf
+                                        <input type="hidden" name="reason" value="Authorized payout batch {{ $closing->batch_code }} from Generate Closing">
                                         <button type="submit" class="btn-primary btn-xs">Authorize</button>
                                     </form>
                                 @endif
