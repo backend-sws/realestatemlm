@@ -650,7 +650,7 @@ class FlexiBookingController extends Controller
     public function reverseForm(): View
     {
         $activeBookings = Booking::query()
-            ->with(['lead', 'plot.project', 'payments'])
+            ->with(['lead', 'plot.project', 'payments', 'commissionLedgers'])
             ->latest()
             ->limit(100)
             ->get()
@@ -659,7 +659,7 @@ class FlexiBookingController extends Controller
                     return true;
                 }
 
-                return ($bk->totalPaidAmount() - (float) $bk->refund_amount) > 0.01;
+                return $bk->maxRefundableAmount() > 0.01;
             })
             ->values();
 

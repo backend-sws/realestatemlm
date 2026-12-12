@@ -354,6 +354,22 @@
                 return (selected && selected.dataset.chargeType) ? selected.dataset.chargeType : 'PER_SQFT';
             }
 
+            function getDiscountedPlotInfo() {
+                const area = parseFloat(areaInput.value || '0');
+                const rate = parseFloat(rateInput.value || '0');
+                const plotAmt = Math.round(area * rate * 100) / 100;
+                const discType = discountTypeSelect ? discountTypeSelect.value : 'PERCENTAGE';
+                const discVal = parseFloat((discountInput && discountInput.value) || '0');
+                const clampedPct = Math.min(100, Math.max(0, discVal));
+                const rawDiscAmt = discType === 'PERCENTAGE'
+                    ? Math.round((plotAmt * clampedPct / 100) * 100) / 100
+                    : Math.round(Math.max(0, discVal) * 100) / 100;
+                const discAmt = plotAmt > 0 ? Math.min(plotAmt, rawDiscAmt) : rawDiscAmt;
+                const discountedPlotAmt = Math.round(Math.max(0, plotAmt - discAmt) * 100) / 100;
+
+                return { area, rate, plotAmt, discType, clampedPct, discAmt, discountedPlotAmt };
+            }
+
             function computePlcCharges() {
                 if (!plcSelect || !plcSelect.value) {
                     const manualRate = parseFloat((plcRateInput && plcRateInput.value) || '0');
@@ -362,15 +378,13 @@
                         return;
                     }
                 }
-                const area = parseFloat(areaInput.value || '0');
-                const plotRate = parseFloat(rateInput.value || '0');
-                const plotAmt = Math.round(area * plotRate * 100) / 100;
+                const { area, discountedPlotAmt } = getDiscountedPlotInfo();
                 const plcRate = parseFloat((plcRateInput && plcRateInput.value) || '0');
                 const chargeType = getSelectedPlcChargeType();
 
                 let plcChg = 0;
                 if (chargeType === 'PERCENTAGE') {
-                    plcChg = Math.round((plotAmt * plcRate / 100) * 100) / 100;
+                    plcChg = Math.round((discountedPlotAmt * plcRate / 100) * 100) / 100;
                 } else if (chargeType === 'FIXED') {
                     plcChg = Math.round(plcRate * 100) / 100;
                 } else {
@@ -380,15 +394,11 @@
             }
 
             function recalc() {
-                const area = parseFloat(areaInput.value || '0');
-                const rate = parseFloat(rateInput.value || '0');
-                const plotAmt = Math.round(area * rate * 100) / 100;
+                const { area, rate, plotAmt, discType, clampedPct, discAmt, discountedPlotAmt } = getDiscountedPlotInfo();
                 plotAmountInput.value = plotAmt > 0 ? plotAmt.toFixed(2) : '';
 
                 const plcChg = parseFloat(plcChargesInput.value || '0');
                 const otherChg = parseFloat(otherChargesInput.value || '0');
-                const discType = discountTypeSelect ? discountTypeSelect.value : 'PERCENTAGE';
-                const discVal = parseFloat((discountInput && discountInput.value) || '0');
 
                 if (discountInput) {
                     if (discType === 'PERCENTAGE') {
@@ -398,13 +408,6 @@
                     }
                 }
 
-                // Discount applies ONLY on the main Plot Amount (before PLC & Other Charges)
-                const clampedPct = Math.min(100, Math.max(0, discVal));
-                const rawDiscAmt = discType === 'PERCENTAGE'
-                    ? Math.round((plotAmt * clampedPct / 100) * 100) / 100
-                    : Math.round(Math.max(0, discVal) * 100) / 100;
-                const discAmt = plotAmt > 0 ? Math.min(plotAmt, rawDiscAmt) : rawDiscAmt;
-                const discountedPlotAmt = Math.round(Math.max(0, plotAmt - discAmt) * 100) / 100;
                 const netTotal = Math.round((discountedPlotAmt + plcChg + otherChg) * 100) / 100;
 
                 if (discountPreview) {
@@ -427,7 +430,7 @@
                     const ct = getSelectedPlcChargeType();
                     if (plcSelect && plcSelect.value) {
                         const basisText = ct === 'PERCENTAGE'
-                            ? `${plcRate}% of Plot Price`
+                            ? `${plcRate}% of Discounted Plot (${fmtINR(discountedPlotAmt)})`
                             : (ct === 'FIXED' ? `Fixed ${fmtINR(plcRate)}` : `${fmtINR(plcRate)}/sqft × ${area} sqft`);
                         bkPlcBasis.textContent = `PLC (${plcSelect.value}): ${basisText}`;
                     } else {
@@ -543,11 +546,24 @@
                 });
             }
 
-            [plcChargesInput, otherChargesInput, discountInput].filter(Boolean).forEach((el) => {
+            [plcChargesInput, otherChargesInput].filter(Boolean).forEach((el) => {
                 el.addEventListener('input', recalc);
             });
+            if (discountInput) {
+                discountInput.addEventListener('input', function () {
+                    if (getSelectedPlcChargeType() === 'PERCENTAGE' && plcSelect && plcSelect.value) {
+                        computePlcCharges();
+                    }
+                    recalc();
+                });
+            }
             if (discountTypeSelect) {
-                discountTypeSelect.addEventListener('change', recalc);
+                discountTypeSelect.addEventListener('change', function () {
+                    if (getSelectedPlcChargeType() === 'PERCENTAGE' && plcSelect && plcSelect.value) {
+                        computePlcCharges();
+                    }
+                    recalc();
+                });
             }
 
             projectSelect.addEventListener('change', populateBlocks);

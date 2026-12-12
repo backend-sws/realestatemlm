@@ -277,10 +277,11 @@ class BookingService extends BaseService
         return $this->runInTransaction(function () use ($actor, $booking, $refundAmount, $reason): ServiceResult {
             $locked = Booking::query()->with('plot')->lockForUpdate()->findOrFail($booking->id);
             $totalPaid = $locked->totalPaidAmount();
+            $commissionGenerated = $locked->totalCommissionGenerated();
+            $remainingRefundable = $locked->maxRefundableAmount();
 
             if ($locked->cancelled_at !== null) {
                 $alreadyRefunded = round((float) $locked->refund_amount, 2);
-                $remainingRefundable = round(max(0.0, $totalPaid - $alreadyRefunded), 2);
 
                 if ($refundAmount <= 0 || $remainingRefundable <= 0.0) {
                     throw new BusinessRuleException('This booking is already cancelled.', 'BOOKING_ALREADY_CANCELLED');
@@ -288,7 +289,7 @@ class BookingService extends BaseService
 
                 if ($refundAmount > $remainingRefundable + 0.01) {
                     throw new BusinessRuleException(
-                        'Additional refund (₹'.number_format($refundAmount, 2).') exceeds remaining refundable amount (₹'.number_format($remainingRefundable, 2).').',
+                        'Additional refund (₹'.number_format($refundAmount, 2).') exceeds remaining refundable amount (₹'.number_format($remainingRefundable, 2).($commissionGenerated > 0 ? ' after deducting ₹'.number_format($commissionGenerated, 2).' non-refundable commission' : '').').',
                         'REFUND_EXCEEDS_PAID',
                     );
                 }
@@ -319,9 +320,9 @@ class BookingService extends BaseService
                 );
             }
 
-            if ($refundAmount > $totalPaid + 0.01) {
+            if ($refundAmount > $remainingRefundable + 0.01) {
                 throw new BusinessRuleException(
-                    'Refund amount (₹'.number_format($refundAmount, 2).') cannot exceed total paid amount (₹'.number_format($totalPaid, 2).').',
+                    'Refund amount (₹'.number_format($refundAmount, 2).') exceeds maximum refundable amount (₹'.number_format($remainingRefundable, 2).($commissionGenerated > 0 ? ' after deducting ₹'.number_format($commissionGenerated, 2).' non-refundable commission' : '').').',
                     'REFUND_EXCEEDS_PAID',
                 );
             }

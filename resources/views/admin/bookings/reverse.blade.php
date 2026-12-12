@@ -24,18 +24,20 @@
                             @foreach ($activeBookings as $bk)
                                 @php
                                     $paidBk = $bk->totalPaidAmount();
+                                    $commissionBk = $bk->totalCommissionGenerated();
                                     $refundedBk = (float) ($bk->refund_amount ?? 0);
-                                    $remainingBk = max(0.0, $paidBk - $refundedBk);
+                                    $remainingBk = $bk->maxRefundableAmount();
                                 @endphp
                                 <option
                                     value="{{ $bk->booking_number }}"
                                     data-paid="{{ $paidBk }}"
+                                    data-commission="{{ $commissionBk }}"
                                     data-refunded="{{ $refundedBk }}"
                                     data-remaining="{{ $remainingBk }}"
                                     data-cancelled="{{ $bk->cancelled_at ? '1' : '0' }}"
                                     @selected(old('booking_number') === $bk->booking_number)
                                 >
-                                    {{ $bk->booking_number }} — {{ $bk->lead?->name }} ({{ $bk->plot?->plot_number }}) — Paid: ₹{{ number_format($paidBk, 0) }}@if ($bk->cancelled_at) | Refunded: ₹{{ number_format($refundedBk, 0) }} | Rem: ₹{{ number_format($remainingBk, 0) }}@endif
+                                    {{ $bk->booking_number }} — {{ $bk->lead?->name }} ({{ $bk->plot?->plot_number }}) — Paid: ₹{{ number_format($paidBk, 0) }}@if ($commissionBk > 0) | Comm Ded: ₹{{ number_format($commissionBk, 0) }}@endif | Max Ref: ₹{{ number_format($remainingBk, 0) }}
                                 </option>
                             @endforeach
                         </select>
@@ -47,7 +49,7 @@
                     <div>
                         <label for="reverse-refund" class="block text-xs font-semibold text-slate-700 mb-1.5">Refund Amount (₹)</label>
                         <input id="reverse-refund" type="number" step="0.01" min="0" name="refund_amount" value="{{ old('refund_amount', '0') }}" class="form-control">
-                        <p id="reverse-paid-hint" class="mt-1 text-[11px] text-slate-500">Select a booking to view customer's paid amount (max refundable).</p>
+                        <div id="reverse-paid-hint" class="mt-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-600">Select a booking to view customer's paid amount &amp; max refundable after commission deduction.</div>
                         @error('refund_amount')
                             <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
                         @enderror
@@ -75,19 +77,28 @@
             function syncPaidHint() {
                 const opt = sel.options[sel.selectedIndex];
                 const paid = opt ? parseFloat(opt.dataset.paid || '0') : 0;
+                const commission = opt ? parseFloat(opt.dataset.commission || '0') : 0;
                 const refunded = opt ? parseFloat(opt.dataset.refunded || '0') : 0;
                 const remaining = opt ? parseFloat(opt.dataset.remaining || '0') : 0;
-                const isCancelled = opt && opt.dataset.cancelled === '1';
 
                 if (sel.value && !isNaN(paid)) {
-                    if (isCancelled) {
-                        hint.textContent = 'Already Cancelled | Paid: ₹' + paid.toLocaleString('en-IN', { minimumFractionDigits: 2 }) + ' | Refunded: ₹' + refunded.toLocaleString('en-IN', { minimumFractionDigits: 2 }) + ' | Remaining Refundable: ₹' + remaining.toLocaleString('en-IN', { minimumFractionDigits: 2 });
-                    } else {
-                        hint.textContent = 'Total Paid by Customer: ₹' + paid.toLocaleString('en-IN', { minimumFractionDigits: 2 }) + ' (all booking commissions will also be reversed).';
+                    const fmt = (v) => '₹' + v.toLocaleString('en-IN', { minimumFractionDigits: 2 });
+                    let html = `<div>Paid: <strong>${fmt(paid)}</strong>`;
+                    if (commission > 0) {
+                        html += ` &nbsp;|&nbsp; <span class="font-bold text-rose-700">Commission Deducted (Non-Refundable): − ${fmt(commission)}</span>`;
                     }
+                    if (refunded > 0) {
+                        html += ` &nbsp;|&nbsp; Already Refunded: − ${fmt(refunded)}`;
+                    }
+                    html += ` &nbsp;|&nbsp; <span class="font-bold text-emerald-900">Max Refundable: ${fmt(remaining)}</span></div>`;
+                    hint.innerHTML = html;
+                    hint.className = commission > 0
+                        ? 'mt-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-[11px] text-slate-800'
+                        : 'mt-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-[11px] text-slate-800';
                     if (refundInput) refundInput.max = remaining;
                 } else {
-                    hint.textContent = "Select a booking to view customer's paid amount (max refundable).";
+                    hint.textContent = "Select a booking to view customer's paid amount & max refundable after commission deduction.";
+                    hint.className = 'mt-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-600';
                     if (refundInput) refundInput.removeAttribute('max');
                 }
             }

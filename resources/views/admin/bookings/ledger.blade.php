@@ -46,7 +46,7 @@
                                 Edit Booking
                             </a>
                         @endif
-                        @if (! $booking->cancelled_at || ($booking->totalPaidAmount() - (float) $booking->refund_amount) > 0.01)
+                        @if ($booking->maxRefundableAmount() > 0.01)
                             <a href="{{ route('admin.bookings.reverse') }}" class="btn-secondary btn-sm">
                                 Reverse / Refund
                             </a>

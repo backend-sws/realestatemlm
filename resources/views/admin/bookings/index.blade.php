@@ -464,8 +464,33 @@
                                 Cancelling releases the plot lock and posts non-destructive commission reversals if commissions were generated.
                             </p>
                             @php
-                                $maxRefund = max(0.0, round($booking->totalPaidAmount() - (float) ($booking->refund_amount ?? 0), 2));
+                                $paidAmt = $booking->totalPaidAmount();
+                                $commissionDeducted = $booking->totalCommissionGenerated();
+                                $alreadyRefundedAmt = (float) ($booking->refund_amount ?? 0);
+                                $maxRefund = $booking->maxRefundableAmount();
                             @endphp
+                            <div class="rounded-xl border {{ $commissionDeducted > 0 ? 'border-amber-300 bg-amber-50' : 'border-slate-200 bg-slate-50' }} p-3 text-xs space-y-1.5">
+                                <div class="flex justify-between">
+                                    <span class="text-slate-600">Total Paid by Customer:</span>
+                                    <strong class="text-slate-900">₹{{ number_format($paidAmt, 2) }}</strong>
+                                </div>
+                                @if ($commissionDeducted > 0)
+                                    <div class="flex justify-between text-rose-700 font-semibold">
+                                        <span>Commission Disbursed (Non-Refundable):</span>
+                                        <span>− ₹{{ number_format($commissionDeducted, 2) }}</span>
+                                    </div>
+                                @endif
+                                @if ($alreadyRefundedAmt > 0)
+                                    <div class="flex justify-between text-slate-600">
+                                        <span>Already Refunded:</span>
+                                        <span>− ₹{{ number_format($alreadyRefundedAmt, 2) }}</span>
+                                    </div>
+                                @endif
+                                <div class="flex justify-between border-t border-amber-200/80 pt-1.5 text-emerald-900 font-bold">
+                                    <span>Max Refundable Amount:</span>
+                                    <span>₹{{ number_format($maxRefund, 2) }}</span>
+                                </div>
+                            </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">Refund Amount (₹) <span class="text-slate-400 font-normal">(Max: ₹{{ number_format($maxRefund, 2) }})</span></label>
                                 <input name="refund_amount" type="number" step="0.01" min="0" max="{{ $maxRefund }}" value="{{ $maxRefund }}" class="form-control">

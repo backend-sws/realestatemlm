@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\IncomeType;
 use App\Enums\PlotStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -110,5 +111,18 @@ class Booking extends Model
     public function isCommissionEligible(): bool
     {
         return $this->eligible_at !== null && $this->cancelled_at === null;
+    }
+
+    public function totalCommissionGenerated(): float
+    {
+        return round((float) $this->commissionLedgers()
+            ->whereIn('income_type', [IncomeType::Direct->value, IncomeType::Team->value])
+            ->where('amount', '>', 0)
+            ->sum('amount'), 2);
+    }
+
+    public function maxRefundableAmount(): float
+    {
+        return max(0.0, round($this->totalPaidAmount() - $this->totalCommissionGenerated() - (float) ($this->refund_amount ?? 0), 2));
     }
 }

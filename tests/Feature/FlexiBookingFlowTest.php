@@ -99,11 +99,20 @@ class FlexiBookingFlowTest extends TestCase
             ->get(route('admin.bookings.report', ['booking_id' => $booking->booking_number, 'export' => 1]))
             ->assertOk();
 
-        // 4. Reverse Booking releases plot lock
+        // 4. Reverse Booking blocks refunding full ₹1,00,000 because ₹8,000 commission is non-refundable
         $this->actingAs($superAdmin)
             ->post(route('admin.bookings.reverse.store'), [
                 'booking_number' => $booking->booking_number,
                 'refund_amount' => 100000,
+                'reason' => 'Customer requested cancellation',
+            ])
+            ->assertSessionHasErrors('business_rule');
+
+        // Refunding max refundable amount (₹92,000 after deducting ₹8,000 commission) succeeds
+        $this->actingAs($superAdmin)
+            ->post(route('admin.bookings.reverse.store'), [
+                'booking_number' => $booking->booking_number,
+                'refund_amount' => 92000,
                 'reason' => 'Customer requested cancellation',
             ])
             ->assertRedirect(route('admin.bookings.report'));
