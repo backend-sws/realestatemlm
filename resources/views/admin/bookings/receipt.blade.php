@@ -99,12 +99,12 @@
 
             {{-- Background Logo Watermark --}}
             @if (! empty($logoUrl))
-                <div class="pointer-events-none select-none absolute inset-0 flex items-center justify-center z-0" aria-hidden="true">
+                <div class="pointer-events-none select-none z-0" style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; overflow: hidden;" aria-hidden="true">
                     <img
                         src="{{ $logoUrl }}"
                         alt=""
                         onerror="this.parentElement.style.display='none'"
-                        class="w-72 max-w-[55%] max-h-[55%] object-contain opacity-[0.06] grayscale"
+                        style="width: 280px; max-width: 55%; max-height: 55%; object-fit: contain; opacity: 0.06; filter: grayscale(100%);"
                     >
                 </div>
             @else
@@ -118,16 +118,17 @@
             <div class="receipt-body relative z-10 px-4 py-4 sm:px-5 sm:py-5 space-y-3.5">
                 {{-- Compact Invoice Header (Minimal Left/Right Margin) --}}
                 <div class="flex items-start justify-between gap-4 border-b border-slate-300 pb-3">
-                    <div class="flex items-center gap-3 min-w-0">
+                    <div class="flex items-center gap-3 min-w-0 flex-1">
                         @if (! empty($logoUrl))
                             <img
                                 src="{{ $logoUrl }}"
                                 alt="{{ $companyName }} Logo"
                                 onerror="this.style.display='none'"
-                                class="h-12 w-auto max-w-[110px] rounded-md object-contain border border-slate-200 p-0.5 bg-white shrink-0"
+                                style="height: 48px; width: auto; max-width: 110px; object-fit: contain; flex-shrink: 0;"
+                                class="rounded-md border border-slate-200 p-0.5 bg-white"
                             >
                         @endif
-                        <div class="min-w-0">
+                        <div class="min-w-0 flex-1">
                             <h1 class="font-display text-lg font-extrabold text-[#034F2F] uppercase tracking-wide leading-tight">{{ $companyName }}</h1>
                             @if ($companyAddress !== '')
                                 <p class="text-[11px] text-slate-600 leading-snug mt-0.5">{{ $companyAddress }}</p>
