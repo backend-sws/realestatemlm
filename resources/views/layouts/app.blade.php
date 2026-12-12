@@ -223,7 +223,7 @@
                 <span>
                     Website Developed by
                     <a href="https://startupwebsupport.com/" target="_blank" rel="noopener noreferrer" class="font-semibold text-[#FDE68A] hover:underline">
-                        StartupWebSupport – Website Development Company in Patna
+                        StartupWebSupport
                     </a>
                 </span>
             </div>

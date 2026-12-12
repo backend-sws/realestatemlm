@@ -25,7 +25,18 @@
         $isFullyPaid = $netPayable > 0 && $totalPaid >= ($netPayable - 0.01);
         $isFinalReceipt = $isFullyPaid && ($payment === null || request()->boolean('final'));
         $showDiscount = $discountAmount > 0 && $isFinalReceipt;
-        $displayPayable = $showDiscount ? $netPayable : $grossAgreed;
+
+        $plcRateVal = (float) ($terms['plc_rate'] ?? 0);
+        $isPercentagePlc = $plcRateVal > 0 && (
+            $booking->plot?->plcCharge?->charge_type === 'PERCENTAGE'
+            || ($discountAmount > 0 && abs($plcCharges - round($discountedPlotAmount * ($plcRateVal / 100), 2)) < 0.05)
+        );
+        $displayPlcCharges = (! $showDiscount && $isPercentagePlc)
+            ? round($plotAmount * ($plcRateVal / 100), 2)
+            : $plcCharges;
+        $displayPayable = $showDiscount
+            ? $netPayable
+            : round($plotAmount + $displayPlcCharges + $otherCharges, 2);
         $balanceDue = max(0.0, $displayPayable - $totalPaid);
 
         $companyName = $settings?->company_name ?: config('app.name');
@@ -291,14 +302,14 @@
                                     </tr>
                                 @endif
 
-                                @if ($plcCharges > 0)
+                                @if ($displayPlcCharges > 0)
                                     <tr class="border-b border-slate-200">
                                         <td class="px-2.5 py-1.5 border-r border-slate-200 text-slate-500">{{ $showDiscount ? 3 : 2 }}</td>
                                         <td class="px-2.5 py-1.5 border-r border-slate-200 font-semibold text-slate-800">Add: PLC Charges {{ ! empty($terms['plc_name']) ? '(' . $terms['plc_name'] . ')' : '' }}</td>
                                         <td class="px-2.5 py-1.5 border-r border-slate-200 text-slate-600">
                                             {{ ! empty($terms['plc_rate']) ? 'Rate: ' . $terms['plc_rate'] : 'Preferential Location Charge' }}
                                         </td>
-                                        <td class="px-2.5 py-1.5 text-right font-semibold text-slate-900">+ ₹{{ number_format($plcCharges, 2) }}</td>
+                                        <td class="px-2.5 py-1.5 text-right font-semibold text-slate-900">+ ₹{{ number_format($displayPlcCharges, 2) }}</td>
                                     </tr>
                                 @endif
 
