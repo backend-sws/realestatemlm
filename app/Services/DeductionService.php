@@ -162,7 +162,7 @@ class DeductionService extends BaseService
                     ? (float) $rule->higher_rate_without_pan
                     : (float) $rule->rate_percent;
                 $tds += round(($totalIncome * $rate) / 100, 2);
-            } elseif ($rule->rule_type === 'PROCESSING' && $settings->processing_charge_enabled) {
+            } elseif ($rule->rule_type === 'PROCESSING') {
                 $processing += round(($totalIncome * (float) $rule->rate_percent) / 100, 2);
             }
         }

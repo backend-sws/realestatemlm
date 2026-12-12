@@ -188,7 +188,7 @@
             <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
                 <div>
                     <h2 class="text-base font-bold text-slate-900">Configurable Statutory TDS &amp; Processing Rules</h2>
-                    <p class="text-xs text-slate-600">Statutory TDS rules apply only when active; processing fees stay disabled unless enabled in Company Policy Settings.</p>
+                    <p class="text-xs text-slate-600">Active TDS &amp; Processing Fee rules apply automatically on all payable payouts.</p>
                 </div>
 
                 <x-ui.table id="deduction-rules-table" caption="Configured Deduction Rules">
