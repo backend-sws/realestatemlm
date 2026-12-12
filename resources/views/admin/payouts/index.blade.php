@@ -131,7 +131,12 @@
                                     <td data-label="Payable">
                                         <div class="font-bold text-emerald-900">Pay ₹{{ number_format((float) $line->payable_amount, 2) }}</div>
                                         @if ((float) $line->carry_forward !== 0.0)
-                                            <div class="text-[11px] text-amber-800">Carry Fwd: ₹{{ number_format((float) $line->carry_forward, 2) }}</div>
+                                            <div class="text-[11px] font-semibold text-amber-800">Carry Fwd: ₹{{ number_format((float) $line->carry_forward, 2) }}</div>
+                                        @endif
+                                        @if (! empty($line->remarks))
+                                            <div class="mt-1 rounded bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10px] font-medium text-amber-900 leading-snug">
+                                                {{ $line->remarks }}
+                                            </div>
                                         @endif
                                     </td>
                                     <td data-label="Disbursement">

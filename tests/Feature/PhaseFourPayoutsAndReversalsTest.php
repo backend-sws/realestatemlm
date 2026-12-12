@@ -296,10 +296,10 @@ class PhaseFourPayoutsAndReversalsTest extends TestCase
             'bank_reference' => 'UTR-B1',
         ]);
 
-        // Now cancel Booking 1 => non-destructive REVERSAL posted in CommissionLedger (-₹5,000) & BusinessVolume (-₹20,00,000)
+        // Now cancel Booking 1 => non-destructive REVERSAL posted in CommissionLedger & BusinessVolume; refund capped after ₹1,60,000 commission
         $this->actingAs($superAdmin)->post("/admin/bookings/{$booking1->id}/cancel", [
-            'refund_amount' => 2000000,
-            'reason' => 'Customer withdrew and received full refund',
+            'refund_amount' => 1840000,
+            'reason' => 'Customer withdrew and received refund after commission deduction',
         ])->assertRedirect(route('admin.bookings.index'));
 
         // Original Paid row MUST STILL EXIST intact (A14 zero-delete rule)

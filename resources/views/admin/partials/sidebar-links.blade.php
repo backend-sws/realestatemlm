@@ -589,6 +589,10 @@
                             <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.payouts.*') && $payTab === 'batches' ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
                             <span>Payout Batches</span>
                         </a>
+                        <a href="{{ route('admin.payouts.index', ['tab' => 'rules']) }}" class="{{ $subLinkClass(request()->routeIs('admin.payouts.*') && $payTab === 'rules', 'text-amber-900 bg-amber-50 font-semibold') }}">
+                            <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.payouts.*') && $payTab === 'rules' ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
+                            <span>TDS Rules &amp; Loans</span>
+                        </a>
                     @endif
                 </div>
             </details>
