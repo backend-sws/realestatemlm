@@ -19,6 +19,7 @@ use App\Services\PayoutBatchService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PayoutController extends Controller
 {
@@ -92,6 +93,79 @@ class PayoutController extends Controller
         $result = $this->payoutService->authorizeBatch($request->user(), $batch, $reason);
 
         return $this->respondWithResult($request, $result, 'admin.payouts.index', ['tab' => 'batches', 'batch_id' => $batch->id]);
+    }
+
+    public function exportBatch(PayoutBatch $batch): StreamedResponse
+    {
+        $batch->load(['lines.associate.user', 'creator', 'authorizer']);
+        $filename = 'payout-batch-'.$batch->batch_code.'-'.now()->format('Ymd-His').'.csv';
+
+        return response()->streamDownload(function () use ($batch): void {
+            $out = fopen('php://output', 'w');
+            if ($out === false) {
+                return;
+            }
+            fwrite($out, "\xEF\xBB\xBF");
+
+            fputcsv($out, [
+                'Batch Code',
+                'Period Start',
+                'Period End',
+                'Batch Status',
+                'Associate ID',
+                'Associate Name',
+                'PAN Provided',
+                'Bank Name',
+                'Account Number',
+                'IFSC Code',
+                'Direct Income (INR)',
+                'Team Income (INR)',
+                'Back / Reversal (INR)',
+                'Total Income (INR)',
+                'TDS Deduction (INR)',
+                'Processing Fee (INR)',
+                'Loan Deduction (INR)',
+                'Net Payable (INR)',
+                'Carry Forward (INR)',
+                'Disbursement Status',
+                'UTR / Reference',
+                'Paid Date',
+                'Remarks',
+            ]);
+
+            foreach ($batch->lines as $line) {
+                $assoc = $line->associate;
+                fputcsv($out, [
+                    $batch->batch_code,
+                    $batch->period_start?->format('Y-m-d') ?? '',
+                    $batch->period_end?->format('Y-m-d') ?? '',
+                    $batch->status->label(),
+                    $assoc?->associate_code ?? '',
+                    $assoc?->user?->name ?? '',
+                    ! empty($assoc?->pan_encrypted) ? 'YES' : 'NO (20% TDS)',
+                    $assoc?->bank_name ?? '',
+                    $assoc?->bank_account_encrypted ?? '',
+                    $assoc?->ifsc_code ?? '',
+                    number_format((float) $line->direct_income, 2, '.', ''),
+                    number_format((float) $line->team_income, 2, '.', ''),
+                    number_format((float) $line->back_forward, 2, '.', ''),
+                    number_format((float) $line->total_income, 2, '.', ''),
+                    number_format((float) $line->tds_amount, 2, '.', ''),
+                    number_format((float) $line->processing_charge, 2, '.', ''),
+                    number_format((float) $line->loan_deduction, 2, '.', ''),
+                    number_format((float) $line->payable_amount, 2, '.', ''),
+                    number_format((float) $line->carry_forward, 2, '.', ''),
+                    $line->paid_status,
+                    $line->bank_reference ?? '',
+                    $line->paid_at?->format('Y-m-d H:i') ?? '',
+                    $line->remarks ?? '',
+                ]);
+            }
+
+            fclose($out);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
     }
 
     public function disburseLine(Request $request, PayoutLine $line): RedirectResponse

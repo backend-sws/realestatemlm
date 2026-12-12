@@ -100,7 +100,14 @@
                             <h2 class="text-base font-bold text-slate-900">Batch Statement Drill-Down — {{ $selectedBatch->batch_code }}</h2>
                             <p class="text-xs text-slate-600">Formula check: Direct + Team + Back/Rev = Total Income; Total Income − (TDS + Proc + Loan) = Payable + Carry Forward.</p>
                         </div>
-                        <span class="text-xs font-semibold text-slate-600">Status: {{ $selectedBatch->status->label() }}</span>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-xs font-semibold text-slate-600">Status: {{ $selectedBatch->status->label() }}</span>
+                            @if (auth()->user()->canAccess('btn.export'))
+                                <a href="{{ route('admin.payouts.batches.export', $selectedBatch) }}" class="btn-secondary btn-sm">
+                                    Export Excel
+                                </a>
+                            @endif
+                        </div>
                     </div>
 
                     <x-ui.table id="payout-lines-table" :caption="'Statement Lines (' . $selectedBatch->lines->count() . ' associates)'">

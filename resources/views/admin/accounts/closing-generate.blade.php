@@ -105,6 +105,11 @@
                                     <a href="{{ route('admin.payouts.index', ['tab' => 'batches', 'batch_id' => $closing->id]) }}" class="btn-secondary btn-xs">
                                         {{ $closing->status === \App\Enums\PayoutStatus::Paid ? 'View Payout' : 'Disburse Payout →' }}
                                     </a>
+                                    @if (auth()->user()->canAccess('btn.export'))
+                                        <a href="{{ route('admin.payouts.batches.export', $closing) }}" class="btn-outline btn-xs">
+                                            Export Excel
+                                        </a>
+                                    @endif
                                 @endif
                             </div>
                         </td>

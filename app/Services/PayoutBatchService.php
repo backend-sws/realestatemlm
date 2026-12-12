@@ -112,9 +112,8 @@ class PayoutBatchService extends BaseService
                 $backForward = round($priorCarrySum + $adjustmentsAndReversals, 2);
                 $totalIncome = round($direct + $team + $backForward, 2);
 
-                $kycAndBankOk = $associate->isActive()
-                    && $associate->kyc_status === KycStatus::Verified
-                    && ($associate->bank_verified_at !== null || ! empty($associate->ifsc_code));
+                $kycOk = $associate->isActive()
+                    && $associate->kyc_status === KycStatus::Verified;
 
                 $tds = 0.0;
                 $proc = 0.0;
@@ -124,10 +123,10 @@ class PayoutBatchService extends BaseService
                 $paidStatus = 'READY';
                 $remarks = null;
 
-                if (! $kycAndBankOk) {
+                if (! $kycOk) {
                     $carryForward = $totalIncome;
                     $paidStatus = 'ON_HOLD';
-                    $remarks = 'Held: KYC & verified bank account required.';
+                    $remarks = 'Held: Active status & KYC verification required.';
                 } elseif ($totalIncome <= 0.0) {
                     $carryForward = $totalIncome;
                     $paidStatus = 'CARRY_FORWARD';

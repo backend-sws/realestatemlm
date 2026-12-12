@@ -287,6 +287,7 @@ Route::prefix('admin')
             Route::post('/commissions/{booking}/credit-volume', [CommissionController::class, 'creditVolume'])->middleware('permission:btn.create')->name('commissions.credit-volume');
 
             Route::get('/payouts', [PayoutController::class, 'index'])->name('payouts.index');
+            Route::get('/payouts/batches/{batch}/export', [PayoutController::class, 'exportBatch'])->middleware('permission:btn.export')->name('payouts.batches.export');
             Route::post('/payouts/batches', [PayoutController::class, 'storeBatch'])->middleware('permission:btn.create')->name('payouts.batches.store');
             Route::post('/payouts/batches/{batch}/authorize', [PayoutController::class, 'authorizeBatch'])->middleware('permission:btn.payout_authorize')->name('payouts.batches.authorize');
             Route::patch('/payouts/lines/{line}/disburse', [PayoutController::class, 'disburseLine'])->middleware('permission:btn.approve')->name('payouts.lines.disburse');
