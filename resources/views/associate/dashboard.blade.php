@@ -1294,8 +1294,8 @@
                                 <th scope="col">Plot Type</th>
                                 <th scope="col">Area</th>
                                 <th scope="col">Rate / Sq.ft</th>
-                                <th scope="col">Extra Price</th>
                                 <th scope="col">Price</th>
+                                <th scope="col">Extra Price</th>
                                 <th scope="col">Total Price</th>
                                 <th scope="col">Paid Amount</th>
                                 <th scope="col">Rest Amount</th>
@@ -1337,8 +1337,8 @@
                                     <td data-label="Plot Type">{{ $plotType }}</td>
                                     <td data-label="Area">{{ number_format($area, 0) }} {{ $tb->plot?->unit ?? 'sq.ft' }}</td>
                                     <td data-label="Rate / Sq.ft">₹{{ number_format($ratePerSqft, 2) }}</td>
-                                    <td data-label="Extra Price">₹{{ number_format($extraPrice, 0) }}</td>
                                     <td data-label="Price">₹{{ number_format($basePrice, 0) }}</td>
+                                    <td data-label="Extra Price">₹{{ number_format($extraPrice, 0) }}</td>
                                     <td data-label="Total Price" class="font-bold">₹{{ number_format($total, 0) }}</td>
                                     <td data-label="Paid" class="font-semibold text-emerald-700">₹{{ number_format($paid, 0) }}</td>
                                     <td data-label="Rest" class="font-semibold text-amber-700">₹{{ number_format($rest, 0) }}</td>
@@ -1355,8 +1355,8 @@
                                     <td colspan="7" class="text-right">Total</td>
                                     <td>{{ number_format($sumArea, 0) }}</td>
                                     <td>—</td>
-                                    <td>₹{{ number_format($sumExtra, 0) }}</td>
                                     <td>₹{{ number_format($sumBasePrice, 0) }}</td>
+                                    <td>₹{{ number_format($sumExtra, 0) }}</td>
                                     <td>₹{{ number_format($sumTotal, 0) }}</td>
                                     <td>₹{{ number_format($sumPaid, 0) }}</td>
                                     <td>₹{{ number_format($sumRest, 0) }}</td>
