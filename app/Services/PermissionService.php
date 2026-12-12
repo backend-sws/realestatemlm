@@ -701,17 +701,17 @@ class PermissionService
      */
     public static function moduleAccessFor(User $user): array
     {
-        $leads = self::canAccess($user, 'module.leads');
-        $associates = self::canAccess($user, 'module.associates');
-        $advance = self::canAccess($user, 'module.advance');
-        $customers = self::canAccess($user, 'module.customers');
-        $plots = self::canAccess($user, 'module.plots');
-        $bookings = self::canAccess($user, 'module.bookings');
-        $accounts = self::canAccess($user, 'module.accounts');
-        $engagement = self::canAccess($user, 'module.engagement');
-        $cms = self::canAccess($user, 'module.cms');
-        $users = self::canAccess($user, 'module.users');
-        $settings = self::canAccess($user, 'module.settings');
+        $leads = self::canAccessModuleOrAnySub($user, 'module.leads');
+        $associates = self::canAccessModuleOrAnySub($user, 'module.associates');
+        $advance = self::canAccessModuleOrAnySub($user, 'module.advance');
+        $customers = self::canAccessModuleOrAnySub($user, 'module.customers');
+        $plots = self::canAccessModuleOrAnySub($user, 'module.plots');
+        $bookings = self::canAccessModuleOrAnySub($user, 'module.bookings');
+        $accounts = self::canAccessModuleOrAnySub($user, 'module.accounts');
+        $engagement = self::canAccessModuleOrAnySub($user, 'module.engagement');
+        $cms = self::canAccessModuleOrAnySub($user, 'module.cms');
+        $users = self::canAccessModuleOrAnySub($user, 'module.users');
+        $settings = self::canAccessModuleOrAnySub($user, 'module.settings');
 
         return [
             'leads' => $leads,
@@ -899,6 +899,22 @@ class PermissionService
         self::$roleCache = [];
         self::$userOverrideCache = [];
         self::$tablesReady = null;
+    }
+
+    private static function canAccessModuleOrAnySub(User $user, string $moduleKey): bool
+    {
+        if (self::canAccess($user, $moduleKey)) {
+            return true;
+        }
+
+        $submodules = self::catalog()['submodules'][$moduleKey] ?? [];
+        foreach (array_keys($submodules) as $subKey) {
+            if (self::canAccess($user, $subKey)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

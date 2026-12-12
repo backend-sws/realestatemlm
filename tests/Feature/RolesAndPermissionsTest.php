@@ -149,4 +149,26 @@ class RolesAndPermissionsTest extends TestCase
         $this->actingAs($projectManager)->get(route('admin.associates.kyc-report'))->assertForbidden();
         $this->actingAs($projectManager)->get(route('admin.customers.index'))->assertOk();
     }
+
+    public function test_granting_associate_submenu_without_parent_checkbox_still_enables_module_and_sidebar(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $superAdmin = User::query()->where('email', 'superadmin@realestatemlm.test')->firstOrFail();
+        $projectManager = User::query()->where('email', 'projects@realestatemlm.test')->firstOrFail();
+
+        // Grant only sub.associates.report without ticking module.associates directly
+        $this->actingAs($superAdmin)->put(route('admin.roles-permissions.update'), [
+            'role' => UserRole::ProjectManager->value,
+            'permissions' => [
+                'sub.associates.report',
+            ],
+        ])->assertRedirect();
+
+        $this->actingAs($projectManager)->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('Associate Management')
+            ->assertSee('Associate Report');
+
+        $this->actingAs($projectManager)->get(route('admin.associates.index'))->assertOk();
+    }
 }

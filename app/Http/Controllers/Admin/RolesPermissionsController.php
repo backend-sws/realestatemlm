@@ -66,6 +66,16 @@ class RolesPermissionsController extends Controller
         $role = UserRole::from($validated['role']);
         abort_unless($role->isStaff(), 422, 'Permissions apply only to admin/staff roles.');
         $granted = collect($validated['permissions'] ?? [])->map(fn ($v): string => (string) $v)->flip();
+
+        foreach ($granted->keys()->all() as $grantedKey) {
+            if (preg_match('/^(sub\.[a-z_]+\.[a-z_]+)/', $grantedKey, $m) === 1) {
+                $parentModule = PermissionService::parentModuleForSubmodule($m[1]);
+                if ($parentModule !== null && ! $granted->has($parentModule)) {
+                    $granted->put($parentModule, true);
+                }
+            }
+        }
+
         $actorId = $request->user()->id;
 
         foreach (PermissionService::allKeys() as $key) {

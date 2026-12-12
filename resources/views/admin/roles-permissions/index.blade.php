@@ -312,4 +312,38 @@
             </div>
         </section>
     </div>
+
+    <script>
+        (function () {
+            document.addEventListener('change', function (e) {
+                const cb = e.target;
+                if (!cb.classList || !cb.classList.contains('perm-matrix-cb')) {
+                    return;
+                }
+
+                const mod = cb.dataset.module;
+                const action = cb.dataset.action;
+
+                if (mod && action) {
+                    document.querySelectorAll(
+                        `.perm-matrix-cb[data-parent-module="${mod}"][data-action="${action}"]`
+                    ).forEach(function (child) {
+                        if (!child.disabled) {
+                            child.checked = cb.checked;
+                        }
+                    });
+                }
+
+                const parentMod = cb.dataset.parentModule;
+                if (parentMod && cb.checked) {
+                    const parentView = document.querySelector(
+                        `.perm-matrix-cb[data-module="${parentMod}"][data-action="view"]`
+                    );
+                    if (parentView && !parentView.disabled) {
+                        parentView.checked = true;
+                    }
+                }
+            });
+        })();
+    </script>
 @endsection
