@@ -465,6 +465,7 @@ class PlotManagementController extends Controller
         $blockId = $request->integer('project_block_id');
         $plotNo = trim($request->string('plot_no')->toString());
         $statusFilter = $request->string('status')->toString();
+        $propertyTypeFilter = trim($request->string('property_type')->toString());
 
         $selectedBlock = $blockId > 0 ? ProjectBlock::query()->find($blockId) : null;
 
@@ -483,11 +484,23 @@ class PlotManagementController extends Controller
             ->when($selectedBlock !== null, fn ($q) => $q->where('project_block_id', $selectedBlock->id))
             ->when($plotNo !== '', fn ($q) => $q->where('plot_number', 'like', '%'.$plotNo.'%'))
             ->when($statusFilter !== '', fn ($q) => $q->where('status', $statusFilter))
+            ->when($propertyTypeFilter !== '', fn ($q) => $q->where('property_type', $propertyTypeFilter))
             ->orderBy('project_id')
             ->orderBy('block_sector')
             ->orderByPlotNumberNatural()
             ->paginate(25)
             ->withQueryString();
+
+        $propertyTypes = Plot::query()
+            ->whereNotNull('property_type')
+            ->where('property_type', '!=', '')
+            ->distinct()
+            ->orderBy('property_type')
+            ->pluck('property_type')
+            ->merge(['Residential Plot', 'Commercial Plot', 'Corner Plot', 'Semi-Commercial', 'Farmhouse Plot', 'Villa Plot'])
+            ->unique()
+            ->sort()
+            ->values();
 
         return view('admin.plot-management.report', [
             'projects' => $projects,
@@ -497,6 +510,8 @@ class PlotManagementController extends Controller
             'blockId' => $blockId,
             'plotNo' => $plotNo,
             'statusFilter' => $statusFilter,
+            'propertyTypeFilter' => $propertyTypeFilter,
+            'propertyTypes' => $propertyTypes,
             'statuses' => PlotStatus::cases(),
         ]);
     }

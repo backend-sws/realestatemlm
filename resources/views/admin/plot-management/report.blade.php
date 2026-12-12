@@ -20,7 +20,7 @@
             </div>
 
             <form method="GET" action="{{ route('admin.plot-management.report') }}" class="p-5 space-y-4">
-                <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
                     <div>
                         <label for="report-project" class="block text-xs font-semibold text-slate-700 mb-1.5">Select Project :</label>
                         <select id="report-project" name="project_id" class="form-control">
@@ -35,6 +35,16 @@
                         <label for="report-block" class="block text-xs font-semibold text-slate-700 mb-1.5">Select Block :</label>
                         <select id="report-block" name="project_block_id" class="form-control">
                             <option value="">All Blocks</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="report-type" class="block text-xs font-semibold text-slate-700 mb-1.5">Plot Type :</label>
+                        <select id="report-type" name="property_type" class="form-control">
+                            <option value="">All Types</option>
+                            @foreach ($propertyTypes as $pType)
+                                <option value="{{ $pType }}" @selected($propertyTypeFilter === $pType)>{{ $pType }}</option>
+                            @endforeach
                         </select>
                     </div>
 
@@ -220,22 +230,27 @@
             const blockSelect = document.getElementById('report-block');
             const selectedBlockId = "{{ $blockId }}";
 
+            let currentBlockId = "{{ $blockId }}";
+
             function populateBlocks() {
                 const pid = projectSelect.value;
-                const blocks = blocksByProject[pid] || [];
+                const blocks = pid ? (blocksByProject[pid] || []) : Object.values(blocksByProject).flat();
                 blockSelect.innerHTML = '<option value="">All Blocks</option>';
                 blocks.forEach(function (b) {
                     const opt = document.createElement('option');
                     opt.value = b.id;
                     opt.textContent = b.name;
-                    if (String(b.id) === String(selectedBlockId)) {
+                    if (String(b.id) === String(currentBlockId)) {
                         opt.selected = true;
                     }
                     blockSelect.appendChild(opt);
                 });
             }
 
-            projectSelect.addEventListener('change', populateBlocks);
+            projectSelect.addEventListener('change', function () {
+                currentBlockId = '';
+                populateBlocks();
+            });
             populateBlocks();
 
             document.querySelectorAll('[data-plot-edit-group]').forEach(function (group) {

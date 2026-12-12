@@ -144,6 +144,8 @@ class Plot extends Model
 
     public function scopeOrderByPlotNumberNatural(Builder $query): Builder
     {
-        return $query->orderByRaw("LENGTH(SUBSTRING_INDEX(plot_number, '-', 1)), SUBSTRING_INDEX(plot_number, '-', 1), CAST(SUBSTRING_INDEX(SUBSTRING_INDEX(plot_number, '-', 2), '-', -1) AS UNSIGNED), plot_number");
+        return $query->orderByRaw(
+            "CAST(IF(SUBSTRING_INDEX(plot_number, '-', -1) REGEXP '^[0-9]+$', SUBSTRING_INDEX(plot_number, '-', -1), SUBSTRING_INDEX(SUBSTRING_INDEX(plot_number, '-', -2), '-', 1)) AS UNSIGNED), LENGTH(plot_number), plot_number"
+        );
     }
 }

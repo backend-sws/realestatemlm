@@ -106,7 +106,7 @@ class AssociateController extends Controller
         ]);
 
         if (blank($validated['email'] ?? null)) {
-            $validated['email'] = $associate->user?->email ?? strtolower($associate->associate_code).'@associate.local';
+            $validated['email'] = strtolower($associate->associate_code).'@associate.local';
         }
 
         $result = $this->associateService->updateBasicInfo($request->user(), $associate, $validated);
