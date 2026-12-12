@@ -72,13 +72,19 @@ class FlexiBookingFlowTest extends TestCase
         $this->assertSame(1130000.0, $booking->netPayablePrice());
         $this->assertSame(PlotStatus::PartiallyPaid, $plot->fresh()->status);
 
-        // 2. Booking Ledger
+        // 2. Booking Ledger & Receipt
         $this->actingAs($superAdmin)
             ->get(route('admin.bookings.ledger', ['booking_id' => $booking->booking_number]))
             ->assertOk()
             ->assertSee($booking->booking_number)
             ->assertSee('UTR-TEST-001')
             ->assertSee('Suresh Verma');
+
+        $this->actingAs($superAdmin)
+            ->get(route('admin.bookings.receipt', $booking))
+            ->assertOk()
+            ->assertSee($booking->booking_number)
+            ->assertSee('Plot Valuation');
 
         // 3. Booking Report & CSV Export
         $this->actingAs($superAdmin)
