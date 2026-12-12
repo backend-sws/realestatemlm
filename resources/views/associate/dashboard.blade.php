@@ -1300,6 +1300,7 @@
                                 <th scope="col">Total Price</th>
                                 <th scope="col">Paid Amount</th>
                                 <th scope="col">Rest Amount</th>
+                                <th scope="col">Details</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -1348,10 +1349,15 @@
                                     <td data-label="Total Price" class="font-bold">₹{{ number_format($total, 0) }}</td>
                                     <td data-label="Paid" class="font-semibold text-emerald-700">₹{{ number_format($paid, 0) }}</td>
                                     <td data-label="Rest" class="font-semibold text-amber-700">₹{{ number_format($rest, 0) }}</td>
+                                    <td data-label="Details">
+                                        <button type="button" command="show-modal" commandfor="team-booking-details-{{ $tb->id }}" class="btn-secondary btn-xs">
+                                            Details
+                                        </button>
+                                    </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="15" class="text-center text-slate-500 py-8">No team plot bookings recorded yet.</td>
+                                    <td colspan="16" class="text-center text-slate-500 py-8">No team plot bookings recorded yet.</td>
                                 </tr>
                             @endforelse
                         </tbody>
@@ -1366,12 +1372,87 @@
                                     <td>₹{{ number_format($sumTotal, 0) }}</td>
                                     <td>₹{{ number_format($sumPaid, 0) }}</td>
                                     <td>₹{{ number_format($sumRest, 0) }}</td>
+                                    <td>—</td>
                                 </tr>
                             </tfoot>
                         @endif
                     </x-ui.table>
                 </div>
             </section>
+
+            @foreach ($teamPlotBookings as $tb)
+                @php
+                    $tbTotal = $tb->netPayablePrice();
+                    $tbPaid = $tb->totalPaidAmount();
+                    $tbRest = max(0.0, $tbTotal - $tbPaid);
+                    $tbPayments = $tb->payments->sortBy('installment_no');
+                @endphp
+                <x-ui.modal :id="'team-booking-details-' . $tb->id" :title="'Payment Transaction History — ' . $tb->booking_number">
+                    <div class="space-y-4">
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
+                            <div>
+                                <span class="text-slate-500 block">Project / Plot</span>
+                                <strong class="text-[#034F2F]">{{ $tb->plot?->project?->name }} • {{ $tb->plot?->plot_number }}</strong>
+                            </div>
+                            <div>
+                                <span class="text-slate-500 block">Total Price</span>
+                                <strong class="text-slate-900">₹{{ number_format($tbTotal, 2) }}</strong>
+                            </div>
+                            <div>
+                                <span class="text-slate-500 block">Total Paid</span>
+                                <strong class="text-emerald-700">₹{{ number_format($tbPaid, 2) }}</strong>
+                            </div>
+                            <div>
+                                <span class="text-slate-500 block">Rest Amount</span>
+                                <strong class="text-amber-700">₹{{ number_format($tbRest, 2) }}</strong>
+                            </div>
+                        </div>
+
+                        <div class="overflow-x-auto rounded-xl border border-slate-200">
+                            <table class="w-full text-xs border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                                        <th class="px-3 py-2 text-left">Inst #</th>
+                                        <th class="px-3 py-2 text-left">Receipt No</th>
+                                        <th class="px-3 py-2 text-left">Payment Date</th>
+                                        <th class="px-3 py-2 text-left">Mode</th>
+                                        <th class="px-3 py-2 text-left">Reference / UTR</th>
+                                        <th class="px-3 py-2 text-left">Status</th>
+                                        <th class="px-3 py-2 text-right">Amount (₹)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @forelse ($tbPayments as $pmt)
+                                        @php
+                                            $pmtStatus = strtoupper((string) ($pmt->verification_status ?? 'VERIFIED'));
+                                            $pmtBadge = match ($pmtStatus) {
+                                                'PENDING' => 'bg-amber-100 text-amber-800',
+                                                'REJECTED' => 'bg-rose-100 text-rose-800',
+                                                default => 'bg-emerald-100 text-emerald-800',
+                                            };
+                                        @endphp
+                                        <tr class="border-b border-slate-100 last:border-b-0">
+                                            <td class="px-3 py-2 font-semibold">#{{ $pmt->installment_no }}</td>
+                                            <td class="px-3 py-2 font-mono text-[#034F2F]">{{ $pmt->receipt_number ?: '—' }}</td>
+                                            <td class="px-3 py-2">{{ $pmt->paid_at?->format('d M Y') ?? $pmt->created_at?->format('d M Y') }}</td>
+                                            <td class="px-3 py-2">{{ str_replace('_', ' ', (string) $pmt->payment_mode) }}</td>
+                                            <td class="px-3 py-2 font-mono text-slate-600">{{ $pmt->bank_reference ?: '—' }}</td>
+                                            <td class="px-3 py-2">
+                                                <span class="rounded-full px-2 py-0.5 text-[10px] font-bold {{ $pmtBadge }}">{{ $pmtStatus }}</span>
+                                            </td>
+                                            <td class="px-3 py-2 text-right font-bold text-slate-900">₹{{ number_format((float) $pmt->paid_amount, 2) }}</td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="7" class="px-3 py-6 text-center text-slate-500">No payment transactions recorded yet.</td>
+                                        </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </x-ui.modal>
+            @endforeach
         @endif
 
         {{-- TAB: BUSINESS PLAN --}}
