@@ -342,9 +342,9 @@ class PlotManagementController extends Controller
             }
 
             $totalRequested += ($to - $from + 1);
-            if ($totalRequested > 300) {
+            if ($totalRequested > 1000) {
                 return back()->withInput()->withErrors([
-                    'ranges' => 'You can generate at most 300 plots across all ranges in one batch.',
+                    'ranges' => 'You can generate at most 1000 plots across all ranges in one batch.',
                 ]);
             }
 

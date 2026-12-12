@@ -82,7 +82,7 @@
                 </form>
             </search>
 
-            @if (auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin, \App\Enums\UserRole::SalesAdmin))
+            @if (auth()->user()->canAccess('sub.associates.add.create') || auth()->user()->canAccess('module.associates.create'))
                 <button type="button" command="show-modal" commandfor="create-associate-modal" class="btn-primary shrink-0">
                     + Onboard Associate
                 </button>
@@ -142,7 +142,7 @@
                             </td>
                             <td data-label="Actions">
                                 <div class="flex flex-wrap items-center gap-2">
-                                    @if (auth()->user()->canAccess('module.associates.edit'))
+                                    @if (auth()->user()->canAccess('sub.associates.report.edit') || auth()->user()->canAccess('module.associates.edit'))
                                         <button type="button" command="show-modal" commandfor="edit-associate-{{ $associate->id }}" class="btn-secondary btn-sm">
                                             Edit
                                         </button>
@@ -171,7 +171,7 @@
             @endif
         </section>
 
-        @if (auth()->user()->canAccess('module.associates.create') || auth()->user()->canAccess('module.associates.edit'))
+        @if (auth()->user()->canAccess('sub.associates.add.create') || auth()->user()->canAccess('module.associates.create') || auth()->user()->canAccess('sub.associates.report.edit') || auth()->user()->canAccess('module.associates.edit'))
             @php
                 $sponsorMap = $sponsors->mapWithKeys(fn ($sp) => [
                     strtoupper($sp->associate_code) => $sp->user?->name ?? $sp->associate_code,
@@ -367,6 +367,139 @@
                                     @endforeach
                                 </select>
                             </div>
+                            @unless ($associate->isLeadershipAccount())
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Select Level</label>
+                                    <select name="rank_slab_id" class="form-control">
+                                        <option value="">Select Level (Default)</option>
+                                        @foreach ($rankSlabs as $slab)
+                                            <option value="{{ $slab->id }}" @selected((int) $associate->rank_slab_id === $slab->id)>
+                                                {{ $slab->name }} ({{ number_format((float) $slab->commission_rate, 1) }}%)
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            @endunless
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Father / Husband Name</label>
+                                <input type="text" name="father_husband_name" value="{{ $associate->father_husband_name }}" class="form-control">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Gender</label>
+                                <select name="gender" class="form-control">
+                                    <option value="">Select Gender</option>
+                                    @foreach (['Male', 'Female', 'Other'] as $g)
+                                        <option value="{{ $g }}" @selected($associate->gender === $g)>{{ $g }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Date of Birth</label>
+                                <input type="date" name="date_of_birth" value="{{ $associate->date_of_birth?->format('Y-m-d') }}" class="form-control">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Religion</label>
+                                <select name="religion" class="form-control">
+                                    <option value="">Select Religion</option>
+                                    @foreach (['Hindu', 'Muslim', 'Christian', 'Sikh', 'Buddhist', 'Jain', 'Other'] as $rel)
+                                        <option value="{{ $rel }}" @selected($associate->religion === $rel)>{{ $rel }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Caste</label>
+                                <select name="caste" class="form-control">
+                                    <option value="">Select Caste</option>
+                                    @foreach (['General', 'OBC', 'SC', 'ST', 'EWS', 'Other'] as $cst)
+                                        <option value="{{ $cst }}" @selected($associate->caste === $cst)>{{ $cst }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Address</label>
+                                <textarea name="address" rows="2" class="form-control">{{ $associate->address }}</textarea>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Country</label>
+                                <select name="country" class="form-control">
+                                    <option value="India" @selected(($associate->country ?: 'India') === 'India')>India</option>
+                                    <option value="Other" @selected($associate->country === 'Other')>Other</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">State</label>
+                                <select name="state" class="form-control edit-assoc-state" data-district-target="edit-assoc-district-{{ $associate->id }}">
+                                    <option value="">Select State</option>
+                                    @foreach (array_keys($indiaStatesModal) as $stName)
+                                        <option value="{{ $stName }}" @selected($associate->state === $stName)>{{ $stName }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">District</label>
+                                <select id="edit-assoc-district-{{ $associate->id }}" name="district" data-current="{{ $associate->district }}" class="form-control">
+                                    <option value="">Select District</option>
+                                    @if ($associate->district)
+                                        <option value="{{ $associate->district }}" selected>{{ $associate->district }}</option>
+                                    @endif
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">City / Town</label>
+                                <input type="text" name="city" value="{{ $associate->city }}" class="form-control">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Landmark</label>
+                                <input type="text" name="landmark" value="{{ $associate->landmark }}" class="form-control">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Pincode</label>
+                                <input type="text" name="pincode" value="{{ $associate->pincode }}" inputmode="numeric" maxlength="6" class="form-control">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">PAN No</label>
+                                <input type="text" name="pan_number" value="{{ $associate->pan_encrypted }}" placeholder="XXXXX9999X" class="form-control uppercase">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Aadhar No</label>
+                                <input type="text" name="aadhar_number" value="{{ $associate->aadhar_number }}" inputmode="numeric" class="form-control">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Nominee Name</label>
+                                <input type="text" name="nominee_name" value="{{ $associate->nominee_name }}" class="form-control">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Nominee Relation</label>
+                                <input type="text" name="nominee_relation" value="{{ $associate->nominee_relation }}" class="form-control">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Account Holder Name</label>
+                                <input type="text" name="account_holder_name" value="{{ $associate->account_holder_name }}" class="form-control">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Bank Account No</label>
+                                <input type="text" name="bank_account_number" value="{{ $associate->bank_account_encrypted }}" inputmode="numeric" class="form-control">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">IFSC Code</label>
+                                <input type="text" name="ifsc_code" value="{{ $associate->ifsc_code }}" class="form-control uppercase">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Bank Name</label>
+                                <input type="text" name="bank_name" value="{{ $associate->bank_name }}" class="form-control">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Branch Name</label>
+                                <input type="text" name="branch_name" value="{{ $associate->branch_name }}" class="form-control">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Account Type</label>
+                                <select name="account_type" class="form-control">
+                                    <option value="">Select</option>
+                                    <option value="Savings" @selected($associate->account_type === 'Savings')>Savings</option>
+                                    <option value="Current" @selected($associate->account_type === 'Current')>Current</option>
+                                </select>
+                            </div>
                             <div class="sm:col-span-2">
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">Reason for Change *</label>
                                 <input type="text" name="reason" required placeholder="e.g. Verified contact update per request" class="form-control">
@@ -413,6 +546,32 @@
                     </form>
                 </x-ui.modal>
             @endforeach
+            <script>
+                (function () {
+                    const editStates = @json($indiaStatesModal);
+                    document.querySelectorAll('.edit-assoc-state').forEach(function (stSel) {
+                        const distSel = document.getElementById(stSel.dataset.districtTarget || '');
+                        if (!distSel) return;
+                        function fill() {
+                            const current = distSel.dataset.current || '';
+                            const list = editStates[stSel.value] || [];
+                            distSel.innerHTML = '<option value="">Select District</option>';
+                            list.forEach(function (d) {
+                                const o = document.createElement('option');
+                                o.value = d;
+                                o.textContent = d;
+                                if (d === current) o.selected = true;
+                                distSel.appendChild(o);
+                            });
+                        }
+                        stSel.addEventListener('change', function () {
+                            distSel.dataset.current = '';
+                            fill();
+                        });
+                        fill();
+                    });
+                })();
+            </script>
         @endif
     </div>
 @endsection

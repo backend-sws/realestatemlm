@@ -42,10 +42,10 @@
                         <div class="flex justify-between gap-2"><dt class="text-slate-500">City / State / Pin</dt><dd class="font-medium text-right">{{ trim(($associate->city ?? '') . ($associate->state ? ', ' . $associate->state : '') . ($associate->pincode ? ' - ' . $associate->pincode : ''), ', -') ?: '—' }}</dd></div>
                         <div class="flex justify-between gap-2"><dt class="text-slate-500">Nominee</dt><dd class="font-medium">{{ $associate->nominee_name ? $associate->nominee_name . ($associate->nominee_relation ? ' (' . $associate->nominee_relation . ')' : '') : '—' }}</dd></div>
                         <div class="flex justify-between gap-2 pt-2 border-t border-slate-100"><dt class="text-slate-500">Primary Sponsor</dt><dd class="font-semibold text-[#001935]">{{ $associate->sponsor ? $associate->sponsor->associate_code . ' (' . $associate->sponsor->user?->name . ')' : 'Company Root' }}</dd></div>
-                        <div class="flex justify-between gap-2"><dt class="text-slate-500">PAN (Masked)</dt><dd class="font-mono font-semibold">{{ $pan_masked }}</dd></div>
+                        <div class="flex justify-between gap-2"><dt class="text-slate-500">PAN No.</dt><dd class="font-mono font-semibold">{{ $pan_plain ?? $pan_masked }}</dd></div>
                         <div class="flex justify-between gap-2"><dt class="text-slate-500">Aadhar No.</dt><dd class="font-mono font-semibold">{{ $associate->aadhar_number ?: '—' }}</dd></div>
                         <div class="flex justify-between gap-2"><dt class="text-slate-500">Account Name</dt><dd class="font-medium">{{ $associate->account_holder_name ?: '—' }}</dd></div>
-                        <div class="flex justify-between gap-2"><dt class="text-slate-500">Bank Account (Masked)</dt><dd class="font-mono font-semibold">{{ $bank_masked }}</dd></div>
+                        <div class="flex justify-between gap-2"><dt class="text-slate-500">Bank Account No.</dt><dd class="font-mono font-semibold">{{ $bank_plain ?? $bank_masked }}</dd></div>
                         <div class="flex justify-between gap-2"><dt class="text-slate-500">IFSC / Bank / Branch</dt><dd class="font-medium text-right">{{ $associate->ifsc_code ?? '—' }} {{ $associate->bank_name ? '(' . $associate->bank_name . ($associate->branch_name ? ', ' . $associate->branch_name : '') . ')' : '' }}</dd></div>
                         <div class="flex justify-between gap-2"><dt class="text-slate-500">Account Type</dt><dd class="font-medium">{{ $associate->account_type ?: '—' }}</dd></div>
                     </dl>
@@ -106,13 +106,13 @@
                         </div>
 
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Update PAN (Optional)</label>
-                            <input name="pan_number" type="text" placeholder="e.g. XXXXX9999X" class="form-control uppercase">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">PAN Number <span class="text-rose-600">*</span></label>
+                            <input name="pan_number" type="text" required value="{{ old('pan_number', $associate->pan_encrypted) }}" placeholder="e.g. XXXXX9999X" class="form-control uppercase">
                         </div>
 
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Aadhar No (Optional)</label>
-                            <input name="aadhar_number" type="text" value="{{ old('aadhar_number', $associate->aadhar_number) }}" class="form-control">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Aadhar No <span class="text-rose-600">*</span></label>
+                            <input name="aadhar_number" type="text" required value="{{ old('aadhar_number', $associate->aadhar_number) }}" inputmode="numeric" minlength="12" maxlength="20" placeholder="12-digit Aadhaar number" class="form-control">
                         </div>
 
                         <div>
@@ -121,8 +121,8 @@
                         </div>
 
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Update Bank Account (Optional)</label>
-                            <input name="bank_account_number" type="text" inputmode="numeric" placeholder="Account number" class="form-control">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Bank Account Number</label>
+                            <input name="bank_account_number" type="text" inputmode="numeric" value="{{ old('bank_account_number', $associate->bank_account_encrypted) }}" placeholder="Account number" class="form-control">
                         </div>
 
                         <div>
@@ -150,13 +150,23 @@
                         </div>
 
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Upload PAN Document (Optional)</label>
-                            <input name="pan_document" type="file" accept=".pdf,.jpg,.jpeg,.png" class="form-control text-xs">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">
+                                Upload PAN Document <span class="text-rose-600">*</span>
+                            </label>
+                            <input name="pan_document" type="file" accept=".pdf,.jpg,.jpeg,.png" @if (! $associate->pan_document_path) required @endif class="form-control text-xs">
+                            @if ($associate->pan_document_path)
+                                <p class="mt-1 text-[11px] font-medium text-emerald-700">Uploaded (upload new file to replace)</p>
+                            @endif
                         </div>
 
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Upload Aadhaar Document (Optional)</label>
-                            <input name="aadhar_document" type="file" accept=".pdf,.jpg,.jpeg,.png" class="form-control text-xs">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">
+                                Upload Aadhaar Document <span class="text-rose-600">*</span>
+                            </label>
+                            <input name="aadhar_document" type="file" accept=".pdf,.jpg,.jpeg,.png" @if (! $associate->aadhar_document_path) required @endif class="form-control text-xs">
+                            @if ($associate->aadhar_document_path)
+                                <p class="mt-1 text-[11px] font-medium text-emerald-700">Uploaded (upload new file to replace)</p>
+                            @endif
                         </div>
 
                         <div class="sm:col-span-2">

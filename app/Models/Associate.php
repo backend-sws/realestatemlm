@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\KycStatus;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Crypt;
 
 #[Fillable([
     'user_id',
@@ -62,12 +65,46 @@ class Associate extends Model
         return [
             'kyc_status' => KycStatus::class,
             'date_of_birth' => 'date',
-            'pan_encrypted' => 'encrypted',
-            'bank_account_encrypted' => 'encrypted',
             'bank_verified_at' => 'datetime',
             'contract_accepted_at' => 'datetime',
             'activated_at' => 'datetime',
         ];
+    }
+
+    protected function panEncrypted(): Attribute
+    {
+        return Attribute::make(
+            get: static function (?string $value): ?string {
+                if ($value === null || $value === '') {
+                    return null;
+                }
+
+                try {
+                    return Crypt::decryptString($value);
+                } catch (DecryptException) {
+                    return null;
+                }
+            },
+            set: static fn (?string $value): ?string => ($value === null || $value === '') ? null : Crypt::encryptString($value),
+        );
+    }
+
+    protected function bankAccountEncrypted(): Attribute
+    {
+        return Attribute::make(
+            get: static function (?string $value): ?string {
+                if ($value === null || $value === '') {
+                    return null;
+                }
+
+                try {
+                    return Crypt::decryptString($value);
+                } catch (DecryptException) {
+                    return null;
+                }
+            },
+            set: static fn (?string $value): ?string => ($value === null || $value === '') ? null : Crypt::encryptString($value),
+        );
     }
 
     public function user(): BelongsTo

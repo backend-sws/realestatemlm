@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Enums\KycStatus;
+use App\Enums\UserRole;
 use App\Models\Associate;
 use App\Models\RankSlab;
 use App\Models\User;
@@ -85,6 +86,8 @@ class AssociateOnboardingAndKycProfileTest extends TestCase
             ->assertOk()
             ->assertSee('Mahesh Prasad')
             ->assertSee('Sunita Devi')
+            ->assertSee('BXHPK3743H')
+            ->assertSee('23760200000071')
             ->assertSee('Cheque image is blurred, please re-upload.')
             ->assertSee('Upline Sponsor Chain')
             ->assertSee('Downline Tree Line');
@@ -139,9 +142,25 @@ class AssociateOnboardingAndKycProfileTest extends TestCase
         auth()->logout();
         $this->post(route('login.submit'), [
             'email' => strtolower($associate->associate_code),
-            'password' => 'Password@123',
+            'password' => 'Secret1234',
         ])->assertRedirect(route('associate.dashboard'));
         $this->assertAuthenticatedAs($associate->user);
+
+        // Project Manager with sub.associates.add.create sees + Onboard Associate button
+        $pm = User::query()->where('email', 'projects@realestatemlm.test')->firstOrFail();
+        $this->actingAs($superAdmin)->put(route('admin.roles-permissions.update'), [
+            'role' => UserRole::ProjectManager->value,
+            'permissions' => [
+                'module.associates',
+                'sub.associates.report',
+                'sub.associates.add',
+                'sub.associates.add.create',
+            ],
+        ])->assertRedirect();
+
+        $this->actingAs($pm)->get(route('admin.associates.index'))
+            ->assertOk()
+            ->assertSee('+ Onboard Associate');
     }
 
     public function test_admin_can_create_associate_without_email_when_pan_and_district_provided(): void

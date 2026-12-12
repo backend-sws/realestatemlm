@@ -92,6 +92,29 @@ class AssociateService extends BaseService
 
             $locked->update([
                 'status' => $data['status'],
+                'rank_slab_id' => $locked->isLeadershipAccount() ? $locked->rank_slab_id : ($data['rank_slab_id'] ?? $locked->rank_slab_id),
+                'father_husband_name' => $data['father_husband_name'] ?? $locked->father_husband_name,
+                'gender' => $data['gender'] ?? $locked->gender,
+                'religion' => $data['religion'] ?? $locked->religion,
+                'caste' => $data['caste'] ?? $locked->caste,
+                'address' => $data['address'] ?? $locked->address,
+                'country' => $data['country'] ?? $locked->country,
+                'state' => $data['state'] ?? $locked->state,
+                'district' => $data['district'] ?? $locked->district,
+                'city' => $data['city'] ?? $locked->city,
+                'landmark' => $data['landmark'] ?? $locked->landmark,
+                'pincode' => $data['pincode'] ?? $locked->pincode,
+                'date_of_birth' => $data['date_of_birth'] ?? $locked->date_of_birth,
+                'pan_encrypted' => ! empty($data['pan_number']) ? strtoupper(trim((string) $data['pan_number'])) : $locked->pan_encrypted,
+                'aadhar_number' => $data['aadhar_number'] ?? $locked->aadhar_number,
+                'nominee_name' => $data['nominee_name'] ?? $locked->nominee_name,
+                'nominee_relation' => $data['nominee_relation'] ?? $locked->nominee_relation,
+                'account_holder_name' => $data['account_holder_name'] ?? $locked->account_holder_name,
+                'bank_account_encrypted' => ! empty($data['bank_account_number']) ? trim((string) $data['bank_account_number']) : $locked->bank_account_encrypted,
+                'ifsc_code' => ! empty($data['ifsc_code']) ? strtoupper(trim((string) $data['ifsc_code'])) : $locked->ifsc_code,
+                'bank_name' => $data['bank_name'] ?? $locked->bank_name,
+                'branch_name' => $data['branch_name'] ?? $locked->branch_name,
+                'account_type' => $data['account_type'] ?? $locked->account_type,
             ]);
 
             $this->recordAudit(
@@ -278,6 +301,8 @@ class AssociateService extends BaseService
             'can_edit_kyc' => $canAccessAssociates && $viewer->canAccess('module.associates.approve'),
             'pan_masked' => $canViewSensitive ? $panMasked : 'RESTRICTED',
             'bank_masked' => $canViewSensitive ? $bankMasked : 'RESTRICTED',
+            'pan_plain' => $canViewSensitive ? ($associate->pan_encrypted ?: '—') : 'RESTRICTED',
+            'bank_plain' => $canViewSensitive ? ($associate->bank_account_encrypted ?: '—') : 'RESTRICTED',
         ];
     }
 
@@ -322,11 +347,29 @@ class AssociateService extends BaseService
                 $aadharDocPath = Storage::disk('local')->putFile("kyc-docs/{$associate->id}", $aadharFile);
             }
 
+            $panValue = ! empty($data['pan_number']) ? strtoupper(trim((string) $data['pan_number'])) : $associate->pan_encrypted;
+            $aadharValue = ! empty($data['aadhar_number']) ? trim((string) $data['aadhar_number']) : $associate->aadhar_number;
+
+            if ($targetKyc === KycStatus::Verified) {
+                if (empty($panValue)) {
+                    throw new BusinessRuleException('PAN Number is mandatory for KYC verification.', 'PAN_NUMBER_REQUIRED');
+                }
+                if (empty($aadharValue)) {
+                    throw new BusinessRuleException('Aadhaar Number is mandatory for KYC verification.', 'AADHAR_NUMBER_REQUIRED');
+                }
+                if (empty($panDocPath)) {
+                    throw new BusinessRuleException('PAN document upload is mandatory for KYC verification.', 'PAN_DOCUMENT_REQUIRED');
+                }
+                if (empty($aadharDocPath)) {
+                    throw new BusinessRuleException('Aadhaar document upload is mandatory for KYC verification.', 'AADHAR_DOCUMENT_REQUIRED');
+                }
+            }
+
             $associate->update([
                 'kyc_status' => $targetKyc,
                 'kyc_rejection_reason' => $targetKyc === KycStatus::Rejected ? $data['reason'] : null,
-                'pan_encrypted' => ! empty($data['pan_number']) ? strtoupper(trim((string) $data['pan_number'])) : $associate->pan_encrypted,
-                'aadhar_number' => $data['aadhar_number'] ?? $associate->aadhar_number,
+                'pan_encrypted' => $panValue,
+                'aadhar_number' => $aadharValue,
                 'bank_account_encrypted' => $data['bank_account_number'] ?? $associate->bank_account_encrypted,
                 'account_holder_name' => $data['account_holder_name'] ?? $associate->account_holder_name,
                 'ifsc_code' => isset($data['ifsc_code']) ? strtoupper(trim($data['ifsc_code'])) : $associate->ifsc_code,

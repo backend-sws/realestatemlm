@@ -29,7 +29,7 @@ class UpdateAssociateKycRequest extends BaseFormRequest
             'bank_name' => ['nullable', 'string', 'max:100'],
             'branch_name' => ['nullable', 'string', 'max:120'],
             'account_type' => ['nullable', 'string', 'in:Savings,Current'],
-            'aadhar_number' => ['nullable', 'string', 'max:20'],
+            'aadhar_number' => ['nullable', 'string', 'min:12', 'max:20'],
             'pan_document' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
             'bank_proof' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
             'aadhar_document' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
