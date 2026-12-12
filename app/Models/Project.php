@@ -14,6 +14,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'promoter_name',
     'location',
     'city',
+    'state',
+    'district',
     'map_pin',
     'rera_number',
     'rera_status',

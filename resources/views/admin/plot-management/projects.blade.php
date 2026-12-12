@@ -82,6 +82,34 @@
                         @enderror
                     </div>
 
+                    @php
+                        $indiaStates = config('india_locations.states', []);
+                        $selectedState = old('state', $editingProject?->state ?? '');
+                        $selectedDistrict = old('district', $editingProject?->district ?? '');
+                    @endphp
+                    <div>
+                        <label for="project-state" class="block text-xs font-semibold text-slate-700 mb-1.5">State</label>
+                        <select id="project-state" name="state" class="form-control" data-searchable="true">
+                            <option value="">Select State</option>
+                            @foreach (array_keys($indiaStates) as $stateName)
+                                <option value="{{ $stateName }}" @selected($selectedState === $stateName)>{{ $stateName }}</option>
+                            @endforeach
+                        </select>
+                        @error('state')
+                            <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="project-district" class="block text-xs font-semibold text-slate-700 mb-1.5">District</label>
+                        <select id="project-district" name="district" class="form-control" data-searchable="true">
+                            <option value="">Select District</option>
+                        </select>
+                        @error('district')
+                            <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
                     <div>
                         <label for="project-layout-image" class="block text-xs font-semibold text-slate-700 mb-1.5">Upload Layout Image</label>
                         <input
@@ -121,7 +149,7 @@
                             <th scope="col">#</th>
                             <th scope="col">Project Name</th>
                             <th scope="col">Location</th>
-                            <th scope="col">City Name</th>
+                            <th scope="col">City / State / District</th>
                             <th scope="col">Blocks / Plots</th>
                             <th scope="col">Action</th>
                         </tr>
@@ -135,7 +163,12 @@
                                     <span class="block text-[11px] font-normal text-slate-500">{{ $project->project_code }}</span>
                                 </td>
                                 <td data-label="Location">{{ $project->location }}</td>
-                                <td data-label="City Name">{{ $project->city ?: '—' }}</td>
+                                <td data-label="City / State / District">
+                                    <div>{{ $project->city ?: '—' }}</div>
+                                    @if ($project->state || $project->district)
+                                        <div class="text-[11px] text-slate-500">{{ collect([$project->district, $project->state])->filter()->implode(', ') }}</div>
+                                    @endif
+                                </td>
                                 <td data-label="Blocks / Plots">
                                     <span class="rounded-full bg-[#eaf7f0] px-2.5 py-0.5 text-[11px] font-semibold text-[#034F2F]">
                                         {{ $project->blocks_count }} Blocks &middot; {{ $project->plots_count }} Plots
@@ -162,4 +195,35 @@
             </div>
         </section>
     </div>
+
+    <script>
+        (function () {
+            const stateMap = @json($indiaStates);
+            const stateSelect = document.getElementById('project-state');
+            const districtSelect = document.getElementById('project-district');
+            const initialDistrict = @json($selectedDistrict);
+
+            function populateDistricts(preserveDistrict) {
+                const st = stateSelect.value;
+                const districts = stateMap[st] || [];
+                districtSelect.innerHTML = '<option value="">Select District</option>';
+                districts.forEach((d) => {
+                    const opt = document.createElement('option');
+                    opt.value = d;
+                    opt.textContent = d;
+                    if (preserveDistrict && preserveDistrict === d) {
+                        opt.selected = true;
+                    }
+                    districtSelect.appendChild(opt);
+                });
+                districtSelect.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+
+            stateSelect.addEventListener('change', function () {
+                populateDistricts('');
+            });
+
+            populateDistricts(initialDistrict);
+        })();
+    </script>
 @endsection

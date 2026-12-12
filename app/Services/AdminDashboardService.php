@@ -133,6 +133,35 @@ class AdminDashboardService extends BaseService
             ? (int) DB::table('payout_batches')->where('status', '!=', 'RELEASED')->count()
             : 0;
 
+        $pendingBookingPaymentsCount = 0;
+        $pendingBookingBalanceTotal = 0.0;
+        if (Schema::hasTable('bookings')) {
+            $activeBookingsForDue = Booking::query()
+                ->whereNull('cancelled_at')
+                ->withSum(['payments as verified_paid_sum' => fn ($q) => $q->whereNotIn('verification_status', ['PENDING', 'REJECTED'])], 'paid_amount')
+                ->get(['id', 'agreed_price', 'discount_amount']);
+
+            foreach ($activeBookingsForDue as $b) {
+                $due = max(0.0, $b->netPayablePrice() - (float) ($b->verified_paid_sum ?? 0));
+                if ($due > 0.01) {
+                    $pendingBookingPaymentsCount++;
+                    $pendingBookingBalanceTotal += $due;
+                }
+            }
+        }
+
+        $pendingPayoutAssociatesCount = 0;
+        $pendingPayoutAmount = 0.0;
+        if (Schema::hasTable('commission_ledgers')) {
+            $unpaidRows = DB::table('commission_ledgers')
+                ->whereIn('status', ['PENDING', 'ELIGIBLE', 'APPROVED'])
+                ->whereNull('payout_batch_id')
+                ->selectRaw('COUNT(DISTINCT associate_id) as assoc_count, COALESCE(SUM(amount), 0) as total_amount')
+                ->first();
+            $pendingPayoutAssociatesCount = (int) ($unpaidRows->assoc_count ?? 0);
+            $pendingPayoutAmount = round((float) ($unpaidRows->total_amount ?? 0), 2);
+        }
+
         $recentAssociates = Associate::query()
             ->with(['user', 'sponsor.user'])
             ->latest()
@@ -183,6 +212,10 @@ class AdminDashboardService extends BaseService
                 'total_commission' => round($totalCommission, 2),
                 'approved_paid_commission' => round($approvedPaidCommission, 2),
                 'pending_commission' => round($pendingCommission, 2),
+                'pending_booking_payments_count' => $pendingBookingPaymentsCount,
+                'pending_booking_balance_total' => round($pendingBookingBalanceTotal, 2),
+                'pending_payout_associates_count' => $pendingPayoutAssociatesCount,
+                'pending_payout_amount' => $pendingPayoutAmount,
                 'net_company_profit' => $netCompanyProfit,
                 'pending_payout_batches' => $pendingPayoutBatches,
             ],

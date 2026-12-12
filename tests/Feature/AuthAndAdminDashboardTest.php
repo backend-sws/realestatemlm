@@ -89,7 +89,9 @@ class AuthAndAdminDashboardTest extends TestCase
         $response->assertSee('Associates');
         $response->assertSee('Customer Buyers');
         $response->assertSee('CRM Leads &amp; Visits', false);
-        $response->assertSee('6-Month Revenue, Brokerage &amp; Commission Trend', false);
+        $response->assertSee('Pending Booking Payments');
+        $response->assertSee('Pending Payout Associates');
+        $response->assertSee('6-Month Revenue, Net Profit &amp; Commission Trend', false);
         $response->assertSee('Plot Inventory Chart');
         $response->assertDontSee('Owner Configuration Checklist');
         $response->assertDontSee('Recent Activity');

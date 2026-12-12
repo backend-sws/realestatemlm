@@ -117,6 +117,8 @@ class PlotManagementController extends Controller
             'name' => ['required', 'string', 'min:2', 'max:150'],
             'location' => ['required', 'string', 'max:200'],
             'city' => ['nullable', 'string', 'max:120'],
+            'state' => ['nullable', 'string', 'max:100'],
+            'district' => ['nullable', 'string', 'max:100'],
             'layout_image' => ['nullable', 'image', 'max:5120'],
         ]);
 
@@ -131,16 +133,20 @@ class PlotManagementController extends Controller
             fn (string $code): bool => Project::query()->where('project_code', $code)->exists(),
         );
 
-        Project::query()->create([
+        $project = Project::query()->create([
             'project_code' => $projectCode,
             'name' => trim($validated['name']),
             'location' => trim($validated['location']),
             'city' => isset($validated['city']) ? trim($validated['city']) : null,
+            'state' => isset($validated['state']) && $validated['state'] !== '' ? trim($validated['state']) : null,
+            'district' => isset($validated['district']) && $validated['district'] !== '' ? trim($validated['district']) : null,
             'rera_status' => 'EXEMPT_VERIFIED',
             'status' => 'ACTIVE',
             'is_featured_on_landing' => true,
             'cover_image_path' => $coverPath,
         ]);
+
+        $this->recordAudit('PROJECT_CREATED_PM', Project::class, $project->id, after: $project->only(['project_code', 'name', 'location', 'city', 'state', 'district']));
 
         return redirect()->route('admin.plot-management.projects')->with('status', 'Project created successfully.');
     }
@@ -151,13 +157,18 @@ class PlotManagementController extends Controller
             'name' => ['required', 'string', 'min:2', 'max:150'],
             'location' => ['required', 'string', 'max:200'],
             'city' => ['nullable', 'string', 'max:120'],
+            'state' => ['nullable', 'string', 'max:100'],
+            'district' => ['nullable', 'string', 'max:100'],
             'layout_image' => ['nullable', 'image', 'max:5120'],
         ]);
 
+        $before = $project->only(['name', 'location', 'city', 'state', 'district']);
         $data = [
             'name' => trim($validated['name']),
             'location' => trim($validated['location']),
             'city' => isset($validated['city']) ? trim($validated['city']) : null,
+            'state' => isset($validated['state']) && $validated['state'] !== '' ? trim($validated['state']) : null,
+            'district' => isset($validated['district']) && $validated['district'] !== '' ? trim($validated['district']) : null,
         ];
 
         if ($request->hasFile('layout_image')) {
@@ -166,6 +177,8 @@ class PlotManagementController extends Controller
         }
 
         $project->update($data);
+
+        $this->recordAudit('PROJECT_UPDATED_PM', Project::class, $project->id, before: $before, after: $project->only(['name', 'location', 'city', 'state', 'district']));
 
         return redirect()->route('admin.plot-management.projects')->with('status', 'Project updated successfully.');
     }

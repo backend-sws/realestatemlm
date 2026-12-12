@@ -184,6 +184,32 @@
                 </a>
             @endif
 
+            @if ($moduleAccess['bookings'] ?? false)
+                <a href="{{ route('admin.bookings.index') }}" style="background-color: #d97706;" class="group flex items-center justify-between rounded-xl px-5 py-6 text-white shadow-sm hover:brightness-110 hover:-translate-y-0.5 transition">
+                    <div>
+                        <div class="font-display text-2xl sm:text-3xl font-bold leading-tight">{{ number_format($stats['pending_booking_payments_count'] ?? 0) }}</div>
+                        <div class="mt-1 text-xs font-medium text-white/95">Pending Booking Payments</div>
+                        <div class="mt-0.5 text-[11px] font-semibold text-amber-100">Due: ₹{{ number_format((float) ($stats['pending_booking_balance_total'] ?? 0), 2) }}</div>
+                    </div>
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" class="opacity-90 shrink-0" aria-hidden="true">
+                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/>
+                    </svg>
+                </a>
+            @endif
+
+            @if ($moduleAccess['accounts'] ?? false)
+                <a href="{{ route('admin.accounts.closing-generate') }}" style="background-color: #6d28d9;" class="group flex items-center justify-between rounded-xl px-5 py-6 text-white shadow-sm hover:brightness-110 hover:-translate-y-0.5 transition">
+                    <div>
+                        <div class="font-display text-2xl sm:text-3xl font-bold leading-tight">{{ number_format($stats['pending_payout_associates_count'] ?? 0) }}</div>
+                        <div class="mt-1 text-xs font-medium text-white/95">Pending Payout Associates</div>
+                        <div class="mt-0.5 text-[11px] font-semibold text-violet-100">Payable: ₹{{ number_format((float) ($stats['pending_payout_amount'] ?? 0), 2) }}</div>
+                    </div>
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" class="opacity-90 shrink-0" aria-hidden="true">
+                        <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
+                    </svg>
+                </a>
+            @endif
+
             {{-- Total TDS card hidden for now
             @if ($moduleAccess['finance'])
                 <a href="{{ route('admin.payouts.index', ['tab' => 'deductions']) }}" style="background-color: #152e75;" class="group flex items-center justify-between rounded-xl px-5 py-6 text-white shadow-sm hover:brightness-110 hover:-translate-y-0.5 transition">
