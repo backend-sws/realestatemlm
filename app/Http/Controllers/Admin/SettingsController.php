@@ -102,13 +102,15 @@ class SettingsController extends Controller
         $settings->forceFill(['id_formats' => $updated])->save();
 
         AuditLog::query()->create([
-            'actor_user_id' => $request->user()->id,
+            'actor_id' => $request->user()->id,
             'action' => 'ID_FORMATS_UPDATED',
             'entity_type' => CompanySettings::class,
             'entity_id' => $settings->id,
             'before_state' => $before,
             'after_state' => $updated,
             'reason' => $validated['reason'],
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
         ]);
 
         return redirect()
@@ -140,13 +142,15 @@ class SettingsController extends Controller
         $settings->forceFill(['sidebar_theme' => $theme])->save();
 
         AuditLog::query()->create([
-            'actor_user_id' => $request->user()->id,
+            'actor_id' => $request->user()->id,
             'action' => 'SIDEBAR_THEME_UPDATED',
             'entity_type' => CompanySettings::class,
             'entity_id' => $settings->id,
             'before_state' => $before,
             'after_state' => $theme,
             'reason' => 'Updated panel sidebar color palette',
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
         ]);
 
         return redirect()
@@ -182,13 +186,15 @@ class SettingsController extends Controller
         $settings->forceFill(['bank_accounts' => $clean])->save();
 
         AuditLog::query()->create([
-            'actor_user_id' => $request->user()->id,
+            'actor_id' => $request->user()->id,
             'action' => 'COMPANY_BANK_ACCOUNTS_UPDATED',
             'entity_type' => CompanySettings::class,
             'entity_id' => $settings->id,
             'before_state' => ['bank_accounts' => $before],
             'after_state' => ['bank_accounts' => $clean],
             'reason' => 'Updated company bank accounts from Company Policy settings',
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
         ]);
 
         return redirect()

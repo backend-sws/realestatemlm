@@ -184,6 +184,7 @@
                 </a>
             @endif
 
+            {{-- Total TDS card hidden for now
             @if ($moduleAccess['finance'])
                 <a href="{{ route('admin.payouts.index', ['tab' => 'deductions']) }}" style="background-color: #152e75;" class="group flex items-center justify-between rounded-xl px-5 py-6 text-white shadow-sm hover:brightness-110 hover:-translate-y-0.5 transition">
                     <div>
@@ -195,6 +196,7 @@
                     </svg>
                 </a>
             @endif
+            --}}
         </section>
 
         {{-- 2. Visual Analytics Charts --}}

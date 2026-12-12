@@ -87,11 +87,13 @@ class RolesPermissionsController extends Controller
             'action' => 'ROLE_PERMISSIONS_UPDATED',
             'entity_type' => RolePermission::class,
             'entity_id' => 0,
-            'after_data' => [
+            'after_state' => [
                 'role' => $role->value,
                 'granted' => $granted->keys()->values()->all(),
             ],
             'reason' => "Updated permissions for role {$role->label()}",
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
         ]);
 
         return redirect()
@@ -111,6 +113,17 @@ class RolesPermissionsController extends Controller
         RolePermission::query()->where('role', $role->value)->delete();
         PermissionService::clearCache();
 
+        AuditLog::query()->create([
+            'actor_id' => $request->user()->id,
+            'action' => 'ROLE_PERMISSIONS_RESET',
+            'entity_type' => RolePermission::class,
+            'entity_id' => 0,
+            'after_state' => ['role' => $role->value],
+            'reason' => "Reset permissions to defaults for {$role->label()}",
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+        ]);
+
         return redirect()
             ->route('admin.roles-permissions.index', ['role' => $role->value])
             ->with('status', "{$role->label()} permissions reset to defaults.");
@@ -124,7 +137,7 @@ class RolesPermissionsController extends Controller
             'allowed' => ['required', 'boolean'],
         ]);
 
-        UserPermissionOverride::query()->updateOrCreate(
+        $override = UserPermissionOverride::query()->updateOrCreate(
             [
                 'user_id' => (int) $validated['user_id'],
                 'permission_key' => $validated['permission_key'],
@@ -137,15 +150,43 @@ class RolesPermissionsController extends Controller
 
         PermissionService::clearCache();
 
+        AuditLog::query()->create([
+            'actor_id' => $request->user()->id,
+            'action' => 'USER_PERMISSION_OVERRIDE_SAVED',
+            'entity_type' => UserPermissionOverride::class,
+            'entity_id' => $override->id,
+            'after_state' => [
+                'user_id' => (int) $validated['user_id'],
+                'permission_key' => $validated['permission_key'],
+                'allowed' => (bool) $validated['allowed'],
+            ],
+            'reason' => 'Saved per-user permission override',
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+        ]);
+
         return redirect()
             ->route('admin.roles-permissions.index', ['role' => $request->string('role')->toString() ?: UserRole::SalesAdmin->value])
             ->with('status', 'User permission override saved.');
     }
 
-    public function destroyUserOverride(UserPermissionOverride $override): RedirectResponse
+    public function destroyUserOverride(Request $request, UserPermissionOverride $override): RedirectResponse
     {
+        $before = $override->only(['user_id', 'permission_key', 'allowed']);
+        $overrideId = $override->id;
         $override->delete();
         PermissionService::clearCache();
+
+        AuditLog::query()->create([
+            'actor_id' => $request->user()->id,
+            'action' => 'USER_PERMISSION_OVERRIDE_REMOVED',
+            'entity_type' => UserPermissionOverride::class,
+            'entity_id' => $overrideId,
+            'before_state' => $before,
+            'reason' => 'Removed per-user permission override',
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+        ]);
 
         return back()->with('status', 'User permission override removed.');
     }

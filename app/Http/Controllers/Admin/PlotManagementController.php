@@ -12,6 +12,7 @@ use App\Models\PlotHold;
 use App\Models\Project;
 use App\Models\ProjectBlock;
 use App\Services\IdFormatService;
+use App\Traits\Auditable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -21,6 +22,8 @@ use Illuminate\View\View;
 
 class PlotManagementController extends Controller
 {
+    use Auditable;
+
     public function plcIndex(Request $request): View
     {
         $plcs = PlcCharge::query()->orderBy('name')->get();
@@ -42,12 +45,14 @@ class PlotManagementController extends Controller
             'charge_type' => ['nullable', 'string', 'in:PERCENTAGE,PER_SQFT,FIXED'],
         ]);
 
-        PlcCharge::query()->create([
+        $plc = PlcCharge::query()->create([
             'name' => strtoupper(trim($validated['name'])),
             'amount' => $validated['amount'],
             'charge_type' => $validated['charge_type'] ?? 'PERCENTAGE',
             'is_active' => true,
         ]);
+
+        $this->recordAudit('PLC_CREATED', PlcCharge::class, $plc->id, after: $plc->only(['name', 'amount', 'charge_type']));
 
         return redirect()->route('admin.plot-management.plc')->with('status', 'PLC charge added successfully.');
     }
@@ -60,11 +65,14 @@ class PlotManagementController extends Controller
             'charge_type' => ['nullable', 'string', 'in:PERCENTAGE,PER_SQFT,FIXED'],
         ]);
 
+        $before = $plc->only(['name', 'amount', 'charge_type']);
         $plc->update([
             'name' => strtoupper(trim($validated['name'])),
             'amount' => $validated['amount'],
             'charge_type' => $validated['charge_type'] ?? $plc->charge_type,
         ]);
+
+        $this->recordAudit('PLC_UPDATED', PlcCharge::class, $plc->id, before: $before, after: $plc->only(['name', 'amount', 'charge_type']));
 
         return redirect()->route('admin.plot-management.plc')->with('status', 'PLC charge updated.');
     }
@@ -77,7 +85,11 @@ class PlotManagementController extends Controller
                 ->withErrors(['plc' => "PLC charge \"{$plc->name}\" cannot be deleted because it is assigned to existing plots."]);
         }
 
+        $before = $plc->only(['name', 'amount', 'charge_type']);
+        $plcId = $plc->id;
         $plc->delete();
+
+        $this->recordAudit('PLC_DELETED', PlcCharge::class, $plcId, before: $before);
 
         return redirect()->route('admin.plot-management.plc')->with('status', 'PLC charge removed.');
     }
@@ -361,6 +373,13 @@ class PlotManagementController extends Controller
         if ($skippedCount > 0) {
             $message .= ' '.$skippedCount.' duplicate plot number(s) skipped.';
         }
+
+        $this->recordAudit('PLOTS_BATCH_CREATED', ProjectBlock::class, $block->id, after: [
+            'project_id' => $validated['project_id'],
+            'block' => $block->name,
+            'created_count' => $createdCount,
+            'skipped_count' => $skippedCount,
+        ]);
 
         return redirect()->route('admin.plot-management.report', ['project_id' => $validated['project_id'], 'project_block_id' => $block->id])
             ->with('status', $message);

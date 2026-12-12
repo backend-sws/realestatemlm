@@ -72,12 +72,14 @@ class AdvanceManagementController extends Controller
             ]);
 
             AuditLog::query()->create([
-                'actor_user_id' => $request->user()->id,
+                'actor_id' => $request->user()->id,
                 'action' => 'ADVANCE_PAYMENT_ISSUED',
                 'entity_type' => AssociateAdvanceTransaction::class,
                 'entity_id' => $tx->id,
                 'after_state' => ['associate_code' => $associate->associate_code, 'amount' => $amount, 'loan_code' => $loanCode],
                 'reason' => $validated['notes'] ?? 'Advance issued to associate',
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
             ]);
         });
 
@@ -160,12 +162,14 @@ class AdvanceManagementController extends Controller
             ]);
 
             AuditLog::query()->create([
-                'actor_user_id' => $request->user()->id,
+                'actor_id' => $request->user()->id,
                 'action' => 'ADVANCE_REPAYMENT_RECORDED',
                 'entity_type' => AssociateAdvanceTransaction::class,
                 'entity_id' => $tx->id,
                 'after_state' => ['associate_code' => $associate->associate_code, 'amount' => $amount],
                 'reason' => $validated['notes'] ?? 'Advance repayment received from associate',
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
             ]);
         });
 

@@ -19,6 +19,7 @@ use App\Models\PayoutBatch;
 use App\Models\PayoutLine;
 use App\Models\SalePayment;
 use App\Services\PayoutBatchService;
+use App\Traits\Auditable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -27,6 +28,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AccountsController extends Controller
 {
+    use Auditable;
+
     public function __construct(
         private readonly PayoutBatchService $payoutBatchService,
     ) {}
@@ -173,10 +176,12 @@ class AccountsController extends Controller
             'name' => ['required', 'string', 'min:2', 'max:120', 'unique:expense_heads,name'],
         ]);
 
-        ExpenseHead::query()->create([
+        $head = ExpenseHead::query()->create([
             'name' => trim($validated['name']),
             'is_active' => true,
         ]);
+
+        $this->recordAudit('EXPENSE_HEAD_CREATED', ExpenseHead::class, $head->id, after: ['name' => $head->name]);
 
         return redirect()
             ->route('admin.accounts.expense-heads')
@@ -190,10 +195,13 @@ class AccountsController extends Controller
             'is_active' => ['nullable', 'boolean'],
         ]);
 
+        $before = $expenseHead->only(['name', 'is_active']);
         $expenseHead->update([
             'name' => trim($validated['name']),
             'is_active' => $request->has('is_active') ? $request->boolean('is_active') : $expenseHead->is_active,
         ]);
+
+        $this->recordAudit('EXPENSE_HEAD_UPDATED', ExpenseHead::class, $expenseHead->id, before: $before, after: $expenseHead->only(['name', 'is_active']));
 
         return redirect()
             ->route('admin.accounts.expense-heads')
@@ -227,7 +235,7 @@ class AccountsController extends Controller
             'transaction_id' => ['nullable', 'string', 'max:120'],
         ]);
 
-        Expense::query()->create([
+        $expense = Expense::query()->create([
             'expense_date' => $validated['expense_date'],
             'expense_head_id' => (int) $validated['expense_head_id'],
             'amount' => $validated['amount'],
@@ -236,6 +244,12 @@ class AccountsController extends Controller
             'transaction_id' => $validated['transaction_id'] ?? null,
             'created_by' => $request->user()->id,
         ]);
+
+        $this->recordAudit('EXPENSE_RECORDED', Expense::class, $expense->id, after: [
+            'expense_head_id' => $expense->expense_head_id,
+            'amount' => (float) $expense->amount,
+            'payment_mode' => $expense->payment_mode,
+        ], reason: $expense->remark);
 
         return redirect()
             ->route('admin.accounts.expenses.create')
