@@ -63,7 +63,9 @@ class PayoutBatchService extends BaseService
 
             $unrolledCarryLines = PayoutLine::query()
                 ->where('carry_forward', '!=', 0)
+                ->where('paid_status', '!=', 'CANCELLED')
                 ->whereNull('rolled_into_batch_id')
+                ->whereHas('batch', fn ($q) => $q->where('status', '!=', PayoutStatus::Cancelled->value))
                 ->lockForUpdate()
                 ->get();
 
@@ -385,6 +387,7 @@ class PayoutBatchService extends BaseService
                 ->where('payout_batch_id', $lockedBatch->id)
                 ->update([
                     'paid_status' => 'CANCELLED',
+                    'carry_forward' => 0,
                     'remarks' => 'Reversed with closing batch '.$lockedBatch->batch_code,
                 ]);
 
