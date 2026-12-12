@@ -90,12 +90,16 @@ class FlexiBookingController extends Controller
             'plc_rate' => ['nullable', 'numeric', 'min:0'],
             'plc_charges' => ['nullable', 'numeric', 'min:0'],
             'other_charges' => ['nullable', 'numeric', 'min:0'],
+            'discount_type' => ['nullable', 'in:PERCENTAGE,FLAT'],
+            'discount_value' => ['nullable', 'numeric', 'min:0'],
+            'discount_amount' => ['nullable', 'numeric', 'min:0'],
             'total_amount' => ['required', 'numeric', 'min:1'],
             'booking_amount' => ['nullable', 'numeric', 'min:0'],
             'paid_amount' => ['nullable', 'numeric', 'min:0'],
             'nominee_name' => ['nullable', 'string', 'max:150'],
             'nominee_relationship' => ['nullable', 'string', 'max:80'],
-            'payment_mode' => ['nullable', 'string', 'max:40'],
+            'payment_mode' => ['required', 'string', 'max:40'],
+            'payment_date' => ['required', 'date'],
             'transaction_id' => ['nullable', 'string', 'max:120'],
             'bank_name' => ['nullable', 'string', 'max:120'],
         ]);
@@ -122,10 +126,34 @@ class FlexiBookingController extends Controller
         $plotAmount = round((float) $plot->area * (float) $validated['rate_per_sqft'], 2);
         $plcCharges = (float) ($validated['plc_charges'] ?? 0);
         $otherCharges = (float) ($validated['other_charges'] ?? 0);
-        $totalAmount = round($plotAmount + $plcCharges + $otherCharges, 2);
-        if ($totalAmount <= 0) {
-            $totalAmount = (float) $validated['total_amount'];
+        $grossTotal = round($plotAmount + $plcCharges + $otherCharges, 2);
+
+        $discountType = $validated['discount_type'] ?? 'PERCENTAGE';
+        $discountBase = $plotAmount > 0 ? $plotAmount : $grossTotal;
+        if (array_key_exists('discount_value', $validated) && $validated['discount_value'] !== null) {
+            $discountValue = (float) $validated['discount_value'];
+            if ($discountType === 'PERCENTAGE') {
+                if ($discountValue > 100) {
+                    return back()->withInput()->withErrors(['discount_value' => 'Discount percentage cannot exceed 100%.']);
+                }
+                $discountAmount = round($discountBase * ($discountValue / 100), 2);
+            } else {
+                $discountAmount = round($discountValue, 2);
+            }
+        } else {
+            $discountValue = (float) ($validated['discount_amount'] ?? 0);
+            $discountType = 'FLAT';
+            $discountAmount = round($discountValue, 2);
         }
+
+        if ($grossTotal <= 0) {
+            $grossTotal = round((float) $validated['total_amount'] + $discountAmount, 2);
+            $discountBase = $grossTotal;
+        }
+        if ($discountAmount > $discountBase) {
+            return back()->withInput()->withErrors(['discount_value' => 'Discount cannot exceed plot amount (₹'.number_format($discountBase, 2).').']);
+        }
+        $totalAmount = round(max(0.0, $grossTotal - $discountAmount), 2);
 
         $paidAmount = (float) ($validated['paid_amount'] ?? 0);
         $tokenAmount = (float) ($validated['booking_amount'] ?? $paidAmount);
@@ -134,10 +162,12 @@ class FlexiBookingController extends Controller
             'plot_id' => $plot->id,
             'customer_lead_id' => $leadId,
             'seller_associate_id' => $validated['seller_associate_id'],
-            'agreed_price' => $totalAmount,
-            'discount_amount' => 0,
+            'agreed_price' => $grossTotal,
+            'discount_amount' => $discountAmount,
             'token_amount' => $paidAmount > 0 ? $paidAmount : 0,
             'payment_terms' => $validated['plan_name'],
+            'payment_mode' => $validated['payment_mode'],
+            'bank_reference' => $validated['transaction_id'] ?? null,
         ]);
 
         if (! $result->success) {
@@ -157,11 +187,16 @@ class FlexiBookingController extends Controller
                 'plc_rate' => (float) ($validated['plc_rate'] ?? 0),
                 'plc_charges' => $plcCharges,
                 'other_charges' => $otherCharges,
+                'discount_type' => $discountType,
+                'discount_value' => $discountValue,
+                'discount_amount' => $discountAmount,
+                'gross_amount' => $grossTotal,
                 'total_amount' => $totalAmount,
                 'booking_amount' => $tokenAmount,
                 'nominee_name' => $validated['nominee_name'] ?? null,
                 'nominee_relationship' => $validated['nominee_relationship'] ?? null,
-                'payment_mode' => $validated['payment_mode'] ?? null,
+                'payment_mode' => $validated['payment_mode'],
+                'payment_date' => $validated['payment_date'],
                 'transaction_id' => $validated['transaction_id'] ?? null,
                 'bank_name' => $validated['bank_name'] ?? null,
             ],
@@ -171,9 +206,9 @@ class FlexiBookingController extends Controller
             $firstPayment = $booking->payments()->orderBy('installment_no')->first();
             if ($firstPayment !== null) {
                 $firstPayment->update([
-                    'payment_mode' => $validated['payment_mode'] ?: 'BANK_TRANSFER',
-                    'bank_reference' => $validated['transaction_id'] ?: $firstPayment->bank_reference,
-                    'paid_at' => $validated['booking_date'],
+                    'payment_mode' => $validated['payment_mode'],
+                    'bank_reference' => ($validated['transaction_id'] ?? null) ?: $firstPayment->bank_reference,
+                    'paid_at' => $validated['payment_date'],
                 ]);
             }
         }
@@ -181,6 +216,167 @@ class FlexiBookingController extends Controller
         return redirect()
             ->route('admin.bookings.ledger', ['booking_id' => $booking->booking_number])
             ->with('status', 'Booking '.$booking->booking_number.' created successfully.');
+    }
+
+    public function edit(Booking $booking): View|RedirectResponse
+    {
+        if ($booking->cancelled_at !== null) {
+            return redirect()
+                ->route('admin.bookings.ledger', ['booking_id' => $booking->booking_number])
+                ->withErrors(['booking' => 'Cancelled booking cannot be edited.']);
+        }
+
+        $booking->load(['plot.project', 'plot.block', 'plot.plcCharge', 'lead', 'seller.user']);
+
+        $associates = Associate::query()
+            ->with('user')
+            ->where('status', 'ACTIVE')
+            ->orderBy('associate_code')
+            ->get();
+
+        $plcs = PlcCharge::query()->where('is_active', true)->orderBy('name')->get();
+
+        return view('admin.bookings.edit', [
+            'booking' => $booking,
+            'associates' => $associates,
+            'plcs' => $plcs,
+            'plans' => ['Flexi Plan (30/70)', 'Full Payment Plan', '12-Month Installment Plan', '24-Month Installment Plan', 'Down Payment Plan'],
+        ]);
+    }
+
+    public function update(Request $request, Booking $booking): RedirectResponse
+    {
+        if ($booking->cancelled_at !== null) {
+            return redirect()
+                ->route('admin.bookings.ledger', ['booking_id' => $booking->booking_number])
+                ->withErrors(['booking' => 'Cancelled booking cannot be edited.']);
+        }
+
+        $validated = $request->validate([
+            'booking_date' => ['required', 'date'],
+            'customer_name' => ['required', 'string', 'max:150'],
+            'mobile' => ['required', 'string', 'max:25'],
+            'email' => ['nullable', 'email', 'max:150'],
+            'seller_associate_id' => ['required', 'integer', 'exists:associates,id'],
+            'plan_name' => ['required', 'string', 'max:120'],
+            'rate_per_sqft' => ['required', 'numeric', 'min:0'],
+            'plc_name' => ['nullable', 'string', 'max:120'],
+            'plc_rate' => ['nullable', 'numeric', 'min:0'],
+            'plc_charges' => ['nullable', 'numeric', 'min:0'],
+            'other_charges' => ['nullable', 'numeric', 'min:0'],
+            'discount_type' => ['nullable', 'in:PERCENTAGE,FLAT'],
+            'discount_value' => ['nullable', 'numeric', 'min:0'],
+            'discount_amount' => ['nullable', 'numeric', 'min:0'],
+            'total_amount' => ['required', 'numeric', 'min:1'],
+            'booking_amount' => ['nullable', 'numeric', 'min:0'],
+            'nominee_name' => ['nullable', 'string', 'max:150'],
+            'nominee_relationship' => ['nullable', 'string', 'max:80'],
+            'reason' => ['required', 'string', 'min:3', 'max:255'],
+        ]);
+
+        $booking->load(['plot', 'lead']);
+        $plotArea = (float) ($booking->plot?->area ?? 0);
+        $plotAmount = $plotArea > 0
+            ? round($plotArea * (float) $validated['rate_per_sqft'], 2)
+            : round((float) $booking->agreed_price - (float) ($validated['plc_charges'] ?? 0) - (float) ($validated['other_charges'] ?? 0), 2);
+        $plcCharges = (float) ($validated['plc_charges'] ?? 0);
+        $otherCharges = (float) ($validated['other_charges'] ?? 0);
+        $grossTotal = round($plotAmount + $plcCharges + $otherCharges, 2);
+
+        $discountType = $validated['discount_type'] ?? 'PERCENTAGE';
+        $discountBase = $plotAmount > 0 ? $plotAmount : $grossTotal;
+        if (array_key_exists('discount_value', $validated) && $validated['discount_value'] !== null) {
+            $discountValue = (float) $validated['discount_value'];
+            if ($discountType === 'PERCENTAGE') {
+                if ($discountValue > 100) {
+                    return back()->withInput()->withErrors(['discount_value' => 'Discount percentage cannot exceed 100%.']);
+                }
+                $discountAmount = round($discountBase * ($discountValue / 100), 2);
+            } else {
+                $discountAmount = round($discountValue, 2);
+            }
+        } else {
+            $discountValue = (float) ($validated['discount_amount'] ?? 0);
+            $discountType = 'FLAT';
+            $discountAmount = round($discountValue, 2);
+        }
+
+        if ($grossTotal <= 0) {
+            $grossTotal = round((float) $validated['total_amount'] + $discountAmount, 2);
+            $discountBase = $grossTotal;
+        }
+        if ($discountAmount > $discountBase) {
+            return back()->withInput()->withErrors(['discount_value' => 'Discount cannot exceed plot amount (₹'.number_format($discountBase, 2).').']);
+        }
+        $totalAmount = round(max(0.0, $grossTotal - $discountAmount), 2);
+
+        $oldValues = [
+            'agreed_price' => (float) $booking->agreed_price,
+            'discount_amount' => (float) $booking->discount_amount,
+            'token_amount' => (float) $booking->token_amount,
+            'seller_associate_id' => $booking->seller_associate_id,
+        ];
+
+        $existingTerms = is_array($booking->payment_terms) ? $booking->payment_terms : [];
+        $tokenAmount = (float) ($validated['booking_amount'] ?? $booking->token_amount ?? 0);
+
+        $booking->update([
+            'seller_associate_id' => $validated['seller_associate_id'],
+            'agreed_price' => $grossTotal,
+            'discount_amount' => $discountAmount,
+            'token_amount' => $tokenAmount,
+            'payment_terms' => array_merge($existingTerms, [
+                'plan_name' => $validated['plan_name'],
+                'booking_date' => $validated['booking_date'],
+                'rate_per_sqft' => (float) $validated['rate_per_sqft'],
+                'plot_amount' => $plotAmount,
+                'plc_name' => $validated['plc_name'] ?? null,
+                'plc_rate' => (float) ($validated['plc_rate'] ?? 0),
+                'plc_charges' => $plcCharges,
+                'other_charges' => $otherCharges,
+                'discount_type' => $discountType,
+                'discount_value' => $discountValue,
+                'discount_amount' => $discountAmount,
+                'gross_amount' => $grossTotal,
+                'total_amount' => $totalAmount,
+                'booking_amount' => $tokenAmount,
+                'nominee_name' => $validated['nominee_name'] ?? null,
+                'nominee_relationship' => $validated['nominee_relationship'] ?? null,
+            ]),
+        ]);
+
+        if ($booking->lead !== null) {
+            $normalizedMobile = preg_replace('/\D+/', '', $validated['mobile']) ?? $validated['mobile'];
+            $booking->lead->update([
+                'name' => trim($validated['customer_name']),
+                'mobile' => trim($validated['mobile']),
+                'normalized_mobile' => $normalizedMobile,
+                'email' => $validated['email'] ?? null,
+                'normalized_email' => isset($validated['email']) ? strtolower(trim($validated['email'])) : null,
+                'associate_id' => $validated['seller_associate_id'],
+            ]);
+        }
+
+        AuditLog::query()->create([
+            'actor_id' => $request->user()->id,
+            'action' => 'BOOKING_EDITED',
+            'entity_type' => Booking::class,
+            'entity_id' => $booking->id,
+            'before_state' => $oldValues,
+            'after_state' => [
+                'agreed_price' => $grossTotal,
+                'discount_amount' => $discountAmount,
+                'token_amount' => $tokenAmount,
+                'seller_associate_id' => $validated['seller_associate_id'],
+            ],
+            'reason' => $validated['reason'],
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+        ]);
+
+        return redirect()
+            ->route('admin.bookings.ledger', ['booking_id' => $booking->booking_number])
+            ->with('status', 'Booking '.$booking->booking_number.' updated successfully.');
     }
 
     public function report(Request $request): View|StreamedResponse

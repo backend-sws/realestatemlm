@@ -174,6 +174,11 @@
                                         <a href="{{ route('admin.bookings.receipt', ['booking' => $booking]) }}" class="btn-secondary btn-sm">
                                             Receipt
                                         </a>
+                                        @if (auth()->user()->canAccess('module.bookings.edit'))
+                                            <a href="{{ route('admin.bookings.edit', ['booking' => $booking]) }}" class="btn-secondary btn-sm">
+                                                Edit
+                                            </a>
+                                        @endif
 
                                         @if (auth()->user()->canAccess('module.bookings.delete'))
                                             <button type="button" command="show-modal" commandfor="cancel-booking-{{ $booking->id }}" class="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-800 hover:bg-rose-100 transition cursor-pointer">
@@ -254,11 +259,13 @@
                             <input name="token_amount" type="number" step="0.01" value="100000" class="form-control">
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Payment Mode</label>
-                            <select name="payment_mode" class="form-control">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Payment Mode *</label>
+                            <select name="payment_mode" required class="form-control">
+                                <option value="">Select Mode</option>
                                 <option value="BANK_TRANSFER">BANK_TRANSFER</option>
                                 <option value="UPI">UPI</option>
                                 <option value="CHEQUE">CHEQUE</option>
+                                <option value="CASH">CASH</option>
                             </select>
                         </div>
                         <div class="sm:col-span-2">
@@ -289,13 +296,18 @@
                                     <input name="paid_amount" type="number" step="0.01" required placeholder="100000" class="form-control">
                                 </div>
                                 <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Payment Mode</label>
-                                    <select name="payment_mode" class="form-control">
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Payment Mode *</label>
+                                    <select name="payment_mode" required class="form-control">
+                                        <option value="">Select Mode</option>
                                         <option value="BANK_TRANSFER">BANK TRANSFER</option>
                                         <option value="UPI">UPI</option>
                                         <option value="CHEQUE">CHEQUE</option>
                                         <option value="CASH">CASH</option>
                                     </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Payment Date *</label>
+                                    <input name="paid_at" type="date" value="{{ now()->toDateString() }}" required class="form-control">
                                 </div>
                                 <div>
                                     <label class="block text-xs font-semibold text-slate-700 mb-1">Bank Reference / UTR</label>

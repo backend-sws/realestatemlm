@@ -53,18 +53,23 @@ class FlexiBookingFlowTest extends TestCase
             'plot_id' => $plot->id,
             'plan_name' => 'Flexi Plan (30/70)',
             'rate_per_sqft' => 1200,
-            'plc_charges' => 0,
+            'plc_charges' => 50000,
             'other_charges' => 0,
-            'total_amount' => 1200000,
+            'discount_type' => 'PERCENTAGE',
+            'discount_value' => 10,
+            'total_amount' => 1130000,
             'booking_amount' => 100000,
             'paid_amount' => 100000,
             'payment_mode' => 'UPI',
+            'payment_date' => now()->toDateString(),
             'transaction_id' => 'UTR-TEST-001',
             'bank_name' => 'HDFC Bank',
         ]);
 
         $booking = Booking::query()->latest('id')->firstOrFail();
         $response->assertRedirect(route('admin.bookings.ledger', ['booking_id' => $booking->booking_number]));
+        $this->assertSame(120000.0, (float) $booking->discount_amount);
+        $this->assertSame(1130000.0, $booking->netPayablePrice());
         $this->assertSame(PlotStatus::PartiallyPaid, $plot->fresh()->status);
 
         // 2. Booking Ledger
@@ -98,5 +103,84 @@ class FlexiBookingFlowTest extends TestCase
         $this->assertNotNull($booking->fresh()->cancelled_at);
         $this->assertNull($booking->fresh()->active_plot_id);
         $this->assertSame(PlotStatus::Available, $plot->fresh()->status);
+    }
+
+    public function test_flexi_booking_supports_flat_discount_option(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $superAdmin = User::query()->where('email', 'superadmin@realestatemlm.test')->firstOrFail();
+        $associate = Associate::query()->where('status', 'ACTIVE')->firstOrFail();
+
+        $project = Project::query()->create([
+            'project_code' => 'PRJ-FLX2',
+            'name' => 'Flexi Heights',
+            'location' => 'Main Road',
+            'rera_status' => 'EXEMPT_VERIFIED',
+            'status' => 'ACTIVE',
+        ]);
+
+        $plot = Plot::query()->create([
+            'project_id' => $project->id,
+            'plot_number' => 'F-102',
+            'block_sector' => 'F',
+            'area' => 1000,
+            'unit' => 'SQ_FT',
+            'base_price' => 1200000,
+            'status' => PlotStatus::Available,
+        ]);
+
+        $this->actingAs($superAdmin)->post(route('admin.bookings.new.store'), [
+            'booking_date' => now()->toDateString(),
+            'customer_name' => 'Ramesh Kumar',
+            'mobile' => '9876543218',
+            'seller_associate_id' => $associate->id,
+            'project_id' => $project->id,
+            'plot_id' => $plot->id,
+            'plan_name' => 'Flexi Plan (30/70)',
+            'rate_per_sqft' => 1200,
+            'plc_charges' => 0,
+            'other_charges' => 0,
+            'discount_type' => 'FLAT',
+            'discount_value' => 50000,
+            'total_amount' => 1150000,
+            'booking_amount' => 100000,
+            'paid_amount' => 100000,
+            'payment_mode' => 'CASH',
+            'payment_date' => now()->toDateString(),
+        ])->assertRedirect();
+
+        $booking = Booking::query()->latest('id')->firstOrFail();
+        $this->assertSame(50000.0, (float) $booking->discount_amount);
+        $this->assertSame(1150000.0, $booking->netPayablePrice());
+
+        // Edit Booking
+        $this->actingAs($superAdmin)
+            ->get(route('admin.bookings.edit', $booking))
+            ->assertOk()
+            ->assertSee($booking->booking_number);
+
+        $this->actingAs($superAdmin)
+            ->put(route('admin.bookings.edit.update', $booking), [
+                'booking_date' => now()->toDateString(),
+                'customer_name' => 'Ramesh Kumar Updated',
+                'mobile' => '9876543210',
+                'email' => 'ramesh.updated@example.com',
+                'seller_associate_id' => $associate->id,
+                'plan_name' => 'Flexi Plan (30/70)',
+                'rate_per_sqft' => 1300,
+                'plc_charges' => 20000,
+                'other_charges' => 0,
+                'discount_type' => 'PERCENTAGE',
+                'discount_value' => 10,
+                'total_amount' => 1190000,
+                'booking_amount' => 150000,
+                'reason' => 'Corrected plot rate and customer mobile',
+            ])
+            ->assertRedirect(route('admin.bookings.ledger', ['booking_id' => $booking->booking_number]));
+
+        $booking->refresh();
+        $this->assertSame(130000.0, (float) $booking->discount_amount);
+        $this->assertSame(1190000.0, $booking->netPayablePrice());
+        $this->assertSame('Ramesh Kumar Updated', $booking->lead?->name);
     }
 }

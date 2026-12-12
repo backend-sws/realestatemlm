@@ -115,8 +115,11 @@
             {{-- Financial Summary --}}
             <div class="grid gap-3 grid-cols-2 sm:grid-cols-4">
                 <div class="rounded-xl border border-slate-200 p-3">
-                    <div class="text-[10px] font-bold uppercase text-slate-500">Total Plot Price</div>
+                    <div class="text-[10px] font-bold uppercase text-slate-500">Net Plot Price</div>
                     <div class="mt-1 text-sm font-bold text-slate-900">₹{{ number_format($netPayable, 2) }}</div>
+                    @if ((float) $booking->discount_amount > 0)
+                        <div class="text-[10px] text-emerald-700">Gross ₹{{ number_format((float) $booking->agreed_price, 2) }} − Disc ₹{{ number_format((float) $booking->discount_amount, 2) }}</div>
+                    @endif
                 </div>
                 <div class="rounded-xl border border-amber-200 bg-amber-50/50 p-3">
                     <div class="text-[10px] font-bold uppercase text-amber-800">Booking Amount (Token)</div>

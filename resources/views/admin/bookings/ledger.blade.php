@@ -41,6 +41,11 @@
                 </h3>
                 @if ($booking)
                     <div class="flex flex-wrap items-center gap-2">
+                        @if (! $booking->cancelled_at && auth()->user()->canAccess('module.bookings.edit'))
+                            <a href="{{ route('admin.bookings.edit', ['booking' => $booking]) }}" class="btn-secondary btn-sm">
+                                Edit Booking
+                            </a>
+                        @endif
                         @if (! $booking->cancelled_at || ($booking->totalPaidAmount() - (float) $booking->refund_amount) > 0.01)
                             <a href="{{ route('admin.bookings.reverse') }}" class="btn-secondary btn-sm">
                                 Reverse / Refund
@@ -71,8 +76,11 @@
                     {{-- KPI Summary --}}
                     <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                         <div class="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3.5">
-                            <div class="text-[11px] font-semibold text-emerald-700 uppercase">Agreed Total</div>
+                            <div class="text-[11px] font-semibold text-emerald-700 uppercase">Net Agreed Total</div>
                             <div class="mt-1 font-bold text-lg text-[#034F2F]">₹{{ number_format($netPayable, 2) }}</div>
+                            @if ((float) $booking->discount_amount > 0)
+                                <div class="text-[11px] text-emerald-800">Gross ₹{{ number_format((float) $booking->agreed_price, 2) }} − Disc ₹{{ number_format((float) $booking->discount_amount, 2) }}</div>
+                            @endif
                             <div class="text-xs text-slate-600">Booking Amt (Token): <strong>₹{{ number_format($bookingAmt, 2) }}</strong></div>
                         </div>
                         <div class="rounded-xl border border-sky-200 bg-sky-50/50 p-3.5">

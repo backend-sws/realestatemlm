@@ -31,44 +31,6 @@
             </search>
         </section>
 
-        {{-- Super Admin Sponsor Override Form --}}
-        @if (auth()->user()->canAccess('module.associates.edit'))
-            <section class="rounded-2xl border border-amber-200 bg-amber-50/60 p-6 shadow-sm space-y-4">
-                <div>
-                    <h2 class="text-base font-bold text-slate-900">Super Admin Sponsor Override (Circular-Safe &amp; Audited)</h2>
-                    <p class="text-xs text-slate-600">Self-sponsorship and circular team links are automatically prevented.</p>
-                </div>
-
-                <form method="POST" action="{{ route('admin.genealogy.change-sponsor') }}" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 items-end">
-                    @csrf
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Associate *</label>
-                        <select name="associate_id" class="form-control" required>
-                            @foreach ($allAssociates as $item)
-                                <option value="{{ $item->id }}">{{ $item->associate_code }} — {{ $item->user?->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">New Sponsor</label>
-                        <select name="new_sponsor_id" class="form-control">
-                            <option value="">Company Root (No Sponsor)</option>
-                            @foreach ($allAssociates as $item)
-                                <option value="{{ $item->id }}">{{ $item->associate_code }} — {{ $item->user?->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Audit Reason *</label>
-                        <input name="reason" type="text" required placeholder="Mandatory written reason" class="form-control">
-                    </div>
-                    <button type="submit" class="rounded-xl bg-slate-900 px-4 py-3 text-xs font-bold text-white hover:bg-slate-800 cursor-pointer min-h-[48px]">
-                        Update Sponsor
-                    </button>
-                </form>
-            </section>
-        @endif
-
         {{-- Interactive Visual Canvas Tree --}}
         <x-ui.genealogy-canvas
             id="admin-genealogy-canvas"

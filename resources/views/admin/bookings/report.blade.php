@@ -118,7 +118,12 @@
                                     <div class="font-semibold text-[#034F2F]">{{ $booking->plot?->project?->name ?? '—' }}</div>
                                     <div class="text-[11px] text-slate-600">Plot {{ $booking->plot?->plot_number }}</div>
                                 </td>
-                                <td data-label="Total">₹{{ number_format((float) $booking->agreed_price, 2) }}</td>
+                                <td data-label="Total">
+                                    <div>₹{{ number_format($booking->netPayablePrice(), 2) }}</div>
+                                    @if ((float) $booking->discount_amount > 0)
+                                        <div class="text-[10px] text-emerald-700">Disc: -₹{{ number_format((float) $booking->discount_amount, 2) }}</div>
+                                    @endif
+                                </td>
                                 <td data-label="Booking Amt" class="font-medium text-slate-700">₹{{ number_format((float) ($booking->token_amount ?? 0), 2) }}</td>
                                 <td data-label="Paid" class="font-semibold text-emerald-700">₹{{ number_format($paid, 2) }}</td>
                                 <td data-label="Balance" class="font-semibold text-amber-700">
@@ -140,6 +145,11 @@
                                         <a href="{{ route('admin.bookings.receipt', ['booking' => $booking]) }}" class="text-xs font-semibold text-[#034F2F] hover:underline">
                                             Receipt
                                         </a>
+                                        @if (! $booking->cancelled_at && auth()->user()->canAccess('module.bookings.edit'))
+                                            <a href="{{ route('admin.bookings.edit', ['booking' => $booking]) }}" class="text-xs font-semibold text-sky-700 hover:underline">
+                                                Edit
+                                            </a>
+                                        @endif
                                     </div>
                                 </td>
                             </tr>

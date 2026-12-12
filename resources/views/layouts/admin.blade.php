@@ -91,7 +91,7 @@
                 @include($sidebarPartial, ['moduleAccess' => $computedAccess])
             </nav>
 
-            <div class="p-3 border-t border-white/10 bg-black/20 text-xs shrink-0">
+            <div class="p-3 border-t border-white/10 bg-black/20 text-xs shrink-0 space-y-2">
                 <a href="{{ route('landing') }}" data-tooltip="View Public Website" class="sidebar-nav-link flex items-center justify-between gap-2.5 rounded-xl border border-white/15 bg-white/10 px-2.5 py-2 hover:bg-white/20 transition text-white font-medium">
                     <span class="flex items-center gap-2.5 min-w-0">
                         <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-500/20 text-emerald-300">
@@ -103,6 +103,21 @@
                     </span>
                     <span class="sidebar-footer-label text-[11px] text-amber-300 font-bold">↗</span>
                 </a>
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit" data-tooltip="Logout" class="sidebar-nav-link w-full flex items-center justify-between gap-2.5 rounded-xl border border-rose-400/30 bg-rose-500/20 px-2.5 py-2 hover:bg-rose-500/35 transition text-rose-100 font-medium cursor-pointer">
+                        <span class="flex items-center gap-2.5 min-w-0">
+                            <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-rose-500/30 text-rose-200">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                                    <polyline points="16 17 21 12 16 7" />
+                                    <line x1="21" y1="12" x2="9" y2="12" />
+                                </svg>
+                            </span>
+                            <span class="sidebar-footer-label truncate text-xs font-semibold text-white">Logout</span>
+                        </span>
+                    </button>
+                </form>
             </div>
         </aside>
 

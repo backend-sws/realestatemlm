@@ -19,6 +19,7 @@
                         'rate' => (float) $pl->area > 0 ? round((float) $pl->base_price / (float) $pl->area, 2) : 1200,
                         'plc_name' => $pl->plcCharge?->name ?? '',
                         'plc_rate' => (float) ($pl->plcCharge?->amount ?? 0),
+                        'plc_charge_type' => $pl->plcCharge?->charge_type ?? 'PER_SQFT',
                     ])->values(),
                 ],
             ]);
@@ -96,7 +97,7 @@
                             <select id="booking-plc-name" name="plc_name" class="form-control">
                                 <option value="">Select PLC</option>
                                 @foreach ($plcs as $plc)
-                                    <option value="{{ $plc->name }}" data-rate="{{ $plc->amount }}" @selected(old('plc_name') === $plc->name)>{{ $plc->name }}</option>
+                                    <option value="{{ $plc->name }}" data-rate="{{ $plc->amount }}" data-charge-type="{{ $plc->charge_type ?? 'PER_SQFT' }}" @selected(old('plc_name') === $plc->name)>{{ $plc->name }}</option>
                                 @endforeach
                             </select>
                         </div>
@@ -117,7 +118,29 @@
                         </div>
 
                         <div>
-                            <label for="booking-total-amount" class="block text-xs font-semibold text-slate-700 mb-1.5">Total Amount <span class="text-rose-600">*</span></label>
+                            <label for="booking-discount" class="block text-xs font-semibold text-slate-700 mb-1.5">Discount on Plot Charge</label>
+                            <div class="grid grid-cols-12 gap-2">
+                                <div class="col-span-5">
+                                    <select id="booking-discount-type" name="discount_type" class="form-control w-full">
+                                        <option value="PERCENTAGE" @selected(old('discount_type', 'PERCENTAGE') === 'PERCENTAGE')>% (Percent)</option>
+                                        <option value="FLAT" @selected(old('discount_type') === 'FLAT')>₹ (Flat)</option>
+                                    </select>
+                                </div>
+                                <div class="col-span-7">
+                                    <input id="booking-discount" type="number" step="0.01" min="0" name="discount_value" value="{{ old('discount_value', old('discount_amount', '0')) }}" class="form-control w-full" placeholder="0">
+                                </div>
+                            </div>
+                            <p id="booking-discount-preview" class="mt-1 text-[11px] text-slate-500">Discount: ₹0.00</p>
+                            @error('discount_value')
+                                <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                            @enderror
+                            @error('discount_amount')
+                                <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="booking-total-amount" class="block text-xs font-semibold text-slate-700 mb-1.5">Net Total Amount <span class="text-rose-600">*</span></label>
                             <input id="booking-total-amount" type="number" step="0.01" min="1" name="total_amount" value="{{ old('total_amount') }}" required readonly class="form-control bg-emerald-50 font-bold text-[#034F2F]">
                         </div>
 
@@ -139,6 +162,36 @@
                         <div>
                             <label for="booking-paid-amount" class="block text-xs font-semibold text-slate-700 mb-1.5">Paid Amount</label>
                             <input id="booking-paid-amount" type="number" step="0.01" min="0" name="paid_amount" value="{{ old('paid_amount', '0') }}" class="form-control">
+                        </div>
+                    </div>
+
+                    {{-- Live Price Calculation Breakdown --}}
+                    <div id="booking-price-breakdown" class="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 space-y-2 text-xs">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="font-display font-bold text-[#001935] uppercase tracking-wide">Price Calculation Breakdown</span>
+                            <span id="bk-plc-basis" class="text-[11px] font-medium text-slate-500">Formula: (Plot Amount − Discount) + PLC + Other Charges</span>
+                        </div>
+                        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5 pt-2 border-t border-emerald-200/70">
+                            <div>
+                                <span class="text-slate-500 block">1. Plot Price (<span id="bk-area-rate">0 × ₹0</span>)</span>
+                                <strong id="bk-plot-amount" class="text-slate-800">₹0.00</strong>
+                            </div>
+                            <div>
+                                <span class="text-slate-500 block">2. Less: Discount (<span id="bk-disc-label">0%</span>)</span>
+                                <strong id="bk-discount-amount" class="text-rose-600">- ₹0.00</strong>
+                            </div>
+                            <div>
+                                <span class="text-slate-500 block">3. Discounted Plot Price</span>
+                                <strong id="bk-discounted-plot" class="text-[#034F2F]">₹0.00</strong>
+                            </div>
+                            <div>
+                                <span class="text-slate-500 block">4. Add: PLC + Other Charges</span>
+                                <strong id="bk-extra-charges" class="text-slate-800">+ ₹0.00</strong>
+                            </div>
+                            <div>
+                                <span class="text-slate-500 block">5. Net Total Payable</span>
+                                <strong id="bk-net-total" class="text-sm font-bold text-[#034F2F]">₹0.00</strong>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -214,15 +267,26 @@
                 {{-- Payment Details --}}
                 <div class="pt-4 border-t border-slate-200 space-y-4">
                     <h3 class="font-display text-sm font-bold text-[#001935]">Payment Details</h3>
-                    <div class="grid gap-4 md:grid-cols-3">
+                    <div class="grid gap-4 md:grid-cols-4">
                         <div>
-                            <label for="booking-pay-mode" class="block text-xs font-semibold text-slate-700 mb-1.5">Payment Mode</label>
-                            <select id="booking-pay-mode" name="payment_mode" class="form-control">
-                                <option value="">Select</option>
+                            <label for="booking-pay-mode" class="block text-xs font-semibold text-slate-700 mb-1.5">Payment Mode <span class="text-rose-600">*</span></label>
+                            <select id="booking-pay-mode" name="payment_mode" required class="form-control">
+                                <option value="">Select Payment Mode</option>
                                 @foreach ($paymentModes as $mode)
                                     <option value="{{ $mode }}" @selected(old('payment_mode') === $mode)>{{ str_replace('_', ' ', $mode) }}</option>
                                 @endforeach
                             </select>
+                            @error('payment_mode')
+                                <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="booking-pay-date" class="block text-xs font-semibold text-slate-700 mb-1.5">Payment Date <span class="text-rose-600">*</span></label>
+                            <input id="booking-pay-date" type="date" name="payment_date" value="{{ old('payment_date', now()->toDateString()) }}" required class="form-control">
+                            @error('payment_date')
+                                <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                            @enderror
                         </div>
 
                         <div>
@@ -275,16 +339,110 @@
             const plcRateInput = document.getElementById('booking-plc-rate');
             const plcChargesInput = document.getElementById('booking-plc-charges');
             const otherChargesInput = document.getElementById('booking-other-charges');
+            const discountTypeSelect = document.getElementById('booking-discount-type');
+            const discountInput = document.getElementById('booking-discount');
+            const discountPreview = document.getElementById('booking-discount-preview');
             const totalAmountInput = document.getElementById('booking-total-amount');
+
+            const bkPlcBasis = document.getElementById('bk-plc-basis');
+            const bkAreaRate = document.getElementById('bk-area-rate');
+            const bkPlotAmount = document.getElementById('bk-plot-amount');
+            const bkDiscLabel = document.getElementById('bk-disc-label');
+            const bkDiscountAmount = document.getElementById('bk-discount-amount');
+            const bkDiscountedPlot = document.getElementById('bk-discounted-plot');
+            const bkExtraCharges = document.getElementById('bk-extra-charges');
+            const bkNetTotal = document.getElementById('bk-net-total');
+
+            function fmtINR(val) {
+                return '₹' + Number(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+
+            function getSelectedPlcChargeType() {
+                if (!plcSelect || !plcSelect.value) return 'PER_SQFT';
+                const selected = plcSelect.options[plcSelect.selectedIndex];
+                return (selected && selected.dataset.chargeType) ? selected.dataset.chargeType : 'PER_SQFT';
+            }
+
+            function computePlcCharges() {
+                if (!plcSelect || !plcSelect.value) {
+                    const manualRate = parseFloat((plcRateInput && plcRateInput.value) || '0');
+                    if (manualRate <= 0) {
+                        plcChargesInput.value = '0';
+                        return;
+                    }
+                }
+                const area = parseFloat(areaInput.value || '0');
+                const plotRate = parseFloat(rateInput.value || '0');
+                const plotAmt = Math.round(area * plotRate * 100) / 100;
+                const plcRate = parseFloat((plcRateInput && plcRateInput.value) || '0');
+                const chargeType = getSelectedPlcChargeType();
+
+                let plcChg = 0;
+                if (chargeType === 'PERCENTAGE') {
+                    plcChg = Math.round((plotAmt * plcRate / 100) * 100) / 100;
+                } else if (chargeType === 'FIXED') {
+                    plcChg = Math.round(plcRate * 100) / 100;
+                } else {
+                    plcChg = Math.round((area * plcRate) * 100) / 100;
+                }
+                plcChargesInput.value = plcChg.toFixed(2);
+            }
 
             function recalc() {
                 const area = parseFloat(areaInput.value || '0');
                 const rate = parseFloat(rateInput.value || '0');
                 const plotAmt = Math.round(area * rate * 100) / 100;
                 plotAmountInput.value = plotAmt > 0 ? plotAmt.toFixed(2) : '';
+
                 const plcChg = parseFloat(plcChargesInput.value || '0');
                 const otherChg = parseFloat(otherChargesInput.value || '0');
-                totalAmountInput.value = (plotAmt + plcChg + otherChg).toFixed(2);
+                const discType = discountTypeSelect ? discountTypeSelect.value : 'PERCENTAGE';
+                const discVal = parseFloat((discountInput && discountInput.value) || '0');
+
+                if (discountInput) {
+                    if (discType === 'PERCENTAGE') {
+                        discountInput.max = '100';
+                    } else {
+                        discountInput.removeAttribute('max');
+                    }
+                }
+
+                // Discount applies ONLY on the main Plot Amount (before PLC & Other Charges)
+                const clampedPct = Math.min(100, Math.max(0, discVal));
+                const rawDiscAmt = discType === 'PERCENTAGE'
+                    ? Math.round((plotAmt * clampedPct / 100) * 100) / 100
+                    : Math.round(Math.max(0, discVal) * 100) / 100;
+                const discAmt = plotAmt > 0 ? Math.min(plotAmt, rawDiscAmt) : rawDiscAmt;
+                const discountedPlotAmt = Math.round(Math.max(0, plotAmt - discAmt) * 100) / 100;
+                const netTotal = Math.round((discountedPlotAmt + plcChg + otherChg) * 100) / 100;
+
+                if (discountPreview) {
+                    discountPreview.textContent = discType === 'PERCENTAGE'
+                        ? `Discount on Plot Price: ${fmtINR(discAmt)} (${clampedPct}% of ${fmtINR(plotAmt)})`
+                        : `Flat Discount on Plot Price: ${fmtINR(discAmt)}`;
+                }
+
+                totalAmountInput.value = netTotal.toFixed(2);
+
+                if (bkAreaRate) bkAreaRate.textContent = `${area} sqft × ${fmtINR(rate)}`;
+                if (bkPlotAmount) bkPlotAmount.textContent = fmtINR(plotAmt);
+                if (bkDiscLabel) bkDiscLabel.textContent = discType === 'PERCENTAGE' ? `${clampedPct}% on Plot` : 'Flat on Plot';
+                if (bkDiscountAmount) bkDiscountAmount.textContent = `- ${fmtINR(discAmt)}`;
+                if (bkDiscountedPlot) bkDiscountedPlot.textContent = fmtINR(discountedPlotAmt);
+                if (bkExtraCharges) bkExtraCharges.textContent = `+ ${fmtINR(plcChg + otherChg)} (PLC ${fmtINR(plcChg)} + Other ${fmtINR(otherChg)})`;
+                if (bkNetTotal) bkNetTotal.textContent = fmtINR(netTotal);
+                if (bkPlcBasis) {
+                    const plcRate = parseFloat((plcRateInput && plcRateInput.value) || '0');
+                    const ct = getSelectedPlcChargeType();
+                    if (plcSelect && plcSelect.value) {
+                        const basisText = ct === 'PERCENTAGE'
+                            ? `${plcRate}% of Plot Price`
+                            : (ct === 'FIXED' ? `Fixed ${fmtINR(plcRate)}` : `${fmtINR(plcRate)}/sqft × ${area} sqft`);
+                        bkPlcBasis.textContent = `PLC (${plcSelect.value}): ${basisText}`;
+                    } else {
+                        bkPlcBasis.textContent = 'Formula: (Plot Amount − Discount) + PLC + Other Charges';
+                    }
+                }
             }
 
             leadSelect.addEventListener('change', function () {
@@ -316,6 +474,7 @@
                         opt.dataset.rate = pl.rate;
                         opt.dataset.plcName = pl.plc_name;
                         opt.dataset.plcRate = pl.plc_rate;
+                        opt.dataset.plcChargeType = pl.plc_charge_type;
                         plotSelect.appendChild(opt);
                     });
             }
@@ -341,22 +500,50 @@
                 if (selected.dataset.plcName) {
                     plcSelect.value = selected.dataset.plcName;
                     plcRateInput.value = selected.dataset.plcRate || '0';
+                    computePlcCharges();
+                } else {
+                    plcSelect.value = '';
+                    plcRateInput.value = '0';
+                    plcChargesInput.value = '0';
                 }
                 recalc();
             });
 
             plcSelect.addEventListener('change', function () {
                 const selected = plcSelect.options[plcSelect.selectedIndex];
-                const rate = parseFloat((selected && selected.dataset.rate) || '0');
-                plcRateInput.value = rate;
-                const area = parseFloat(areaInput.value || '0');
-                plcChargesInput.value = Math.round(area * rate * 100) / 100;
+                if (!plcSelect.value) {
+                    plcRateInput.value = '0';
+                    plcChargesInput.value = '0';
+                } else {
+                    const rate = parseFloat((selected && selected.dataset.rate) || '0');
+                    plcRateInput.value = rate;
+                    computePlcCharges();
+                }
                 recalc();
             });
 
-            [rateInput, plcChargesInput, otherChargesInput].forEach((el) => {
+            if (plcRateInput) {
+                plcRateInput.addEventListener('input', function () {
+                    computePlcCharges();
+                    recalc();
+                });
+            }
+
+            if (rateInput) {
+                rateInput.addEventListener('input', function () {
+                    if (getSelectedPlcChargeType() === 'PERCENTAGE' && plcSelect && plcSelect.value) {
+                        computePlcCharges();
+                    }
+                    recalc();
+                });
+            }
+
+            [plcChargesInput, otherChargesInput, discountInput].filter(Boolean).forEach((el) => {
                 el.addEventListener('input', recalc);
             });
+            if (discountTypeSelect) {
+                discountTypeSelect.addEventListener('change', recalc);
+            }
 
             projectSelect.addEventListener('change', populateBlocks);
             blockSelect.addEventListener('change', populatePlots);
