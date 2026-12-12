@@ -125,8 +125,13 @@
                                         ₹{{ number_format((float) $line->direct_income, 2) }} + ₹{{ number_format((float) $line->team_income, 2) }} + ₹{{ number_format((float) $line->back_forward, 2) }}
                                     </td>
                                     <td data-label="Total" class="font-semibold">₹{{ number_format((float) $line->total_income, 2) }}</td>
-                                    <td data-label="Deductions" class="text-xs">
-                                        TDS ₹{{ number_format((float) $line->tds_amount, 2) }} • Fee ₹{{ number_format((float) $line->processing_charge, 2) }} • Loan ₹{{ number_format((float) $line->loan_deduction, 2) }}
+                                    <td data-label="Deductions" class="text-xs space-y-0.5">
+                                        <div>TDS (Tax): <strong>₹{{ number_format((float) $line->tds_amount, 2) }}</strong></div>
+                                        <div>Proc. Fee: <strong>₹{{ number_format((float) $line->processing_charge, 2) }}</strong></div>
+                                        <div>Loan / Adv: <strong>₹{{ number_format((float) $line->loan_deduction, 2) }}</strong></div>
+                                        @if ($line->paid_status === 'ON_HOLD')
+                                            <div class="text-[10px] text-amber-800 italic">Deductions apply once KYC &amp; Bank verified</div>
+                                        @endif
                                     </td>
                                     <td data-label="Payable">
                                         <div class="font-bold text-emerald-900">Pay ₹{{ number_format((float) $line->payable_amount, 2) }}</div>
@@ -189,6 +194,7 @@
                             <th scope="col">Threshold (₹)</th>
                             <th scope="col">No-PAN Rate</th>
                             <th scope="col">Status</th>
+                            <th scope="col">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -205,10 +211,26 @@
                                         {{ $rule->is_active ? 'Active' : 'Disabled' }}
                                     </span>
                                 </td>
+                                <td data-label="Actions">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        @if (auth()->user()->canAccess('module.accounts.edit'))
+                                            <button type="button" command="show-modal" commandfor="edit-rule-modal-{{ $rule->id }}" class="btn-secondary btn-xs">
+                                                Edit
+                                            </button>
+                                        @endif
+                                        @if (auth()->user()->canAccess('module.accounts.delete'))
+                                            <form method="POST" action="{{ route('admin.payouts.rules.destroy', $rule) }}" onsubmit="return confirm('Delete rule {{ $rule->code }}?');" class="inline">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="btn-danger btn-xs">Delete</button>
+                                            </form>
+                                        @endif
+                                    </div>
+                                </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="text-center text-slate-500 py-6">No statutory deduction rules configured yet.</td>
+                                <td colspan="8" class="text-center text-slate-500 py-6">No statutory deduction rules configured yet.</td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -355,7 +377,7 @@
                             <input type="checkbox" name="requires_pan" value="1" checked class="h-4 w-4 accent-emerald-800"> Requires PAN
                         </label>
                         <label class="flex items-center gap-2 text-xs font-semibold text-slate-700">
-                            <input type="checkbox" name="is_active" value="1" class="h-4 w-4 accent-emerald-800"> Activate Rule
+                            <input type="checkbox" name="is_active" value="1" checked class="h-4 w-4 accent-emerald-800"> Activate Rule
                         </label>
                     </div>
                     <div class="flex justify-end pt-2">
@@ -363,6 +385,61 @@
                     </div>
                 </form>
             </x-ui.modal>
+
+            @foreach ($deductionRules as $rule)
+                <x-ui.modal :id="'edit-rule-modal-' . $rule->id" :title="'Edit Rule — ' . $rule->code">
+                    <form method="POST" action="{{ route('admin.payouts.rules.save') }}" class="space-y-4">
+                        @csrf
+                        <input type="hidden" name="redirect_tab" value="deductions">
+                        <input type="hidden" name="code" value="{{ $rule->code }}">
+                        <div class="grid gap-4 sm:grid-cols-2">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Rule Code</label>
+                                <input type="text" value="{{ $rule->code }}" disabled class="form-control bg-slate-100 text-slate-600">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Rule Name *</label>
+                                <input name="name" type="text" value="{{ $rule->name }}" required class="form-control">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Type *</label>
+                                <select name="rule_type" class="form-control" required>
+                                    <option value="TDS" @selected($rule->rule_type === 'TDS')>TDS</option>
+                                    <option value="PROCESSING" @selected($rule->rule_type === 'PROCESSING')>PROCESSING (Super Admin)</option>
+                                    <option value="OTHER" @selected($rule->rule_type === 'OTHER')>OTHER</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Rate (%) *</label>
+                                <input name="rate_percent" type="number" step="0.01" value="{{ $rule->rate_percent }}" required class="form-control">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Min Threshold (₹)</label>
+                                <input name="min_threshold_amount" type="number" step="0.01" value="{{ $rule->min_threshold_amount }}" class="form-control">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">No-PAN Rate (%)</label>
+                                <input name="higher_rate_without_pan" type="number" step="0.01" value="{{ $rule->higher_rate_without_pan }}" class="form-control">
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Audit Reason *</label>
+                                <input name="reason" type="text" required placeholder="Reason for rule update" class="form-control">
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap gap-4">
+                            <label class="flex items-center gap-2 text-xs font-semibold text-slate-700">
+                                <input type="checkbox" name="requires_pan" value="1" @checked($rule->requires_pan) class="h-4 w-4 accent-emerald-800"> Requires PAN
+                            </label>
+                            <label class="flex items-center gap-2 text-xs font-semibold text-slate-700">
+                                <input type="checkbox" name="is_active" value="1" @checked($rule->is_active) class="h-4 w-4 accent-emerald-800"> Active
+                            </label>
+                        </div>
+                        <div class="flex justify-end pt-2">
+                            <button type="submit" class="btn-primary">Update Rule</button>
+                        </div>
+                    </form>
+                </x-ui.modal>
+            @endforeach
 
             <x-ui.modal id="create-loan-modal" title="Record Contractual Associate Loan">
                 <form method="POST" action="{{ route('admin.payouts.loans.store') }}" class="space-y-4">

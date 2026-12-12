@@ -135,6 +135,13 @@ class PayoutController extends Controller
         return $this->respondWithResult($request, $result, 'admin.payouts.index', ['tab' => 'deductions']);
     }
 
+    public function destroyRule(Request $request, DeductionRule $rule): RedirectResponse
+    {
+        $result = $this->deductionService->deleteRule($request->user(), $rule);
+
+        return $this->respondWithResult($request, $result, 'admin.payouts.index', ['tab' => 'deductions']);
+    }
+
     public function storeLoan(Request $request): RedirectResponse
     {
         $validated = $request->validate([

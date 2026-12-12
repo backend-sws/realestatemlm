@@ -291,6 +291,7 @@ Route::prefix('admin')
             Route::post('/payouts/batches/{batch}/authorize', [PayoutController::class, 'authorizeBatch'])->middleware('permission:btn.payout_authorize')->name('payouts.batches.authorize');
             Route::patch('/payouts/lines/{line}/disburse', [PayoutController::class, 'disburseLine'])->middleware('permission:btn.approve')->name('payouts.lines.disburse');
             Route::post('/payouts/rules', [PayoutController::class, 'saveRule'])->middleware('permission:btn.edit')->name('payouts.rules.save');
+            Route::delete('/payouts/rules/{rule}', [PayoutController::class, 'destroyRule'])->middleware('permission:btn.delete')->name('payouts.rules.destroy');
             Route::post('/payouts/loans', [PayoutController::class, 'storeLoan'])->middleware('permission:btn.create')->name('payouts.loans.store');
             Route::post('/payouts/reversals', [PayoutController::class, 'reverseBooking'])->middleware('permission:btn.reverse')->name('payouts.reversals.store');
 

@@ -66,6 +66,30 @@ class DeductionService extends BaseService
         });
     }
 
+    public function deleteRule(User $actor, DeductionRule $rule): ServiceResult
+    {
+        if (! $actor->canAccess('module.accounts.delete') && ! $actor->canAccess('module.accounts.edit')) {
+            throw new UnauthorizedActionException('You do not have permission to delete deduction rules.');
+        }
+
+        return $this->runInTransaction(function () use ($rule): ServiceResult {
+            $before = $rule->toArray();
+            $code = $rule->code;
+            $ruleId = $rule->id;
+            $rule->delete();
+
+            $this->recordAudit(
+                action: 'DEDUCTION_RULE_DELETED',
+                entityType: DeductionRule::class,
+                entityId: $ruleId,
+                before: $before,
+                reason: "Deleted deduction rule {$code}",
+            );
+
+            return $this->ok("Deduction rule {$code} deleted.");
+        });
+    }
+
     /**
      * Record a contractual associate loan/advance requiring explicit written consent reference.
      *
