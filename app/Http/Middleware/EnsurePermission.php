@@ -21,9 +21,20 @@ class EnsurePermission
         }
 
         $moduleKey = PermissionService::resolveModuleFromRequest($request);
+        $submoduleKey = PermissionService::resolveSubmoduleFromRequest($request);
 
         foreach ($permissions as $permission) {
-            if (PermissionService::canAccessForModule($user, $permission, $moduleKey)) {
+            if (PermissionService::canAccessForModule($user, $permission, $moduleKey, $submoduleKey)) {
+                if (
+                    str_starts_with($permission, 'module.')
+                    && substr_count($permission, '.') === 1
+                    && $submoduleKey !== null
+                    && $request->isMethod('GET')
+                    && ! PermissionService::canAccess($user, $submoduleKey)
+                ) {
+                    continue;
+                }
+
                 return $next($request);
             }
         }

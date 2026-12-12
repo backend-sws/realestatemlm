@@ -56,19 +56,25 @@
                 </summary>
                 @php $setTab = $activeTab !== '' ? $activeTab : 'policy'; @endphp
                 <div class="sidebar-dropdown-items mt-1 ml-4 pl-2.5 border-l border-slate-200 space-y-0.5 pr-1">
-                    <a href="{{ route('admin.settings.index', ['tab' => 'policy']) }}" class="{{ $subLinkClass(request()->routeIs('admin.settings.*') && $setTab === 'policy', 'text-orange-900 bg-orange-50 font-semibold') }}">
-                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.settings.*') && $setTab === 'policy' ? 'bg-orange-600' : 'bg-slate-300' }}"></span>
-                        <span>Company Policy</span>
-                    </a>
-                    <a href="{{ route('admin.settings.index', ['tab' => 'slabs']) }}" class="{{ $subLinkClass(request()->routeIs('admin.settings.*') && $setTab === 'slabs', 'text-orange-900 bg-orange-50 font-semibold') }}">
-                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.settings.*') && $setTab === 'slabs' ? 'bg-orange-600' : 'bg-slate-300' }}"></span>
-                        <span>Rank Slabs (5%–18%)</span>
-                    </a>
-                    <a href="{{ route('admin.settings.index', ['tab' => 'logs']) }}" class="{{ $subLinkClass(request()->routeIs('admin.settings.*') && $setTab === 'logs', 'text-orange-900 bg-orange-50 font-semibold') }}">
-                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.settings.*') && $setTab === 'logs' ? 'bg-orange-600' : 'bg-slate-300' }}"></span>
-                        <span>Activity Logs</span>
-                    </a>
-                    @if (auth()->user()?->hasRole(\App\Enums\UserRole::SuperAdmin))
+                    @if ($user?->canAccess('sub.settings.policy'))
+                        <a href="{{ route('admin.settings.index', ['tab' => 'policy']) }}" class="{{ $subLinkClass(request()->routeIs('admin.settings.*') && $setTab === 'policy', 'text-orange-900 bg-orange-50 font-semibold') }}">
+                            <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.settings.*') && $setTab === 'policy' ? 'bg-orange-600' : 'bg-slate-300' }}"></span>
+                            <span>Company Policy</span>
+                        </a>
+                    @endif
+                    @if ($user?->canAccess('sub.settings.slabs'))
+                        <a href="{{ route('admin.settings.index', ['tab' => 'slabs']) }}" class="{{ $subLinkClass(request()->routeIs('admin.settings.*') && $setTab === 'slabs', 'text-orange-900 bg-orange-50 font-semibold') }}">
+                            <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.settings.*') && $setTab === 'slabs' ? 'bg-orange-600' : 'bg-slate-300' }}"></span>
+                            <span>Rank Slabs (5%–18%)</span>
+                        </a>
+                    @endif
+                    @if ($user?->canAccess('sub.settings.logs'))
+                        <a href="{{ route('admin.settings.index', ['tab' => 'logs']) }}" class="{{ $subLinkClass(request()->routeIs('admin.settings.*') && $setTab === 'logs', 'text-orange-900 bg-orange-50 font-semibold') }}">
+                            <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.settings.*') && $setTab === 'logs' ? 'bg-orange-600' : 'bg-slate-300' }}"></span>
+                            <span>Activity Logs</span>
+                        </a>
+                    @endif
+                    @if (auth()->user()?->hasRole(\App\Enums\UserRole::SuperAdmin) && $user?->canAccess('sub.settings.roles'))
                         <a href="{{ route('admin.roles-permissions.index') }}" class="{{ $subLinkClass(request()->routeIs('admin.roles-permissions.*'), 'text-orange-900 bg-orange-50 font-semibold') }}">
                             <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.roles-permissions.*') ? 'bg-orange-600' : 'bg-slate-300' }}"></span>
                             <span>Roles &amp; Permissions</span>
@@ -100,32 +106,42 @@
                     </svg>
                 </summary>
                 <div class="sidebar-dropdown-items mt-1 ml-4 pl-2.5 border-l border-slate-200 space-y-0.5 pr-1">
-                    @if ($user?->canAccess('module.leads.create'))
+                    @if ($user?->canAccess('sub.leads.category'))
                         <a href="{{ route('admin.leads.categories') }}" class="{{ $subLinkClass(request()->routeIs('admin.leads.categories'), 'text-violet-900 bg-violet-50 font-semibold') }}">
                             <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.leads.categories') ? 'bg-violet-600' : 'bg-slate-300' }}"></span>
                             <span>Add Category</span>
                         </a>
+                    @endif
+                    @if ($user?->canAccess('sub.leads.source'))
                         <a href="{{ route('admin.leads.sources') }}" class="{{ $subLinkClass(request()->routeIs('admin.leads.sources'), 'text-violet-900 bg-violet-50 font-semibold') }}">
                             <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.leads.sources') ? 'bg-violet-600' : 'bg-slate-300' }}"></span>
                             <span>Add Source</span>
                         </a>
+                    @endif
+                    @if ($user?->canAccess('sub.leads.create'))
                         <a href="{{ route('admin.leads.create') }}" class="{{ $subLinkClass(request()->routeIs('admin.leads.create'), 'text-violet-900 bg-violet-50 font-semibold') }}">
                             <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.leads.create') ? 'bg-violet-600' : 'bg-slate-300' }}"></span>
                             <span>Add Lead</span>
                         </a>
                     @endif
-                    <a href="{{ route('admin.leads.report') }}" class="{{ $subLinkClass(request()->routeIs('admin.leads.report'), 'text-violet-900 bg-violet-50 font-semibold') }}">
-                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.leads.report') ? 'bg-violet-600' : 'bg-slate-300' }}"></span>
-                        <span>Lead Report</span>
-                    </a>
-                    <a href="{{ route('admin.leads.follow-ups') }}" class="{{ $subLinkClass(request()->routeIs('admin.leads.follow-ups'), 'text-violet-900 bg-violet-50 font-semibold') }}">
-                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.leads.follow-ups') ? 'bg-violet-600' : 'bg-slate-300' }}"></span>
-                        <span>Follow-Up Report</span>
-                    </a>
-                    <a href="{{ route('admin.leads.index', ['tab' => 'visits']) }}" class="{{ $subLinkClass(request()->routeIs('admin.leads.index'), 'text-violet-900 bg-violet-50 font-semibold') }}">
-                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.leads.index') ? 'bg-violet-600' : 'bg-slate-300' }}"></span>
-                        <span>Site Visits &amp; Duplicates</span>
-                    </a>
+                    @if ($user?->canAccess('sub.leads.report'))
+                        <a href="{{ route('admin.leads.report') }}" class="{{ $subLinkClass(request()->routeIs('admin.leads.report'), 'text-violet-900 bg-violet-50 font-semibold') }}">
+                            <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.leads.report') ? 'bg-violet-600' : 'bg-slate-300' }}"></span>
+                            <span>Lead Report</span>
+                        </a>
+                    @endif
+                    @if ($user?->canAccess('sub.leads.followup'))
+                        <a href="{{ route('admin.leads.follow-ups') }}" class="{{ $subLinkClass(request()->routeIs('admin.leads.follow-ups'), 'text-violet-900 bg-violet-50 font-semibold') }}">
+                            <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.leads.follow-ups') ? 'bg-violet-600' : 'bg-slate-300' }}"></span>
+                            <span>Follow-Up Report</span>
+                        </a>
+                    @endif
+                    @if ($user?->canAccess('sub.leads.report'))
+                        <a href="{{ route('admin.leads.index', ['tab' => 'visits']) }}" class="{{ $subLinkClass(request()->routeIs('admin.leads.index'), 'text-violet-900 bg-violet-50 font-semibold') }}">
+                            <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.leads.index') ? 'bg-violet-600' : 'bg-slate-300' }}"></span>
+                            <span>Site Visits &amp; Duplicates</span>
+                        </a>
+                    @endif
                 </div>
             </details>
         </li>
@@ -152,41 +168,55 @@
                     </svg>
                 </summary>
                 <div class="sidebar-dropdown-items mt-1 ml-4 pl-2.5 border-l border-slate-200 space-y-0.5 pr-1">
-                    @if ($user?->canAccess('module.associates.create'))
+                    @if ($user?->canAccess('sub.associates.add'))
                         <a href="{{ route('admin.associates.create') }}" class="{{ $subLinkClass(request()->routeIs('admin.associates.create'), 'text-teal-900 bg-teal-50 font-semibold') }}">
                             <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.associates.create') ? 'bg-teal-600' : 'bg-slate-300' }}"></span>
                             <span>Add Associate</span>
                         </a>
                     @endif
-                    <a href="{{ route('admin.associates.index') }}" class="{{ $subLinkClass(request()->routeIs('admin.associates.index', 'admin.associates.show'), 'text-teal-900 bg-teal-50 font-semibold') }}">
-                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.associates.index', 'admin.associates.show') ? 'bg-teal-600' : 'bg-slate-300' }}"></span>
-                        <span>Associate Report</span>
-                    </a>
-                    <a href="{{ route('admin.associates.kyc-report') }}" class="{{ $subLinkClass(request()->routeIs('admin.associates.kyc-report'), 'text-teal-900 bg-teal-50 font-semibold') }}">
-                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.associates.kyc-report') ? 'bg-teal-600' : 'bg-slate-300' }}"></span>
-                        <span>Associate KYC Report</span>
-                    </a>
-                    <a href="{{ route('admin.associates.direct-downline') }}" class="{{ $subLinkClass(request()->routeIs('admin.associates.direct-downline'), 'text-teal-900 bg-teal-50 font-semibold') }}">
-                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.associates.direct-downline') ? 'bg-teal-600' : 'bg-slate-300' }}"></span>
-                        <span>Direct Downline</span>
-                    </a>
-                    <a href="{{ route('admin.associates.downline-report') }}" class="{{ $subLinkClass(request()->routeIs('admin.associates.downline-report'), 'text-teal-900 bg-teal-50 font-semibold') }}">
-                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.associates.downline-report') ? 'bg-teal-600' : 'bg-slate-300' }}"></span>
-                        <span>Downline Report</span>
-                    </a>
-                    <a href="{{ route('admin.genealogy.index') }}" class="{{ $subLinkClass(request()->routeIs('admin.genealogy.*'), 'text-teal-900 bg-teal-50 font-semibold') }}">
-                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.genealogy.*') ? 'bg-teal-600' : 'bg-slate-300' }}"></span>
-                        <span>Treeview Report</span>
-                    </a>
-                    <a href="{{ route('admin.associates.login-report') }}" class="{{ $subLinkClass(request()->routeIs('admin.associates.login-report'), 'text-teal-900 bg-teal-50 font-semibold') }}">
-                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.associates.login-report') ? 'bg-teal-600' : 'bg-slate-300' }}"></span>
-                        <span>Associate Login Report</span>
-                    </a>
-                    <a href="{{ route('admin.associates.business-report') }}" class="{{ $subLinkClass(request()->routeIs('admin.associates.business-report'), 'text-teal-900 bg-teal-50 font-semibold') }}">
-                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.associates.business-report') ? 'bg-teal-600' : 'bg-slate-300' }}"></span>
-                        <span>Business Report</span>
-                    </a>
-                    @if ($user?->canAccess('module.associates.edit'))
+                    @if ($user?->canAccess('sub.associates.report'))
+                        <a href="{{ route('admin.associates.index') }}" class="{{ $subLinkClass(request()->routeIs('admin.associates.index', 'admin.associates.show'), 'text-teal-900 bg-teal-50 font-semibold') }}">
+                            <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.associates.index', 'admin.associates.show') ? 'bg-teal-600' : 'bg-slate-300' }}"></span>
+                            <span>Associate Report</span>
+                        </a>
+                    @endif
+                    @if ($user?->canAccess('sub.associates.kyc'))
+                        <a href="{{ route('admin.associates.kyc-report') }}" class="{{ $subLinkClass(request()->routeIs('admin.associates.kyc-report'), 'text-teal-900 bg-teal-50 font-semibold') }}">
+                            <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.associates.kyc-report') ? 'bg-teal-600' : 'bg-slate-300' }}"></span>
+                            <span>Associate KYC Report</span>
+                        </a>
+                    @endif
+                    @if ($user?->canAccess('sub.associates.direct_downline'))
+                        <a href="{{ route('admin.associates.direct-downline') }}" class="{{ $subLinkClass(request()->routeIs('admin.associates.direct-downline'), 'text-teal-900 bg-teal-50 font-semibold') }}">
+                            <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.associates.direct-downline') ? 'bg-teal-600' : 'bg-slate-300' }}"></span>
+                            <span>Direct Downline</span>
+                        </a>
+                    @endif
+                    @if ($user?->canAccess('sub.associates.downline'))
+                        <a href="{{ route('admin.associates.downline-report') }}" class="{{ $subLinkClass(request()->routeIs('admin.associates.downline-report'), 'text-teal-900 bg-teal-50 font-semibold') }}">
+                            <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.associates.downline-report') ? 'bg-teal-600' : 'bg-slate-300' }}"></span>
+                            <span>Downline Report</span>
+                        </a>
+                    @endif
+                    @if ($user?->canAccess('sub.associates.treeview'))
+                        <a href="{{ route('admin.genealogy.index') }}" class="{{ $subLinkClass(request()->routeIs('admin.genealogy.*'), 'text-teal-900 bg-teal-50 font-semibold') }}">
+                            <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.genealogy.*') ? 'bg-teal-600' : 'bg-slate-300' }}"></span>
+                            <span>Treeview Report</span>
+                        </a>
+                    @endif
+                    @if ($user?->canAccess('sub.associates.login_report'))
+                        <a href="{{ route('admin.associates.login-report') }}" class="{{ $subLinkClass(request()->routeIs('admin.associates.login-report'), 'text-teal-900 bg-teal-50 font-semibold') }}">
+                            <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.associates.login-report') ? 'bg-teal-600' : 'bg-slate-300' }}"></span>
+                            <span>Associate Login Report</span>
+                        </a>
+                    @endif
+                    @if ($user?->canAccess('sub.associates.business_report'))
+                        <a href="{{ route('admin.associates.business-report') }}" class="{{ $subLinkClass(request()->routeIs('admin.associates.business-report'), 'text-teal-900 bg-teal-50 font-semibold') }}">
+                            <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.associates.business-report') ? 'bg-teal-600' : 'bg-slate-300' }}"></span>
+                            <span>Business Report</span>
+                        </a>
+                    @endif
+                    @if ($user?->canAccess('sub.associates.edit_rank'))
                         <a href="{{ route('admin.associates.edit-rank') }}" class="{{ $subLinkClass(request()->routeIs('admin.associates.edit-rank*'), 'text-teal-900 bg-teal-50 font-semibold') }}">
                             <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.associates.edit-rank*') ? 'bg-teal-600' : 'bg-slate-300' }}"></span>
                             <span>Edit Associate Rank</span>
@@ -218,18 +248,24 @@
                     </svg>
                 </summary>
                 <div class="sidebar-dropdown-items mt-1 ml-4 pl-2.5 border-l border-slate-200 space-y-0.5 pr-1">
-                    <a href="{{ route('admin.advance.payment') }}" class="{{ $subLinkClass(request()->routeIs('admin.advance.payment'), 'text-amber-900 bg-amber-50 font-semibold') }}">
-                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.advance.payment') ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
-                        <span>Advance Payment</span>
-                    </a>
-                    <a href="{{ route('admin.advance.repayment') }}" class="{{ $subLinkClass(request()->routeIs('admin.advance.repayment'), 'text-amber-900 bg-amber-50 font-semibold') }}">
-                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.advance.repayment') ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
-                        <span>Advance Repayment</span>
-                    </a>
-                    <a href="{{ route('admin.advance.ledger') }}" class="{{ $subLinkClass(request()->routeIs('admin.advance.ledger'), 'text-amber-900 bg-amber-50 font-semibold') }}">
-                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.advance.ledger') ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
-                        <span>Associate Ledger</span>
-                    </a>
+                    @if ($user?->canAccess('sub.advance.payment'))
+                        <a href="{{ route('admin.advance.payment') }}" class="{{ $subLinkClass(request()->routeIs('admin.advance.payment'), 'text-amber-900 bg-amber-50 font-semibold') }}">
+                            <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.advance.payment') ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
+                            <span>Advance Payment</span>
+                        </a>
+                    @endif
+                    @if ($user?->canAccess('sub.advance.repayment'))
+                        <a href="{{ route('admin.advance.repayment') }}" class="{{ $subLinkClass(request()->routeIs('admin.advance.repayment'), 'text-amber-900 bg-amber-50 font-semibold') }}">
+                            <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.advance.repayment') ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
+                            <span>Advance Repayment</span>
+                        </a>
+                    @endif
+                    @if ($user?->canAccess('sub.advance.ledger'))
+                        <a href="{{ route('admin.advance.ledger') }}" class="{{ $subLinkClass(request()->routeIs('admin.advance.ledger'), 'text-amber-900 bg-amber-50 font-semibold') }}">
+                            <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.advance.ledger') ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
+                            <span>Associate Ledger</span>
+                        </a>
+                    @endif
                 </div>
             </details>
         </li>
@@ -256,20 +292,24 @@
                     </svg>
                 </summary>
                 <div class="sidebar-dropdown-items mt-1 ml-4 pl-2.5 border-l border-slate-200 space-y-0.5 pr-1">
-                    @if ($user?->canAccess('module.customers.create'))
+                    @if ($user?->canAccess('sub.customers.add'))
                         <a href="{{ route('admin.customers.create') }}" class="{{ $subLinkClass(request()->routeIs('admin.customers.create'), 'text-emerald-900 bg-emerald-50 font-semibold') }}">
                             <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.customers.create') ? 'bg-emerald-600' : 'bg-slate-300' }}"></span>
                             <span>Add Customer</span>
                         </a>
                     @endif
-                    <a href="{{ route('admin.customers.index') }}" class="{{ $subLinkClass(request()->routeIs('admin.customers.index', 'admin.customers.show'), 'text-emerald-900 bg-emerald-50 font-semibold') }}">
-                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.customers.index', 'admin.customers.show') ? 'bg-emerald-600' : 'bg-slate-300' }}"></span>
-                        <span>Customer Report</span>
-                    </a>
-                    <a href="{{ route('admin.customers.login-report') }}" class="{{ $subLinkClass(request()->routeIs('admin.customers.login-report'), 'text-emerald-900 bg-emerald-50 font-semibold') }}">
-                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.customers.login-report') ? 'bg-emerald-600' : 'bg-slate-300' }}"></span>
-                        <span>Customer Login Report</span>
-                    </a>
+                    @if ($user?->canAccess('sub.customers.report'))
+                        <a href="{{ route('admin.customers.index') }}" class="{{ $subLinkClass(request()->routeIs('admin.customers.index', 'admin.customers.show'), 'text-emerald-900 bg-emerald-50 font-semibold') }}">
+                            <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.customers.index', 'admin.customers.show') ? 'bg-emerald-600' : 'bg-slate-300' }}"></span>
+                            <span>Customer Report</span>
+                        </a>
+                    @endif
+                    @if ($user?->canAccess('sub.customers.login_report'))
+                        <a href="{{ route('admin.customers.login-report') }}" class="{{ $subLinkClass(request()->routeIs('admin.customers.login-report'), 'text-emerald-900 bg-emerald-50 font-semibold') }}">
+                            <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.customers.login-report') ? 'bg-emerald-600' : 'bg-slate-300' }}"></span>
+                            <span>Customer Login Report</span>
+                        </a>
+                    @endif
                 </div>
             </details>
         </li>
@@ -300,39 +340,49 @@
                     </svg>
                 </summary>
                 <div class="sidebar-dropdown-items mt-1 ml-4 pl-2.5 border-l border-slate-200 space-y-0.5 pr-1">
-                    @if ($user?->canAccess('module.plots.create'))
+                    @if ($user?->canAccess('sub.plots.plc'))
                         <a href="{{ route('admin.plot-management.plc') }}" class="{{ $subLinkClass(request()->routeIs('admin.plot-management.plc'), 'text-sky-900 bg-sky-50 font-semibold') }}">
                             <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.plot-management.plc') ? 'bg-sky-600' : 'bg-slate-300' }}"></span>
                             <span>Add PLC</span>
                         </a>
+                    @endif
+                    @if ($user?->canAccess('sub.plots.projects'))
                         <a href="{{ route('admin.plot-management.projects') }}" class="{{ $subLinkClass(request()->routeIs('admin.plot-management.projects'), 'text-sky-900 bg-sky-50 font-semibold') }}">
                             <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.plot-management.projects') ? 'bg-sky-600' : 'bg-slate-300' }}"></span>
                             <span>Add Project</span>
                         </a>
+                    @endif
+                    @if ($user?->canAccess('sub.plots.blocks'))
                         <a href="{{ route('admin.plot-management.blocks') }}" class="{{ $subLinkClass(request()->routeIs('admin.plot-management.blocks'), 'text-sky-900 bg-sky-50 font-semibold') }}">
                             <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.plot-management.blocks') ? 'bg-sky-600' : 'bg-slate-300' }}"></span>
                             <span>Add Block</span>
                         </a>
+                    @endif
+                    @if ($user?->canAccess('sub.plots.add_plot'))
                         <a href="{{ route('admin.plot-management.plots.create') }}" class="{{ $subLinkClass(request()->routeIs('admin.plot-management.plots.create'), 'text-sky-900 bg-sky-50 font-semibold') }}">
                             <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.plot-management.plots.create') ? 'bg-sky-600' : 'bg-slate-300' }}"></span>
                             <span>Add Plot</span>
                         </a>
                     @endif
-                    <a href="{{ route('admin.plot-management.report') }}" class="{{ $subLinkClass(request()->routeIs('admin.plot-management.report'), 'text-sky-900 bg-sky-50 font-semibold') }}">
-                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.plot-management.report') ? 'bg-sky-600' : 'bg-slate-300' }}"></span>
-                        <span>Plot Report</span>
-                    </a>
-                    @if ($user?->canAccess('module.plots.edit') || $user?->canAccess('module.plots.create'))
+                    @if ($user?->canAccess('sub.plots.report'))
+                        <a href="{{ route('admin.plot-management.report') }}" class="{{ $subLinkClass(request()->routeIs('admin.plot-management.report'), 'text-sky-900 bg-sky-50 font-semibold') }}">
+                            <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.plot-management.report') ? 'bg-sky-600' : 'bg-slate-300' }}"></span>
+                            <span>Plot Report</span>
+                        </a>
+                    @endif
+                    @if ($user?->canAccess('sub.plots.hold'))
                         <a href="{{ route('admin.plot-management.hold') }}" class="{{ $subLinkClass(request()->routeIs('admin.plot-management.hold'), 'text-sky-900 bg-sky-50 font-semibold') }}">
                             <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.plot-management.hold') ? 'bg-sky-600' : 'bg-slate-300' }}"></span>
                             <span>Plot Hold</span>
                         </a>
                     @endif
-                    <a href="{{ route('admin.plot-management.hold-report') }}" class="{{ $subLinkClass(request()->routeIs('admin.plot-management.hold-report'), 'text-sky-900 bg-sky-50 font-semibold') }}">
-                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.plot-management.hold-report') ? 'bg-sky-600' : 'bg-slate-300' }}"></span>
-                        <span>Plot Hold Report</span>
-                    </a>
-                    @if ($user?->canAccess('module.plots.create'))
+                    @if ($user?->canAccess('sub.plots.hold_report'))
+                        <a href="{{ route('admin.plot-management.hold-report') }}" class="{{ $subLinkClass(request()->routeIs('admin.plot-management.hold-report'), 'text-sky-900 bg-sky-50 font-semibold') }}">
+                            <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.plot-management.hold-report') ? 'bg-sky-600' : 'bg-slate-300' }}"></span>
+                            <span>Plot Hold Report</span>
+                        </a>
+                    @endif
+                    @if ($user?->canAccess('sub.plots.layout'))
                         <a href="{{ route('admin.plot-management.layout') }}" class="{{ $subLinkClass(request()->routeIs('admin.plot-management.layout'), 'text-sky-900 bg-sky-50 font-semibold') }}">
                             <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.plot-management.layout') ? 'bg-sky-600' : 'bg-slate-300' }}"></span>
                             <span>Add Project Layout</span>
@@ -356,6 +406,7 @@
                 </div>
             </details>
         </li>
+        @if ($user?->canAccess('sub.plots.availability'))
         <li>
             <a
                 href="{{ route('admin.plot-management.availability') }}"
@@ -371,6 +422,8 @@
                 <span class="sidebar-label truncate">Plot Availability</span>
             </a>
         </li>
+        @endif
+        @if ($user?->canAccess('sub.plots.layout'))
         <li>
             <a
                 href="{{ route('admin.projects.index') }}"
@@ -386,6 +439,7 @@
                 <span class="sidebar-label truncate">Project Layout (Map)</span>
             </a>
         </li>
+        @endif
     @endif
 
     {{-- 9. Booking --}}
@@ -409,30 +463,36 @@
                     </svg>
                 </summary>
                 <div class="sidebar-dropdown-items mt-1 ml-4 pl-2.5 border-l border-slate-200 space-y-0.5 pr-1">
-                    @if ($user?->canAccess('module.bookings.create'))
+                    @if ($user?->canAccess('sub.bookings.new'))
                         <a href="{{ route('admin.bookings.new') }}" class="{{ $subLinkClass(request()->routeIs('admin.bookings.new*'), 'text-indigo-900 bg-indigo-50 font-semibold') }}">
                             <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.bookings.new*') ? 'bg-indigo-600' : 'bg-slate-300' }}"></span>
                             <span>New Booking</span>
                         </a>
                     @endif
-                    <a href="{{ route('admin.bookings.report') }}" class="{{ $subLinkClass(request()->routeIs('admin.bookings.report'), 'text-indigo-900 bg-indigo-50 font-semibold') }}">
-                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.bookings.report') ? 'bg-indigo-600' : 'bg-slate-300' }}"></span>
-                        <span>Booking Report</span>
-                    </a>
-                    @if ($user?->canAccess('module.bookings.delete'))
+                    @if ($user?->canAccess('sub.bookings.report'))
+                        <a href="{{ route('admin.bookings.report') }}" class="{{ $subLinkClass(request()->routeIs('admin.bookings.report'), 'text-indigo-900 bg-indigo-50 font-semibold') }}">
+                            <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.bookings.report') ? 'bg-indigo-600' : 'bg-slate-300' }}"></span>
+                            <span>Booking Report</span>
+                        </a>
+                    @endif
+                    @if ($user?->canAccess('sub.bookings.reverse'))
                         <a href="{{ route('admin.bookings.reverse') }}" class="{{ $subLinkClass(request()->routeIs('admin.bookings.reverse*'), 'text-indigo-900 bg-indigo-50 font-semibold') }}">
                             <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.bookings.reverse*') ? 'bg-indigo-600' : 'bg-slate-300' }}"></span>
                             <span>Reverse Booking</span>
                         </a>
                     @endif
-                    <a href="{{ route('admin.bookings.ledger') }}" class="{{ $subLinkClass(request()->routeIs('admin.bookings.ledger'), 'text-indigo-900 bg-indigo-50 font-semibold') }}">
-                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.bookings.ledger') ? 'bg-indigo-600' : 'bg-slate-300' }}"></span>
-                        <span>Booking Ledger</span>
-                    </a>
-                    <a href="{{ route('admin.bookings.index') }}" class="{{ $subLinkClass(request()->routeIs('admin.bookings.index'), 'text-indigo-900 bg-indigo-50 font-semibold') }}">
-                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.bookings.index') ? 'bg-indigo-600' : 'bg-slate-300' }}"></span>
-                        <span>Bookings &amp; Registry</span>
-                    </a>
+                    @if ($user?->canAccess('sub.bookings.ledger'))
+                        <a href="{{ route('admin.bookings.ledger') }}" class="{{ $subLinkClass(request()->routeIs('admin.bookings.ledger'), 'text-indigo-900 bg-indigo-50 font-semibold') }}">
+                            <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.bookings.ledger') ? 'bg-indigo-600' : 'bg-slate-300' }}"></span>
+                            <span>Booking Ledger</span>
+                        </a>
+                    @endif
+                    @if ($user?->canAccess('sub.bookings.registry'))
+                        <a href="{{ route('admin.bookings.index') }}" class="{{ $subLinkClass(request()->routeIs('admin.bookings.index'), 'text-indigo-900 bg-indigo-50 font-semibold') }}">
+                            <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.bookings.index') ? 'bg-indigo-600' : 'bg-slate-300' }}"></span>
+                            <span>Bookings &amp; Registry</span>
+                        </a>
+                    @endif
                 </div>
             </details>
         </li>
@@ -463,57 +523,73 @@
                     $payTab = $activeTab !== '' ? $activeTab : 'batches';
                 @endphp
                 <div class="sidebar-dropdown-items mt-1 ml-4 pl-2.5 border-l border-slate-200 space-y-0.5 pr-1">
-                    @if ($user?->canAccess('btn.payout_authorize'))
+                    @if ($user?->canAccess('sub.accounts.closing') && $user?->canAccess('btn.payout_authorize'))
                         <a href="{{ route('admin.accounts.closing-generate') }}" class="{{ $subLinkClass(request()->routeIs('admin.accounts.closing-generate*'), 'text-amber-900 bg-amber-50 font-semibold') }}">
                             <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.accounts.closing-generate*') ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
                             <span>Generate Closing</span>
                         </a>
                     @endif
-                    @if ($user?->canAccess('btn.reverse'))
+                    @if ($user?->canAccess('sub.accounts.reverse_closing') && $user?->canAccess('btn.reverse'))
                         <a href="{{ route('admin.accounts.closing-reverse') }}" class="{{ $subLinkClass(request()->routeIs('admin.accounts.closing-reverse*'), 'text-rose-900 bg-rose-50 font-semibold') }}">
                             <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.accounts.closing-reverse*') ? 'bg-rose-600' : 'bg-slate-300' }}"></span>
                             <span>Reverse Closing</span>
                         </a>
                     @endif
-                    @if ($user?->canAccess('module.accounts.create'))
+                    @if ($user?->canAccess('sub.accounts.expense_heads'))
                         <a href="{{ route('admin.accounts.expense-heads') }}" class="{{ $subLinkClass(request()->routeIs('admin.accounts.expense-heads*'), 'text-amber-900 bg-amber-50 font-semibold') }}">
                             <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.accounts.expense-heads*') ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
                             <span>Add Expense Head</span>
                         </a>
+                    @endif
+                    @if ($user?->canAccess('sub.accounts.expenses'))
                         <a href="{{ route('admin.accounts.expenses.create') }}" class="{{ $subLinkClass(request()->routeIs('admin.accounts.expenses.*'), 'text-amber-900 bg-amber-50 font-semibold') }}">
                             <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.accounts.expenses.*') ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
                             <span>Add Expense</span>
                         </a>
                     @endif
-                    <a href="{{ route('admin.accounts.expense-report') }}" class="{{ $subLinkClass(request()->routeIs('admin.accounts.expense-report'), 'text-amber-900 bg-amber-50 font-semibold') }}">
-                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.accounts.expense-report') ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
-                        <span>Expense Report</span>
-                    </a>
-                    <a href="{{ route('admin.accounts.direct-income-report') }}" class="{{ $subLinkClass(request()->routeIs('admin.accounts.direct-income-report'), 'text-amber-900 bg-amber-50 font-semibold') }}">
-                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.accounts.direct-income-report') ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
-                        <span>Direct Income Report</span>
-                    </a>
-                    <a href="{{ route('admin.accounts.level-income-report') }}" class="{{ $subLinkClass(request()->routeIs('admin.accounts.level-income-report'), 'text-amber-900 bg-amber-50 font-semibold') }}">
-                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.accounts.level-income-report') ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
-                        <span>Level Income Report</span>
-                    </a>
-                    <a href="{{ route('admin.accounts.transaction-report') }}" class="{{ $subLinkClass(request()->routeIs('admin.accounts.transaction-report'), 'text-amber-900 bg-amber-50 font-semibold') }}">
-                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.accounts.transaction-report') ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
-                        <span>Transaction Report</span>
-                    </a>
-                    <a href="{{ route('admin.accounts.business-report') }}" class="{{ $subLinkClass(request()->routeIs('admin.accounts.business-report'), 'text-amber-900 bg-amber-50 font-semibold') }}">
-                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.accounts.business-report') ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
-                        <span>Business Report</span>
-                    </a>
+                    @if ($user?->canAccess('sub.accounts.expense_report'))
+                        <a href="{{ route('admin.accounts.expense-report') }}" class="{{ $subLinkClass(request()->routeIs('admin.accounts.expense-report'), 'text-amber-900 bg-amber-50 font-semibold') }}">
+                            <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.accounts.expense-report') ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
+                            <span>Expense Report</span>
+                        </a>
+                    @endif
+                    @if ($user?->canAccess('sub.accounts.direct_income'))
+                        <a href="{{ route('admin.accounts.direct-income-report') }}" class="{{ $subLinkClass(request()->routeIs('admin.accounts.direct-income-report'), 'text-amber-900 bg-amber-50 font-semibold') }}">
+                            <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.accounts.direct-income-report') ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
+                            <span>Direct Income Report</span>
+                        </a>
+                    @endif
+                    @if ($user?->canAccess('sub.accounts.level_income'))
+                        <a href="{{ route('admin.accounts.level-income-report') }}" class="{{ $subLinkClass(request()->routeIs('admin.accounts.level-income-report'), 'text-amber-900 bg-amber-50 font-semibold') }}">
+                            <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.accounts.level-income-report') ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
+                            <span>Level Income Report</span>
+                        </a>
+                    @endif
+                    @if ($user?->canAccess('sub.accounts.transaction_report'))
+                        <a href="{{ route('admin.accounts.transaction-report') }}" class="{{ $subLinkClass(request()->routeIs('admin.accounts.transaction-report'), 'text-amber-900 bg-amber-50 font-semibold') }}">
+                            <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.accounts.transaction-report') ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
+                            <span>Transaction Report</span>
+                        </a>
+                    @endif
+                    @if ($user?->canAccess('sub.accounts.business_report'))
+                        <a href="{{ route('admin.accounts.business-report') }}" class="{{ $subLinkClass(request()->routeIs('admin.accounts.business-report'), 'text-amber-900 bg-amber-50 font-semibold') }}">
+                            <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.accounts.business-report') ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
+                            <span>Business Report</span>
+                        </a>
+                    @endif
                     <div class="my-1 border-t border-slate-200/80"></div>
-                    <a href="{{ route('admin.commissions.index', ['tab' => 'ledger']) }}" class="{{ $subLinkClass(request()->routeIs('admin.commissions.*'), 'text-amber-900 bg-amber-50 font-semibold') }}">
-                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.commissions.*') ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
-                        <span>Commission Ledger</span>
-                    </a>
-                    <a href="{{ route('admin.payouts.index', ['tab' => 'batches']) }}" class="{{ $subLinkClass(request()->routeIs('admin.payouts.*') && $payTab === 'batches', 'text-amber-900 bg-amber-50 font-semibold') }}">
-                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.payouts.*') && $payTab === 'batches' ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
-                        <span>Payout Batches</span>
-                    </a>
+                    @if ($user?->canAccess('sub.accounts.commissions'))
+                        <a href="{{ route('admin.commissions.index', ['tab' => 'ledger']) }}" class="{{ $subLinkClass(request()->routeIs('admin.commissions.*'), 'text-amber-900 bg-amber-50 font-semibold') }}">
+                            <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.commissions.*') ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
+                            <span>Commission Ledger</span>
+                        </a>
+                    @endif
+                    @if ($user?->canAccess('sub.accounts.payout_batches'))
+                        <a href="{{ route('admin.payouts.index', ['tab' => 'batches']) }}" class="{{ $subLinkClass(request()->routeIs('admin.payouts.*') && $payTab === 'batches', 'text-amber-900 bg-amber-50 font-semibold') }}">
+                            <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.payouts.*') && $payTab === 'batches' ? 'bg-amber-600' : 'bg-slate-300' }}"></span>
+                            <span>Payout Batches</span>
+                        </a>
+                    @endif
                 </div>
             </details>
         </li>
@@ -541,18 +617,24 @@
                 </summary>
                 @php $engTab = $activeTab !== '' ? $activeTab : 'rewards'; @endphp
                 <div class="sidebar-dropdown-items mt-1 ml-4 pl-2.5 border-l border-slate-200 space-y-0.5 pr-1">
-                    <a href="{{ route('admin.engagement.index', ['tab' => 'rewards']) }}" class="{{ $subLinkClass(request()->routeIs('admin.engagement.*') && $engTab === 'rewards', 'text-emerald-900 bg-emerald-50 font-semibold') }}">
-                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.engagement.*') && $engTab === 'rewards' ? 'bg-emerald-600' : 'bg-slate-300' }}"></span>
-                        <span>Reward Claims</span>
-                    </a>
-                    <a href="{{ route('admin.engagement.index', ['tab' => 'tickets']) }}" class="{{ $subLinkClass(request()->routeIs('admin.engagement.*') && $engTab === 'tickets', 'text-emerald-900 bg-emerald-50 font-semibold') }}">
-                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.engagement.*') && $engTab === 'tickets' ? 'bg-emerald-600' : 'bg-slate-300' }}"></span>
-                        <span>Support Tickets</span>
-                    </a>
-                    <a href="{{ route('admin.engagement.index', ['tab' => 'announcements']) }}" class="{{ $subLinkClass(request()->routeIs('admin.engagement.*') && $engTab === 'announcements', 'text-emerald-900 bg-emerald-50 font-semibold') }}">
-                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.engagement.*') && $engTab === 'announcements' ? 'bg-emerald-600' : 'bg-slate-300' }}"></span>
-                        <span>Announcements</span>
-                    </a>
+                    @if ($user?->canAccess('sub.engagement.rewards'))
+                        <a href="{{ route('admin.engagement.index', ['tab' => 'rewards']) }}" class="{{ $subLinkClass(request()->routeIs('admin.engagement.*') && $engTab === 'rewards', 'text-emerald-900 bg-emerald-50 font-semibold') }}">
+                            <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.engagement.*') && $engTab === 'rewards' ? 'bg-emerald-600' : 'bg-slate-300' }}"></span>
+                            <span>Reward Claims</span>
+                        </a>
+                    @endif
+                    @if ($user?->canAccess('sub.engagement.support'))
+                        <a href="{{ route('admin.engagement.index', ['tab' => 'tickets']) }}" class="{{ $subLinkClass(request()->routeIs('admin.engagement.*') && $engTab === 'tickets', 'text-emerald-900 bg-emerald-50 font-semibold') }}">
+                            <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.engagement.*') && $engTab === 'tickets' ? 'bg-emerald-600' : 'bg-slate-300' }}"></span>
+                            <span>Support Tickets</span>
+                        </a>
+                    @endif
+                    @if ($user?->canAccess('sub.engagement.announcements'))
+                        <a href="{{ route('admin.engagement.index', ['tab' => 'announcements']) }}" class="{{ $subLinkClass(request()->routeIs('admin.engagement.*') && $engTab === 'announcements', 'text-emerald-900 bg-emerald-50 font-semibold') }}">
+                            <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('admin.engagement.*') && $engTab === 'announcements' ? 'bg-emerald-600' : 'bg-slate-300' }}"></span>
+                            <span>Announcements</span>
+                        </a>
+                    @endif
                 </div>
             </details>
         </li>

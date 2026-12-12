@@ -46,8 +46,9 @@ class RolesAndPermissionsTest extends TestCase
         $this->actingAs($superAdmin)
             ->get(route('admin.roles-permissions.index', ['role' => UserRole::FinanceAdmin->value]))
             ->assertOk()
-            ->assertSee('Sidebar Modules Visibility')
-            ->assertSee('Action Buttons')
+            ->assertSee('Module-Wise Granular Permissions')
+            ->assertSee('Associate KYC Report')
+            ->assertSee('Special High-Risk Actions')
             ->assertDontSee('Customer (Buyer)');
 
         // FinanceAdmin initially has Accounts access
@@ -117,8 +118,17 @@ class RolesAndPermissionsTest extends TestCase
             'permissions' => [
                 'module.plots',
                 'module.bookings',
+                'module.bookings.create',
                 'module.associates',
+                'module.associates.create',
                 'module.customers',
+                'sub.bookings.new',
+                'sub.bookings.new.create',
+                'sub.bookings.registry',
+                'sub.associates.add',
+                'sub.associates.add.create',
+                'sub.associates.report',
+                'sub.customers.report',
                 'btn.create',
                 'btn.edit',
                 'btn.export',
@@ -130,10 +140,13 @@ class RolesAndPermissionsTest extends TestCase
             ->assertSee('Plot Management')
             ->assertSee('Booking')
             ->assertSee('Associate Management')
-            ->assertSee('Customer Management');
+            ->assertSee('Customer Management')
+            ->assertDontSee('Associate KYC Report');
         $this->actingAs($projectManager)->get(route('admin.bookings.new'))->assertOk();
         $this->actingAs($projectManager)->get(route('admin.bookings.index'))->assertOk();
         $this->actingAs($projectManager)->get(route('admin.associates.create'))->assertOk();
+        $this->actingAs($projectManager)->get(route('admin.associates.index'))->assertOk();
+        $this->actingAs($projectManager)->get(route('admin.associates.kyc-report'))->assertForbidden();
         $this->actingAs($projectManager)->get(route('admin.customers.index'))->assertOk();
     }
 }

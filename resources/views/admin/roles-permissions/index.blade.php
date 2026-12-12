@@ -72,9 +72,23 @@
                         </thead>
                         <tbody class="divide-y divide-slate-100">
                             @foreach ($catalog['modules'] as $moduleKey => $meta)
-                                <tr class="hover:bg-slate-50/70 transition" data-module-row="{{ $moduleKey }}">
+                                @php
+                                    $submodules = $catalog['submodules'][$moduleKey] ?? [];
+                                @endphp
+                                <tr class="bg-slate-50/60 hover:bg-slate-100/70 transition" data-module-row="{{ $moduleKey }}">
                                     <td class="px-5 py-3.5 align-top">
-                                        <div class="text-xs font-bold text-slate-900">{{ $meta['label'] }}</div>
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-xs font-extrabold text-[#001935] uppercase tracking-wide">{{ $meta['label'] }}</span>
+                                            @if (count($submodules) > 0)
+                                                <button
+                                                    type="button"
+                                                    onclick="document.querySelectorAll('.sub-row-{{ str_replace('.', '-', $moduleKey) }}').forEach(r => r.classList.toggle('hidden'));"
+                                                    class="rounded-full bg-emerald-100/80 px-2 py-0.5 text-[10px] font-bold text-[#034F2F] hover:bg-emerald-200/80 cursor-pointer"
+                                                >
+                                                    {{ count($submodules) }} Submenus ▾
+                                                </button>
+                                            @endif
+                                        </div>
                                         <div class="text-[11px] text-slate-500 mt-0.5">{{ $meta['description'] }}</div>
                                     </td>
                                     @foreach ($moduleActions as $actionKey => $actionLabel)
@@ -91,7 +105,7 @@
                                             };
                                         @endphp
                                         <td class="px-3 py-3.5 text-center align-middle">
-                                            <label class="inline-flex items-center justify-center p-1.5 rounded-lg hover:bg-slate-100 cursor-pointer" title="{{ $meta['label'] }} — {{ $actionLabel }}">
+                                            <label class="inline-flex items-center justify-center p-1.5 rounded-lg hover:bg-slate-200/60 cursor-pointer" title="{{ $meta['label'] }} — {{ $actionLabel }}">
                                                 <input
                                                     type="checkbox"
                                                     name="permissions[]"
@@ -107,11 +121,63 @@
                                     @endforeach
                                     <td class="px-4 py-3.5 text-right align-middle whitespace-nowrap">
                                         <div class="inline-flex items-center gap-1.5">
-                                            <button type="button" class="btn-outline btn-xs" onclick="this.closest('tr').querySelectorAll('.perm-matrix-cb').forEach(c => { if(!c.disabled) c.checked = true; })">All</button>
-                                            <button type="button" class="btn-outline btn-xs" onclick="this.closest('tr').querySelectorAll('.perm-matrix-cb').forEach(c => { if(!c.disabled) c.checked = false; })">None</button>
+                                            <button type="button" class="btn-outline btn-xs" onclick="document.querySelectorAll('[data-module=\'{{ $moduleKey }}\'], [data-parent-module=\'{{ $moduleKey }}\']').forEach(c => { if(!c.disabled) c.checked = true; })">All</button>
+                                            <button type="button" class="btn-outline btn-xs" onclick="document.querySelectorAll('[data-module=\'{{ $moduleKey }}\'], [data-parent-module=\'{{ $moduleKey }}\']').forEach(c => { if(!c.disabled) c.checked = false; })">None</button>
                                         </div>
                                     </td>
                                 </tr>
+
+                                @foreach ($submodules as $subKey => $subMeta)
+                                    @php
+                                        $supportedActions = $subMeta['actions'] ?? ['view'];
+                                    @endphp
+                                    <tr class="sub-row-{{ str_replace('.', '-', $moduleKey) }} bg-white hover:bg-emerald-50/30 transition">
+                                        <td class="pl-9 pr-5 py-2.5 align-top border-l-2 border-emerald-200">
+                                            <div class="text-xs font-semibold text-slate-800">↳ {{ $subMeta['label'] }}</div>
+                                            <div class="text-[11px] text-slate-500 mt-0.5">{{ $subMeta['description'] }}</div>
+                                        </td>
+                                        @foreach ($moduleActions as $actionKey => $actionLabel)
+                                            @if (in_array($actionKey, $supportedActions, true))
+                                                @php
+                                                    $subPermKey = \App\Services\PermissionService::permissionKeyForSubmoduleAction($subKey, $actionKey);
+                                                    $subLocked = $selectedRole === \App\Enums\UserRole::SuperAdmin && in_array($subPermKey, ['sub.settings.roles', 'sub.settings.roles.edit'], true);
+                                                    $subChecked = $subLocked || ($matrix[$subPermKey] ?? false);
+                                                    $accentClass = match ($actionKey) {
+                                                        'delete' => 'accent-rose-600',
+                                                        'edit' => 'accent-amber-600',
+                                                        'approve' => 'accent-indigo-600',
+                                                        'export' => 'accent-sky-600',
+                                                        default => 'accent-[#034F2F]',
+                                                    };
+                                                @endphp
+                                                <td class="px-3 py-2.5 text-center align-middle">
+                                                    <label class="inline-flex items-center justify-center p-1 rounded-lg hover:bg-slate-100 cursor-pointer" title="{{ $subMeta['label'] }} — {{ $actionLabel }}">
+                                                        <input
+                                                            type="checkbox"
+                                                            name="permissions[]"
+                                                            value="{{ $subPermKey }}"
+                                                            data-parent-module="{{ $moduleKey }}"
+                                                            data-submodule="{{ $subKey }}"
+                                                            data-action="{{ $actionKey }}"
+                                                            @checked($subChecked)
+                                                            @disabled($subLocked)
+                                                            class="perm-matrix-cb h-3.5 w-3.5 rounded {{ $accentClass }}"
+                                                        >
+                                                    </label>
+                                                </td>
+                                            @else
+                                                <td class="px-3 py-2.5 text-center align-middle text-slate-300 text-xs select-none">—</td>
+                                            @endif
+                                        @endforeach
+                                        <td class="px-4 py-2.5 text-right align-middle whitespace-nowrap">
+                                            <div class="inline-flex items-center gap-1">
+                                                <button type="button" class="text-[10px] font-semibold text-emerald-700 hover:underline px-1" onclick="this.closest('tr').querySelectorAll('.perm-matrix-cb').forEach(c => { if(!c.disabled) c.checked = true; })">All</button>
+                                                <span class="text-slate-300 text-[10px]">/</span>
+                                                <button type="button" class="text-[10px] font-semibold text-rose-600 hover:underline px-1" onclick="this.closest('tr').querySelectorAll('.perm-matrix-cb').forEach(c => { if(!c.disabled) c.checked = false; })">None</button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                @endforeach
                             @endforeach
                         </tbody>
                     </table>
