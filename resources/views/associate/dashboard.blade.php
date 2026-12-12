@@ -1292,6 +1292,7 @@
                                 <th scope="col">Project</th>
                                 <th scope="col">Plot No.</th>
                                 <th scope="col">Plot Type</th>
+                                <th scope="col">PLC Type</th>
                                 <th scope="col">Area</th>
                                 <th scope="col">Rate / Sq.ft</th>
                                 <th scope="col">Price</th>
@@ -1312,11 +1313,15 @@
                             @endphp
                             @forelse ($teamPlotBookings as $idx => $tb)
                                 @php
+                                    $tbTerms = is_array($tb->payment_terms) ? $tb->payment_terms : [];
                                     $area = (float) ($tb->plot?->area ?? 0);
-                                    $ratePerSqft = $tb->plot?->ratePerUnit() ?? 0.0;
-                                    $extraPrice = (float) ($tb->plot?->premium_discount ?? 0);
-                                    $basePrice = (float) ($tb->plot?->base_price ?? $tb->agreed_price ?? 0);
-                                    $plotType = $tb->plot?->property_type ?: ($tb->plot?->plcCharge?->name ?? 'Plot');
+                                    $plcChg = (float) ($tbTerms['plc_charges'] ?? ($tb->plot?->premium_discount ?? 0));
+                                    $otherChg = (float) ($tbTerms['other_charges'] ?? 0);
+                                    $extraPrice = round($plcChg + $otherChg, 2);
+                                    $ratePerSqft = (float) ($tbTerms['rate_per_sqft'] ?? ($tb->plot?->ratePerUnit() ?? 0.0));
+                                    $basePrice = (float) ($tbTerms['plot_amount'] ?? ($tb->plot?->base_price ?? $tb->agreed_price ?? 0));
+                                    $plotType = $tb->plot?->property_type ?: 'Plot';
+                                    $plcType = ! empty($tbTerms['plc_name']) ? $tbTerms['plc_name'] : ($tb->plot?->plcCharge?->name ?? '—');
                                     $total = $tb->netPayablePrice();
                                     $paid = $tb->totalPaidAmount();
                                     $rest = max(0.0, $total - $paid);
@@ -1335,6 +1340,7 @@
                                     <td data-label="Project">{{ $tb->plot?->project?->name }}</td>
                                     <td data-label="Plot No" class="font-bold text-[#034F2F]">{{ $tb->plot?->plot_number }}</td>
                                     <td data-label="Plot Type">{{ $plotType }}</td>
+                                    <td data-label="PLC Type">{{ $plcType }}</td>
                                     <td data-label="Area">{{ number_format($area, 0) }} {{ $tb->plot?->unit ?? 'sq.ft' }}</td>
                                     <td data-label="Rate / Sq.ft">₹{{ number_format($ratePerSqft, 2) }}</td>
                                     <td data-label="Price">₹{{ number_format($basePrice, 0) }}</td>
@@ -1345,14 +1351,14 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="14" class="text-center text-slate-500 py-8">No team plot bookings recorded yet.</td>
+                                    <td colspan="15" class="text-center text-slate-500 py-8">No team plot bookings recorded yet.</td>
                                 </tr>
                             @endforelse
                         </tbody>
                         @if ($teamPlotBookings->isNotEmpty())
                             <tfoot>
                                 <tr class="bg-[#eaf7f0] font-bold text-[#034F2F]">
-                                    <td colspan="7" class="text-right">Total</td>
+                                    <td colspan="8" class="text-right">Total</td>
                                     <td>{{ number_format($sumArea, 0) }}</td>
                                     <td>—</td>
                                     <td>₹{{ number_format($sumBasePrice, 0) }}</td>
