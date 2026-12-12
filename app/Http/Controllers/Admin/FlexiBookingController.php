@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\CommissionStatus;
 use App\Enums\PlotStatus;
+use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\Associate;
 use App\Models\AuditLog;
@@ -18,6 +19,7 @@ use App\Models\Plot;
 use App\Models\Project;
 use App\Models\ProjectBlock;
 use App\Models\SalePayment;
+use App\Models\User;
 use App\Services\BookingService;
 use App\Services\PaymentService;
 use App\Services\SaleEligibilityService;
@@ -115,21 +117,55 @@ class FlexiBookingController extends Controller
         }
 
         $leadId = $validated['customer_lead_id'] ?? null;
+        $createdCustomerNote = '';
         if ($leadId === null) {
             $normalizedMobile = preg_replace('/\D+/', '', $validated['mobile']) ?? $validated['mobile'];
+            $normalizedEmail = ! empty($validated['email']) ? strtolower(trim((string) $validated['email'])) : null;
+
             $lead = Lead::query()->create([
                 'lead_code' => 'LD-'.strtoupper(Str::random(7)),
                 'name' => trim($validated['customer_name']),
                 'mobile' => trim($validated['mobile']),
                 'normalized_mobile' => $normalizedMobile,
                 'email' => $validated['email'] ?? null,
-                'normalized_email' => isset($validated['email']) ? strtolower(trim($validated['email'])) : null,
+                'normalized_email' => $normalizedEmail,
                 'project_id' => $validated['project_id'],
                 'associate_id' => $validated['seller_associate_id'],
                 'source' => 'ADMIN_FLEXI_BOOKING',
                 'status' => 'BOOKED',
             ]);
             $leadId = $lead->id;
+
+            $existingUser = User::query()
+                ->where('mobile', $normalizedMobile)
+                ->when($normalizedEmail !== null, fn ($q) => $q->orWhere('email', $normalizedEmail))
+                ->first();
+
+            if ($existingUser === null && $normalizedMobile !== '') {
+                $customerEmail = $normalizedEmail;
+                if ($customerEmail === null) {
+                    $candidateEmail = 'cust-'.$normalizedMobile.'@customer.local';
+                    $customerEmail = User::query()->where('email', $candidateEmail)->exists()
+                        ? 'cust-'.$normalizedMobile.'-'.strtolower(Str::random(4)).'@customer.local'
+                        : $candidateEmail;
+                }
+
+                $generatedPassword = 'RE@'.random_int(100000, 999999);
+                User::query()->create([
+                    'name' => trim($validated['customer_name']),
+                    'email' => $customerEmail,
+                    'mobile' => $normalizedMobile,
+                    'password' => $generatedPassword,
+                    'role' => UserRole::Customer,
+                    'status' => 'ACTIVE',
+                    'email_verified_at' => now(),
+                    'referred_by_associate_id' => $seller->id,
+                    'nominee_name' => $validated['nominee_name'] ?? null,
+                    'nominee_relation' => $validated['nominee_relationship'] ?? null,
+                ]);
+
+                $createdCustomerNote = " Customer account created (Mobile: {$normalizedMobile}, Password: {$generatedPassword}).";
+            }
         }
 
         $plot = Plot::query()->findOrFail($validated['plot_id']);
@@ -225,7 +261,7 @@ class FlexiBookingController extends Controller
 
         return redirect()
             ->route('admin.bookings.ledger', ['booking_id' => $booking->booking_number])
-            ->with('status', 'Booking '.$booking->booking_number.' created successfully.');
+            ->with('status', 'Booking '.$booking->booking_number.' created successfully.'.$createdCustomerNote);
     }
 
     public function edit(Booking $booking): View|RedirectResponse
