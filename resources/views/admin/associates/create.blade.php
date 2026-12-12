@@ -274,7 +274,7 @@
             if (regenBtn && pwInput) {
                 regenBtn.addEventListener('click', function () {
                     const num = Math.floor(100000 + Math.random() * 900000);
-                    pwInput.value = 'RE@' + num;
+                    pwInput.value = 'NKS@' + num;
                 });
             }
         })();
