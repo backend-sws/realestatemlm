@@ -63,15 +63,19 @@
     <section class="bg-white border-b border-[#001935]/10 py-8">
         <div class="max-w-[84rem] mx-auto px-4 sm:px-8">
             <search>
-                <form method="GET" action="{{ route('public.projects') }}" class="rounded-2xl border border-[#001935]/15 bg-[#EAF7F0]/60 p-4 sm:p-6 grid gap-4 md:grid-cols-4 items-end shadow-2xs">
+                <form method="GET" action="{{ route('public.projects') }}#available-plots-list" class="rounded-2xl border border-[#001935]/15 bg-[#EAF7F0]/60 p-4 sm:p-6 grid gap-4 md:grid-cols-5 items-end shadow-2xs">
                     <div>
-                        <label for="home-finder-area" class="block text-[11px] font-display font-bold uppercase tracking-wider text-[#034F2F] mb-1.5">Preferred Corridor</label>
-                        <select id="home-finder-area" name="search" class="form-control">
-                            <option value="">All Growth Corridors</option>
-                            @foreach ($plotCorridors as $corridor)
-                                <option value="{{ $corridor->name }}">{{ $corridor->name }}</option>
+                        <label for="home-finder-project" class="block text-[11px] font-display font-bold uppercase tracking-wider text-[#034F2F] mb-1.5">Project / Township</label>
+                        <select id="home-finder-project" name="project_id" class="form-control">
+                            <option value="">All Projects</option>
+                            @foreach ($allProjects as $proj)
+                                <option value="{{ $proj->id }}">{{ $proj->name }} ({{ $proj->available_plots_count }} open)</option>
                             @endforeach
                         </select>
+                    </div>
+                    <div>
+                        <label for="home-finder-area" class="block text-[11px] font-display font-bold uppercase tracking-wider text-[#034F2F] mb-1.5">Plot No / Location</label>
+                        <input id="home-finder-area" type="search" name="search" placeholder="e.g. A-1, Patna..." class="form-control">
                     </div>
                     <div>
                         <label for="home-finder-size" class="block text-[11px] font-display font-bold uppercase tracking-wider text-[#034F2F] mb-1.5">Plot Size</label>
@@ -90,6 +94,10 @@
                             <option value="North">North Facing</option>
                             <option value="West">West Facing</option>
                             <option value="South">South Facing</option>
+                            <option value="North-East">North-East</option>
+                            <option value="North-West">North-West</option>
+                            <option value="South-East">South-East</option>
+                            <option value="South-West">South-West</option>
                         </select>
                     </div>
                     <button type="submit" class="rounded-lg bg-[#034F2F] hover:bg-[#007A52] px-6 py-3.5 text-xs font-display font-bold uppercase tracking-[0.14em] text-white transition cursor-pointer min-h-[48px]">

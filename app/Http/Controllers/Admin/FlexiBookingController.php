@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\CommissionStatus;
 use App\Enums\PlotStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Associate;
 use App\Models\AuditLog;
 use App\Models\Booking;
+use App\Models\CommissionLedger;
 use App\Models\CompanySettings;
 use App\Models\Lead;
 use App\Models\PlcCharge;
@@ -18,8 +20,10 @@ use App\Models\ProjectBlock;
 use App\Models\SalePayment;
 use App\Services\BookingService;
 use App\Services\PaymentService;
+use App\Services\SaleEligibilityService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -84,7 +88,7 @@ class FlexiBookingController extends Controller
             'seller_associate_id' => ['required', 'integer', 'exists:associates,id'],
             'project_id' => ['required', 'integer', 'exists:projects,id'],
             'plot_id' => ['required', 'integer', 'exists:plots,id'],
-            'plan_name' => ['required', 'string', 'max:120'],
+            'plan_name' => ['nullable', 'string', 'max:120'],
             'rate_per_sqft' => ['required', 'numeric', 'min:0'],
             'plc_name' => ['nullable', 'string', 'max:120'],
             'plc_rate' => ['nullable', 'numeric', 'min:0'],
@@ -165,7 +169,7 @@ class FlexiBookingController extends Controller
             'agreed_price' => $grossTotal,
             'discount_amount' => $discountAmount,
             'token_amount' => $paidAmount > 0 ? $paidAmount : 0,
-            'payment_terms' => $validated['plan_name'],
+            'payment_terms' => $validated['plan_name'] ?? 'Standard Plan',
             'payment_mode' => $validated['payment_mode'],
             'bank_reference' => $validated['transaction_id'] ?? null,
         ]);
@@ -179,7 +183,7 @@ class FlexiBookingController extends Controller
         $booking->update([
             'token_amount' => $tokenAmount,
             'payment_terms' => [
-                'plan_name' => $validated['plan_name'],
+                'plan_name' => $validated['plan_name'] ?? 'Standard Plan',
                 'booking_date' => $validated['booking_date'],
                 'rate_per_sqft' => (float) $validated['rate_per_sqft'],
                 'plot_amount' => $plotAmount,
@@ -226,7 +230,29 @@ class FlexiBookingController extends Controller
                 ->withErrors(['booking' => 'Cancelled booking cannot be edited.']);
         }
 
-        $booking->load(['plot.project', 'plot.block', 'plot.plcCharge', 'lead', 'seller.user']);
+        ProjectBlock::relinkOrphanPlots();
+
+        $booking->load(['plot.project', 'plot.block', 'plot.plcCharge', 'lead', 'seller.user', 'payments' => fn ($q) => $q->orderBy('installment_no')]);
+
+        $projects = Project::query()
+            ->with([
+                'blocks',
+                'plots' => fn ($q) => $q
+                    ->with('plcCharge')
+                    ->where('is_subdivided_parent', false)
+                    ->where(function ($sub) use ($booking): void {
+                        $sub->where('status', PlotStatus::Available->value)
+                            ->orWhere('id', $booking->plot_id);
+                    })
+                    ->orderBy('plot_number'),
+            ])
+            ->orderBy('name')
+            ->get();
+
+        $leads = Lead::query()
+            ->whereNotIn('status', ['CLOSED', 'DUPLICATE_PENDING'])
+            ->orderByDesc('id')
+            ->get();
 
         $associates = Associate::query()
             ->with('user')
@@ -235,12 +261,19 @@ class FlexiBookingController extends Controller
             ->get();
 
         $plcs = PlcCharge::query()->where('is_active', true)->orderBy('name')->get();
+        $companyBanks = CompanySettings::query()->latest('policy_version')->first()?->resolvedBankLabels() ?? [];
+        $firstPayment = $booking->payments->first();
 
         return view('admin.bookings.edit', [
             'booking' => $booking,
+            'projects' => $projects,
+            'leads' => $leads,
             'associates' => $associates,
             'plcs' => $plcs,
-            'plans' => ['Flexi Plan (30/70)', 'Full Payment Plan', '12-Month Installment Plan', '24-Month Installment Plan', 'Down Payment Plan'],
+            'paymentModes' => ['BANK_TRANSFER', 'UPI', 'CHEQUE', 'CASH', 'RTGS_NEFT'],
+            'banks' => $companyBanks,
+            'firstPayment' => $firstPayment,
+            'totalInstallments' => $booking->payments->count(),
         ]);
     }
 
@@ -254,11 +287,14 @@ class FlexiBookingController extends Controller
 
         $validated = $request->validate([
             'booking_date' => ['required', 'date'],
+            'customer_lead_id' => ['nullable', 'integer', 'exists:leads,id'],
             'customer_name' => ['required', 'string', 'max:150'],
             'mobile' => ['required', 'string', 'max:25'],
             'email' => ['nullable', 'email', 'max:150'],
             'seller_associate_id' => ['required', 'integer', 'exists:associates,id'],
-            'plan_name' => ['required', 'string', 'max:120'],
+            'project_id' => ['nullable', 'integer', 'exists:projects,id'],
+            'plot_id' => ['nullable', 'integer', 'exists:plots,id'],
+            'plan_name' => ['nullable', 'string', 'max:120'],
             'rate_per_sqft' => ['required', 'numeric', 'min:0'],
             'plc_name' => ['nullable', 'string', 'max:120'],
             'plc_rate' => ['nullable', 'numeric', 'min:0'],
@@ -269,13 +305,29 @@ class FlexiBookingController extends Controller
             'discount_amount' => ['nullable', 'numeric', 'min:0'],
             'total_amount' => ['required', 'numeric', 'min:1'],
             'booking_amount' => ['nullable', 'numeric', 'min:0'],
+            'paid_amount' => ['nullable', 'numeric', 'min:0'],
             'nominee_name' => ['nullable', 'string', 'max:150'],
             'nominee_relationship' => ['nullable', 'string', 'max:80'],
+            'payment_mode' => ['nullable', 'string', 'max:40'],
+            'payment_date' => ['nullable', 'date'],
+            'transaction_id' => ['nullable', 'string', 'max:120'],
+            'bank_name' => ['nullable', 'string', 'max:120'],
             'reason' => ['required', 'string', 'min:3', 'max:255'],
         ]);
 
-        $booking->load(['plot', 'lead']);
-        $plotArea = (float) ($booking->plot?->area ?? 0);
+        $booking->load(['plot', 'lead', 'payments' => fn ($q) => $q->orderBy('installment_no')]);
+
+        $targetPlot = $booking->plot;
+        $newPlotId = isset($validated['plot_id']) ? (int) $validated['plot_id'] : (int) $booking->plot_id;
+        if ($newPlotId !== (int) $booking->plot_id) {
+            $candidatePlot = Plot::query()->findOrFail($newPlotId);
+            if ($candidatePlot->status !== PlotStatus::Available || $candidatePlot->is_subdivided_parent) {
+                return back()->withInput()->withErrors(['plot_id' => 'Selected plot is not available for booking.']);
+            }
+            $targetPlot = $candidatePlot;
+        }
+
+        $plotArea = (float) ($targetPlot?->area ?? 0);
         $plotAmount = $plotArea > 0
             ? round($plotArea * (float) $validated['rate_per_sqft'], 2)
             : round((float) $booking->agreed_price - (float) ($validated['plc_charges'] ?? 0) - (float) ($validated['other_charges'] ?? 0), 2);
@@ -310,52 +362,174 @@ class FlexiBookingController extends Controller
         }
         $totalAmount = round(max(0.0, $grossTotal - $discountAmount), 2);
 
+        $firstPayment = $booking->payments->first();
+        $paidAmountInput = array_key_exists('paid_amount', $validated) && $validated['paid_amount'] !== null
+            ? round((float) $validated['paid_amount'], 2)
+            : ($firstPayment ? round((float) $firstPayment->paid_amount, 2) : 0.0);
+
+        if ($firstPayment !== null && $paidAmountInput < (float) $firstPayment->paid_amount - 0.01) {
+            $hasPaidCommission = CommissionLedger::query()
+                ->where('booking_id', $booking->id)
+                ->where('status', CommissionStatus::Paid->value)
+                ->exists();
+            if ($hasPaidCommission) {
+                return back()->withInput()->withErrors([
+                    'paid_amount' => 'Cannot reduce Paid Amount because commission payout has already been marked PAID for this booking.',
+                ]);
+            }
+        }
+
         $oldValues = [
+            'plot_id' => $booking->plot_id,
             'agreed_price' => (float) $booking->agreed_price,
             'discount_amount' => (float) $booking->discount_amount,
             'token_amount' => (float) $booking->token_amount,
             'seller_associate_id' => $booking->seller_associate_id,
+            'first_paid_amount' => $firstPayment ? (float) $firstPayment->paid_amount : 0.0,
         ];
 
         $existingTerms = is_array($booking->payment_terms) ? $booking->payment_terms : [];
         $tokenAmount = (float) ($validated['booking_amount'] ?? $booking->token_amount ?? 0);
+        $paymentMode = ($validated['payment_mode'] ?? null) ?: ($existingTerms['payment_mode'] ?? ($firstPayment?->payment_mode ?? 'CASH'));
+        $paymentDate = ($validated['payment_date'] ?? null) ?: ($existingTerms['payment_date'] ?? ($firstPayment?->paid_at?->toDateString() ?? now()->toDateString()));
+        $transactionId = array_key_exists('transaction_id', $validated) ? ($validated['transaction_id'] ?? null) : ($existingTerms['transaction_id'] ?? $firstPayment?->bank_reference);
+        $bankName = array_key_exists('bank_name', $validated) ? ($validated['bank_name'] ?? null) : ($existingTerms['bank_name'] ?? null);
 
-        $booking->update([
-            'seller_associate_id' => $validated['seller_associate_id'],
-            'agreed_price' => $grossTotal,
-            'discount_amount' => $discountAmount,
-            'token_amount' => $tokenAmount,
-            'payment_terms' => array_merge($existingTerms, [
-                'plan_name' => $validated['plan_name'],
-                'booking_date' => $validated['booking_date'],
-                'rate_per_sqft' => (float) $validated['rate_per_sqft'],
-                'plot_amount' => $plotAmount,
-                'plc_name' => $validated['plc_name'] ?? null,
-                'plc_rate' => (float) ($validated['plc_rate'] ?? 0),
-                'plc_charges' => $plcCharges,
-                'other_charges' => $otherCharges,
-                'discount_type' => $discountType,
-                'discount_value' => $discountValue,
+        DB::transaction(function () use (
+            $request,
+            $booking,
+            $validated,
+            $targetPlot,
+            $newPlotId,
+            $plotAmount,
+            $plcCharges,
+            $otherCharges,
+            $discountType,
+            $discountValue,
+            $discountAmount,
+            $grossTotal,
+            $totalAmount,
+            $tokenAmount,
+            $paymentMode,
+            $paymentDate,
+            $transactionId,
+            $bankName,
+            $firstPayment,
+            $paidAmountInput,
+            $existingTerms
+        ): void {
+            if ($newPlotId !== (int) $booking->plot_id && $targetPlot !== null) {
+                $oldPlot = $booking->plot;
+                if ($oldPlot !== null) {
+                    $oldPlot->update(['status' => PlotStatus::Available]);
+                }
+                $booking->update([
+                    'plot_id' => $targetPlot->id,
+                    'active_plot_id' => $targetPlot->id,
+                ]);
+            }
+
+            $leadId = ! empty($validated['customer_lead_id']) ? (int) $validated['customer_lead_id'] : $booking->customer_lead_id;
+
+            $booking->update([
+                'customer_lead_id' => $leadId,
+                'seller_associate_id' => $validated['seller_associate_id'],
+                'agreed_price' => $grossTotal,
                 'discount_amount' => $discountAmount,
-                'gross_amount' => $grossTotal,
-                'total_amount' => $totalAmount,
-                'booking_amount' => $tokenAmount,
-                'nominee_name' => $validated['nominee_name'] ?? null,
-                'nominee_relationship' => $validated['nominee_relationship'] ?? null,
-            ]),
-        ]);
-
-        if ($booking->lead !== null) {
-            $normalizedMobile = preg_replace('/\D+/', '', $validated['mobile']) ?? $validated['mobile'];
-            $booking->lead->update([
-                'name' => trim($validated['customer_name']),
-                'mobile' => trim($validated['mobile']),
-                'normalized_mobile' => $normalizedMobile,
-                'email' => $validated['email'] ?? null,
-                'normalized_email' => isset($validated['email']) ? strtolower(trim($validated['email'])) : null,
-                'associate_id' => $validated['seller_associate_id'],
+                'token_amount' => $tokenAmount,
+                'payment_terms' => array_merge($existingTerms, [
+                    'plan_name' => $validated['plan_name'] ?? ($existingTerms['plan_name'] ?? 'Standard Plan'),
+                    'booking_date' => $validated['booking_date'],
+                    'rate_per_sqft' => (float) $validated['rate_per_sqft'],
+                    'plot_amount' => $plotAmount,
+                    'plc_name' => $validated['plc_name'] ?? null,
+                    'plc_rate' => (float) ($validated['plc_rate'] ?? 0),
+                    'plc_charges' => $plcCharges,
+                    'other_charges' => $otherCharges,
+                    'discount_type' => $discountType,
+                    'discount_value' => $discountValue,
+                    'discount_amount' => $discountAmount,
+                    'gross_amount' => $grossTotal,
+                    'total_amount' => $totalAmount,
+                    'booking_amount' => $tokenAmount,
+                    'nominee_name' => $validated['nominee_name'] ?? null,
+                    'nominee_relationship' => $validated['nominee_relationship'] ?? null,
+                    'payment_mode' => $paymentMode,
+                    'payment_date' => $paymentDate,
+                    'transaction_id' => $transactionId,
+                    'bank_name' => $bankName,
+                ]),
             ]);
-        }
+
+            $targetLead = $leadId ? Lead::query()->find($leadId) : $booking->lead;
+            if ($targetLead !== null) {
+                $normalizedMobile = preg_replace('/\D+/', '', $validated['mobile']) ?? $validated['mobile'];
+                $targetLead->update([
+                    'name' => trim($validated['customer_name']),
+                    'mobile' => trim($validated['mobile']),
+                    'normalized_mobile' => $normalizedMobile,
+                    'email' => $validated['email'] ?? null,
+                    'normalized_email' => isset($validated['email']) ? strtolower(trim($validated['email'])) : null,
+                    'project_id' => $targetPlot?->project_id ?? $targetLead->project_id,
+                    'associate_id' => $validated['seller_associate_id'],
+                ]);
+            }
+
+            $paidAmountChanged = false;
+            if ($firstPayment !== null) {
+                $paidAmountChanged = abs($paidAmountInput - (float) $firstPayment->paid_amount) > 0.01;
+                $firstPayment->update([
+                    'due_amount' => $paidAmountInput,
+                    'paid_amount' => $paidAmountInput,
+                    'payment_mode' => $paymentMode,
+                    'bank_reference' => $transactionId ?: $firstPayment->bank_reference,
+                    'paid_at' => $paymentDate,
+                ]);
+            } elseif ($paidAmountInput > 0) {
+                $paidAmountChanged = true;
+                $this->paymentService->recordPayment($request->user(), $booking, [
+                    'paid_amount' => $paidAmountInput,
+                    'payment_mode' => $paymentMode,
+                    'bank_reference' => $transactionId,
+                    'paid_at' => $paymentDate,
+                ]);
+            }
+
+            $booking->refresh();
+            $totalPaid = $booking->totalPaidAmount();
+            $netPayable = $booking->netPayablePrice();
+
+            if ($totalPaid >= $netPayable && $netPayable > 0) {
+                $targetStatus = $booking->registry_status === 'VERIFIED' && $booking->sale_verified_at !== null
+                    ? PlotStatus::SoldRegistered
+                    : PlotStatus::FullyPaid;
+            } elseif ($totalPaid > 0) {
+                $targetStatus = PlotStatus::PartiallyPaid;
+            } else {
+                $targetStatus = PlotStatus::Booked;
+            }
+
+            $booking->update(['status' => $targetStatus]);
+            if ($targetPlot !== null) {
+                $targetPlot->update(['status' => $targetStatus]);
+            }
+
+            // Keep commission intact & synchronized if paid amount changed
+            if ($paidAmountChanged) {
+                if ($firstPayment !== null && $paidAmountInput < (float) $oldValues['first_paid_amount'] - 0.01) {
+                    CommissionLedger::query()
+                        ->where('booking_id', $booking->id)
+                        ->where('status', '!=', CommissionStatus::Paid->value)
+                        ->update([
+                            'status' => CommissionStatus::Reversed->value,
+                            'notes' => 'Reversed & recalculated after booking edit: '.$validated['reason'],
+                        ]);
+                }
+                app(SaleEligibilityService::class)->evaluate($booking);
+            } elseif ($totalPaid > 0) {
+                app(SaleEligibilityService::class)->evaluate($booking);
+            }
+        });
 
         AuditLog::query()->create([
             'actor_id' => $request->user()->id,
@@ -364,9 +538,11 @@ class FlexiBookingController extends Controller
             'entity_id' => $booking->id,
             'before_state' => $oldValues,
             'after_state' => [
+                'plot_id' => $newPlotId,
                 'agreed_price' => $grossTotal,
                 'discount_amount' => $discountAmount,
                 'token_amount' => $tokenAmount,
+                'paid_amount' => $paidAmountInput,
                 'seller_associate_id' => $validated['seller_associate_id'],
             ],
             'reason' => $validated['reason'],

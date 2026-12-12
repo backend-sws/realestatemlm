@@ -17,8 +17,6 @@
                 </span>
                 <span class="text-slate-300 hidden sm:inline">|</span>
                 <span class="text-slate-600">ID: <strong class="font-mono text-[#034F2F]">{{ $associate->associate_code }}</strong></span>
-                <span class="text-slate-300">|</span>
-                <span class="text-slate-600">Referral: <strong class="font-mono text-emerald-800">{{ $associate->referral_code }}</strong></span>
                 <span class="text-slate-300 hidden md:inline">|</span>
                 <span class="text-slate-600 hidden md:inline">Sponsor: <strong>{{ $associate->sponsor ? $associate->sponsor->associate_code . ' (' . $associate->sponsor->user?->name . ')' : 'Company Root' }}</strong></span>
             </div>
@@ -117,7 +115,7 @@
                 <section class="lg:col-span-12 rounded-2xl border border-emerald-200 bg-white p-4 sm:p-6 shadow-sm space-y-5">
                     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
                         <div>
-                            <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-800">Referral Links &amp; Live Tracking</div>
+                            <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-800">Associate Share Links &amp; Live Tracking</div>
                             <h2 class="text-base font-bold text-slate-900">Share Your Link to Invite Customers &amp; Build Your Team</h2>
                         </div>
                         <div class="flex flex-wrap items-center gap-2 text-xs">
@@ -171,7 +169,7 @@
                         {{-- Associate Team Referral Link Card --}}
                         <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
                             <div>
-                                <div class="text-xs font-bold text-slate-900">Associate Team Invite Link (Code: <span class="font-mono text-emerald-800">{{ $associate->referral_code }}</span>)</div>
+                                <div class="text-xs font-bold text-slate-900">Associate Team Invite Link (Associate ID: <span class="font-mono text-emerald-800">{{ $associate->associate_code }}</span>)</div>
                                 <p class="text-[11px] text-slate-600">New Associates joining through this link automatically appear in your Team Tree under Level 1.</p>
                             </div>
                             <div class="flex flex-col sm:flex-row sm:items-center gap-2">
@@ -289,7 +287,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="8" class="text-center text-slate-500 py-8">No direct members yet. Share your referral code <strong class="font-mono">{{ $associate->referral_code }}</strong> to onboard direct associates.</td>
+                                <td colspan="8" class="text-center text-slate-500 py-8">No direct members yet. Share your Associate ID <strong class="font-mono">{{ $associate->associate_code }}</strong> to onboard direct associates.</td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -339,7 +337,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="9" class="text-center text-slate-500 py-8">No downline associates yet. Share your referral code <strong class="font-mono">{{ $associate->referral_code }}</strong> to onboard team members.</td>
+                                <td colspan="9" class="text-center text-slate-500 py-8">No downline associates yet. Share your Associate ID <strong class="font-mono">{{ $associate->associate_code }}</strong> to onboard team members.</td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -383,8 +381,8 @@
                     'search' => $search,
                     'searchPlaceholder' => 'Search lead name, mobile, city, status...',
                 ])
-                {{-- Customers who joined via Associate's Referral Link --}}
-                <x-ui.table id="referred-customers-table" :caption="'Customers Joined via My Referral Link (' . $referredCustomers->count() . ')'">
+                {{-- Customers who joined via Associate's Link --}}
+                <x-ui.table id="referred-customers-table" :caption="'Customers Joined via My Associate Link (' . $referredCustomers->count() . ')'">
                     <thead>
                         <tr>
                             <th scope="col">Customer Name</th>
@@ -408,14 +406,14 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="text-center text-slate-500 py-6">No customer signups via your referral link yet. Share your Customer Referral Link from Overview.</td>
+                                <td colspan="5" class="text-center text-slate-500 py-6">No customer signups via your associate link yet. Share your Customer Link from Overview.</td>
                             </tr>
                         @endforelse
                     </tbody>
                 </x-ui.table>
 
-                {{-- Public Callback Inquiries received via Referral Link --}}
-                <x-ui.table id="referred-inquiries-table" :caption="'Callback Inquiries via My Referral Link (' . $referredInquiries->count() . ')'">
+                {{-- Public Callback Inquiries received via Associate Link --}}
+                <x-ui.table id="referred-inquiries-table" :caption="'Callback Inquiries via My Associate Link (' . $referredInquiries->count() . ')'">
                     <thead>
                         <tr>
                             <th scope="col">Visitor Name</th>

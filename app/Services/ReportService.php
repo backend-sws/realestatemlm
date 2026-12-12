@@ -105,11 +105,10 @@ class ReportService extends BaseService
 
         return [
             'title' => 'Associate Genealogy & KYC Directory Report',
-            'columns' => ['Associate ID', 'Name', 'Referral Code', 'Sponsor', 'Direct Downlines', 'KYC Status', 'Account Status'],
+            'columns' => ['Associate ID', 'Name', 'Sponsor', 'Direct Downlines', 'KYC Status', 'Account Status'],
             'rows' => $associates->map(fn (Associate $a): array => [
                 $a->associate_code,
                 $a->user?->name ?? '—',
-                $a->referral_code,
                 $a->sponsor ? $a->sponsor->associate_code.' ('.$a->sponsor->user?->name.')' : 'Company Root',
                 (string) $a->downlines_count,
                 $a->kyc_status->label(),

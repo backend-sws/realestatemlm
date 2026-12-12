@@ -28,6 +28,8 @@ class StoreAdminAssociateRequest extends BaseFormRequest
             'rank_slab_id' => ['nullable', 'integer', 'exists:rank_slabs,id'],
             'father_husband_name' => ['nullable', 'string', 'max:150'],
             'gender' => ['nullable', 'string', 'in:Male,Female,Other'],
+            'religion' => ['nullable', 'string', 'max:60'],
+            'caste' => ['nullable', 'string', 'max:60'],
             'address' => ['nullable', 'string', 'max:500'],
             'country' => ['nullable', 'string', 'max:80'],
             'state' => ['nullable', 'string', 'max:100'],

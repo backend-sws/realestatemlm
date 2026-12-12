@@ -17,7 +17,7 @@
                 <div class="admin-card-header px-6 py-4 flex items-center justify-between gap-3">
                     <div>
                         <h2 class="font-display text-base font-bold">{{ $associate->user?->name }}</h2>
-                        <p class="text-xs font-mono">{{ $associate->associate_code }} &middot; {{ $associate->referral_code }}</p>
+                        <p class="text-xs font-mono">{{ $associate->associate_code }}</p>
                     </div>
                     <span class="rounded-full px-3 py-1 text-xs font-bold {{ $associate->kyc_status === \App\Enums\KycStatus::Verified ? 'bg-emerald-100 text-emerald-900' : ($associate->kyc_status === \App\Enums\KycStatus::Rejected ? 'bg-rose-100 text-rose-900' : 'bg-amber-100 text-amber-900') }}">
                         {{ $associate->kyc_status->label() }}
@@ -37,6 +37,7 @@
                         <div class="flex justify-between gap-2"><dt class="text-slate-500">Mobile</dt><dd class="font-medium">{{ $associate->user?->mobile }}</dd></div>
                         <div class="flex justify-between gap-2"><dt class="text-slate-500">Father / Husband</dt><dd class="font-medium">{{ $associate->father_husband_name ?: '—' }}</dd></div>
                         <div class="flex justify-between gap-2"><dt class="text-slate-500">Gender / DOB</dt><dd class="font-medium">{{ $associate->gender ?: '—' }} {{ $associate->date_of_birth ? '• ' . $associate->date_of_birth->format('d M Y') : '' }}</dd></div>
+                        <div class="flex justify-between gap-2"><dt class="text-slate-500">Religion / Caste</dt><dd class="font-medium">{{ $associate->religion ?: '—' }} {{ $associate->caste ? '• ' . $associate->caste : '' }}</dd></div>
                         <div class="flex justify-between gap-2"><dt class="text-slate-500">Address</dt><dd class="font-medium text-right">{{ $associate->address ?: '—' }}</dd></div>
                         <div class="flex justify-between gap-2"><dt class="text-slate-500">City / State / Pin</dt><dd class="font-medium text-right">{{ trim(($associate->city ?? '') . ($associate->state ? ', ' . $associate->state : '') . ($associate->pincode ? ' - ' . $associate->pincode : ''), ', -') ?: '—' }}</dd></div>
                         <div class="flex justify-between gap-2"><dt class="text-slate-500">Nominee</dt><dd class="font-medium">{{ $associate->nominee_name ? $associate->nominee_name . ($associate->nominee_relation ? ' (' . $associate->nominee_relation . ')' : '') : '—' }}</dd></div>

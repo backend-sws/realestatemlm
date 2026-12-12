@@ -93,15 +93,6 @@
                     </div>
 
                     <div>
-                        <label for="plot-facing" class="block text-xs font-semibold text-slate-700 mb-1.5">Facing : <span class="text-rose-600">*</span></label>
-                        <select id="plot-facing" name="facing" required class="form-control">
-                            @foreach ($facings as $facing)
-                                <option value="{{ $facing }}" @selected(old('facing', 'East') === $facing)>{{ $facing }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-
-                    <div>
                         <label for="plot-front" class="block text-xs font-semibold text-slate-700 mb-1.5">Front (ft) :</label>
                         <input id="plot-front" type="number" step="0.01" min="1" name="width_ft" value="{{ old('width_ft', '30') }}" class="form-control">
                     </div>

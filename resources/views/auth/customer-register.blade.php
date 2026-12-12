@@ -90,7 +90,7 @@
 
                         <x-ui.form-field
                             name="referral_code"
-                            label="Advisor Referral Code (Optional)"
+                            label="Advisor Associate ID (Optional)"
                             type="text"
                             :value="old('referral_code', $prefilledReferral ?? '')"
                             hint="Auto-filled if an advisor shared a plot link with you"

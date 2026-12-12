@@ -14,6 +14,34 @@
                 ?? ($area > 0 ? round(((float) $booking->agreed_price - (float) ($terms['plc_charges'] ?? 0) - (float) ($terms['other_charges'] ?? 0)) / $area, 2) : 0);
             $discType = old('discount_type', $terms['discount_type'] ?? ((float) $booking->discount_amount > 0 ? 'FLAT' : 'PERCENTAGE'));
             $discValue = old('discount_value', $terms['discount_value'] ?? ((float) $booking->discount_amount > 0 ? (float) $booking->discount_amount : 0));
+
+            $selectedProjectId = (int) old('project_id', $booking->plot?->project_id ?? 0);
+            $selectedBlockId = (int) old('block_id', $booking->plot?->project_block_id ?? 0);
+            $selectedPlotId = (int) old('plot_id', $booking->plot_id ?? 0);
+            $initialPaid = old('paid_amount', $firstPayment ? (float) $firstPayment->paid_amount : 0);
+            $selectedPayMode = old('payment_mode', $terms['payment_mode'] ?? ($firstPayment?->payment_mode ?? ''));
+            $selectedPayDate = old('payment_date', $terms['payment_date'] ?? ($firstPayment?->paid_at?->toDateString() ?? now()->toDateString()));
+            $selectedTxnId = old('transaction_id', $terms['transaction_id'] ?? ($firstPayment?->bank_reference ?? ''));
+            $selectedBank = old('bank_name', $terms['bank_name'] ?? '');
+
+            $projectData = $projects->mapWithKeys(fn ($p) => [
+                $p->id => [
+                    'blocks' => $p->blocks->map(fn ($b) => ['id' => $b->id, 'name' => $b->name])->values(),
+                    'plots' => $p->plots->map(fn ($pl) => [
+                        'id' => $pl->id,
+                        'block_id' => $pl->project_block_id,
+                        'label' => $pl->plot_number . ' (' . number_format((float) $pl->area, 0) . ' sqft)' . ($pl->id === $booking->plot_id ? ' [Current]' : ''),
+                        'area' => (float) $pl->area,
+                        'rate' => (float) $pl->area > 0 ? round((float) $pl->base_price / (float) $pl->area, 2) : 1200,
+                        'plc_name' => $pl->plcCharge?->name ?? '',
+                        'plc_rate' => (float) ($pl->plcCharge?->amount ?? 0),
+                        'plc_charge_type' => $pl->plcCharge?->charge_type ?? 'PER_SQFT',
+                    ])->values(),
+                ],
+            ]);
+            $leadMap = $leads->mapWithKeys(fn ($l) => [
+                $l->id => ['name' => $l->name, 'mobile' => $l->mobile, 'email' => $l->email ?? ''],
+            ]);
             $assocMap = $associates->mapWithKeys(fn ($a) => [
                 $a->id => $a->user?->name ?? $a->associate_code,
             ]);
@@ -26,7 +54,7 @@
                         Edit Booking — {{ $booking->booking_number }}
                     </h2>
                     <p class="text-[11px] mt-0.5">
-                        Project: {{ $booking->plot?->project?->name ?? '—' }} | Plot: {{ $booking->plot?->plot_number ?? '—' }} ({{ number_format($area, 2) }} sqft)
+                        Update plot, pricing, discount, paid amount, customer, sponsor &amp; payment details
                     </p>
                 </div>
                 <a href="{{ route('admin.bookings.ledger', ['booking_id' => $booking->booking_number]) }}" class="rounded-lg px-3 py-1.5 text-xs font-semibold transition">
@@ -38,13 +66,36 @@
                 @csrf
                 @method('PUT')
 
-                {{-- Project, Plot (Locked) & Editable Pricing Details --}}
+                {{-- Project, Plot & Pricing Details --}}
                 <div class="space-y-4">
-                    <h3 class="font-display text-sm font-bold text-[#001935]">Plot &amp; Pricing Details</h3>
+                    <h3 class="font-display text-sm font-bold text-[#001935]">Project &amp; Plot Details</h3>
                     <div class="grid gap-4 md:grid-cols-2">
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Project &amp; Plot</label>
-                            <input type="text" readonly value="{{ ($booking->plot?->project?->name ?? '—') . ' — Plot ' . ($booking->plot?->plot_number ?? '—') }}" class="form-control bg-slate-100 text-slate-700">
+                            <label for="edit-project" class="block text-xs font-semibold text-slate-700 mb-1.5">Select Project <span class="text-rose-600">*</span></label>
+                            <select id="edit-project" name="project_id" required class="form-control">
+                                <option value="">Select Project</option>
+                                @foreach ($projects as $project)
+                                    <option value="{{ $project->id }}" @selected($selectedProjectId === $project->id)>{{ $project->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="edit-block" class="block text-xs font-semibold text-slate-700 mb-1.5">Block Name</label>
+                            <select id="edit-block" class="form-control">
+                                <option value="">All Blocks</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="edit-plot" class="block text-xs font-semibold text-slate-700 mb-1.5">Select Plot <span class="text-rose-600">*</span></label>
+                            <select id="edit-plot" name="plot_id" required class="form-control">
+                                <option value="">Select Plot</option>
+                            </select>
+                            <p class="mt-1 text-[11px] text-slate-500">Current plot &amp; available plots are shown here.</p>
+                            @error('plot_id')
+                                <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                            @enderror
                         </div>
 
                         <div>
@@ -60,6 +111,25 @@
                         <div>
                             <label for="edit-plot-amount" class="block text-xs font-semibold text-slate-700 mb-1.5">Plot Amount</label>
                             <input id="edit-plot-amount" type="number" step="0.01" readonly class="form-control bg-slate-100 font-semibold text-[#034F2F]">
+                        </div>
+
+                        <div class="md:col-span-2">
+                            <label for="edit-discount" class="block text-xs font-semibold text-slate-700 mb-1.5">Discount on Plot Charge</label>
+                            <div class="grid grid-cols-12 gap-2">
+                                <div class="col-span-5 sm:col-span-4">
+                                    <select id="edit-discount-type" name="discount_type" class="form-control w-full">
+                                        <option value="PERCENTAGE" @selected($discType === 'PERCENTAGE')>% (Percent)</option>
+                                        <option value="FLAT" @selected($discType === 'FLAT')>₹ (Flat)</option>
+                                    </select>
+                                </div>
+                                <div class="col-span-7 sm:col-span-8">
+                                    <input id="edit-discount" type="number" step="0.01" min="0" name="discount_value" value="{{ $discValue }}" class="form-control w-full" placeholder="0">
+                                </div>
+                            </div>
+                            <p id="edit-discount-preview" class="mt-1 text-[11px] text-slate-500">Discount: ₹0.00</p>
+                            @error('discount_value')
+                                <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                            @enderror
                         </div>
 
                         <div>
@@ -90,41 +160,25 @@
                         </div>
 
                         <div>
-                            <label for="edit-discount" class="block text-xs font-semibold text-slate-700 mb-1.5">Discount on Plot Charge</label>
-                            <div class="grid grid-cols-12 gap-2">
-                                <div class="col-span-5">
-                                    <select id="edit-discount-type" name="discount_type" class="form-control w-full">
-                                        <option value="PERCENTAGE" @selected($discType === 'PERCENTAGE')>% (Percent)</option>
-                                        <option value="FLAT" @selected($discType === 'FLAT')>₹ (Flat)</option>
-                                    </select>
-                                </div>
-                                <div class="col-span-7">
-                                    <input id="edit-discount" type="number" step="0.01" min="0" name="discount_value" value="{{ $discValue }}" class="form-control w-full" placeholder="0">
-                                </div>
-                            </div>
-                            <p id="edit-discount-preview" class="mt-1 text-[11px] text-slate-500">Discount: ₹0.00</p>
-                            @error('discount_value')
-                                <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
-                            @enderror
-                        </div>
-
-                        <div>
                             <label for="edit-total-amount" class="block text-xs font-semibold text-slate-700 mb-1.5">Net Total Amount <span class="text-rose-600">*</span></label>
                             <input id="edit-total-amount" type="number" step="0.01" min="1" name="total_amount" value="{{ old('total_amount', $booking->netPayablePrice()) }}" required readonly class="form-control bg-emerald-50 font-bold text-[#034F2F]">
                         </div>
 
                         <div>
-                            <label for="edit-plan" class="block text-xs font-semibold text-slate-700 mb-1.5">Select Plan <span class="text-rose-600">*</span></label>
-                            <select id="edit-plan" name="plan_name" required class="form-control">
-                                @foreach ($plans as $plan)
-                                    <option value="{{ $plan }}" @selected(old('plan_name', $terms['plan_name'] ?? '') === $plan)>{{ $plan }}</option>
-                                @endforeach
-                            </select>
+                            <label for="edit-token-amount" class="block text-xs font-semibold text-slate-700 mb-1.5">Booking Amount</label>
+                            <input id="edit-token-amount" type="number" step="0.01" min="0" name="booking_amount" value="{{ old('booking_amount', (float) ($booking->token_amount ?? 0)) }}" class="form-control">
+                            <p class="mt-1 text-[11px] text-slate-500">Agreed token / booking commitment value shown on Booking Report &amp; Receipt.</p>
                         </div>
 
                         <div>
-                            <label for="edit-token-amount" class="block text-xs font-semibold text-slate-700 mb-1.5">Booking Amount</label>
-                            <input id="edit-token-amount" type="number" step="0.01" min="0" name="booking_amount" value="{{ old('booking_amount', (float) ($booking->token_amount ?? 0)) }}" class="form-control">
+                            <label for="edit-paid-amount" class="block text-xs font-semibold text-slate-700 mb-1.5">Paid Amount {{ $firstPayment ? '(Installment #1)' : '' }}</label>
+                            <input id="edit-paid-amount" type="number" step="0.01" min="0" name="paid_amount" value="{{ $initialPaid }}" class="form-control">
+                            @if ($totalInstallments > 1)
+                                <p class="mt-1 text-[11px] text-slate-500">Total paid across {{ $totalInstallments }} installments: ₹{{ number_format($booking->totalPaidAmount(), 2) }}</p>
+                            @endif
+                            @error('paid_amount')
+                                <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                            @enderror
                         </div>
                     </div>
 
@@ -169,6 +223,18 @@
                         </div>
 
                         <div>
+                            <label for="edit-lead-id" class="block text-xs font-semibold text-slate-700 mb-1.5">Customer Id</label>
+                            <select id="edit-lead-id" name="customer_lead_id" class="form-control">
+                                <option value="">Current / Walk-in Customer</option>
+                                @foreach ($leads as $lead)
+                                    <option value="{{ $lead->id }}" @selected((int) old('customer_lead_id', $booking->customer_lead_id) === $lead->id)>
+                                        {{ $lead->lead_code }} — {{ $lead->name }} ({{ $lead->mobile }})
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div>
                             <label for="edit-customer-name" class="block text-xs font-semibold text-slate-700 mb-1.5">Customer Name <span class="text-rose-600">*</span></label>
                             <input id="edit-customer-name" type="text" name="customer_name" value="{{ old('customer_name', $booking->lead?->name) }}" required class="form-control">
                         </div>
@@ -208,15 +274,51 @@
                             <label for="edit-relationship" class="block text-xs font-semibold text-slate-700 mb-1.5">Relationship</label>
                             <input id="edit-relationship" type="text" name="nominee_relationship" value="{{ old('nominee_relationship', $terms['nominee_relationship'] ?? '') }}" class="form-control">
                         </div>
+                    </div>
+                </div>
 
-                        <div class="md:col-span-2">
-                            <label for="edit-reason" class="block text-xs font-semibold text-slate-700 mb-1.5">Reason for Edit (Audit Log) <span class="text-rose-600">*</span></label>
-                            <input id="edit-reason" type="text" name="reason" value="{{ old('reason') }}" required placeholder="e.g. Corrected discount, PLC charges, or customer details" class="form-control">
-                            @error('reason')
-                                <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
-                            @enderror
+                {{-- Payment Details --}}
+                <div class="pt-4 border-t border-slate-200 space-y-4">
+                    <h3 class="font-display text-sm font-bold text-[#001935]">Payment Details</h3>
+                    <div class="grid gap-4 md:grid-cols-4">
+                        <div>
+                            <label for="edit-pay-mode" class="block text-xs font-semibold text-slate-700 mb-1.5">Payment Mode <span class="text-rose-600">*</span></label>
+                            <select id="edit-pay-mode" name="payment_mode" required class="form-control">
+                                <option value="">Select Payment Mode</option>
+                                @foreach ($paymentModes as $mode)
+                                    <option value="{{ $mode }}" @selected($selectedPayMode === $mode)>{{ str_replace('_', ' ', $mode) }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="edit-pay-date" class="block text-xs font-semibold text-slate-700 mb-1.5">Payment Date <span class="text-rose-600">*</span></label>
+                            <input id="edit-pay-date" type="date" name="payment_date" value="{{ $selectedPayDate }}" required class="form-control">
+                        </div>
+
+                        <div>
+                            <label for="edit-txn-id" class="block text-xs font-semibold text-slate-700 mb-1.5">Transaction ID</label>
+                            <input id="edit-txn-id" type="text" name="transaction_id" value="{{ $selectedTxnId }}" placeholder="UTR / Cheque / Reference No" class="form-control">
+                        </div>
+
+                        <div>
+                            <label for="edit-bank" class="block text-xs font-semibold text-slate-700 mb-1.5">Select Bank</label>
+                            <select id="edit-bank" name="bank_name" class="form-control">
+                                <option value="">{{ count($banks) > 0 ? 'Select Company Bank Account' : 'No company bank added' }}</option>
+                                @foreach ($banks as $bank)
+                                    <option value="{{ $bank }}" @selected($selectedBank === $bank)>{{ $bank }}</option>
+                                @endforeach
+                            </select>
                         </div>
                     </div>
+                </div>
+
+                <div class="pt-4 border-t border-slate-200">
+                    <label for="edit-reason" class="block text-xs font-semibold text-slate-700 mb-1.5">Reason for Edit (Audit Log) <span class="text-rose-600">*</span></label>
+                    <input id="edit-reason" type="text" name="reason" value="{{ old('reason') }}" required placeholder="e.g. Corrected discount, paid amount, or customer details" class="form-control">
+                    @error('reason')
+                        <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                    @enderror
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2.5 pt-2 border-t border-slate-100">
@@ -229,9 +331,23 @@
 
     <script>
         (function () {
+            const projectData = @json($projectData);
+            const leadMap = @json($leadMap);
             const assocMap = @json($assocMap);
+            const initialBlockId = @json($selectedBlockId);
+            const initialPlotId = @json($selectedPlotId);
+
+            const leadSelect = document.getElementById('edit-lead-id');
+            const customerName = document.getElementById('edit-customer-name');
+            const mobileInput = document.getElementById('edit-mobile');
+            const emailInput = document.getElementById('edit-email');
+
             const sponsorSelect = document.getElementById('edit-sponsor-id');
             const sponsorName = document.getElementById('edit-sponsor-name');
+
+            const projectSelect = document.getElementById('edit-project');
+            const blockSelect = document.getElementById('edit-block');
+            const plotSelect = document.getElementById('edit-plot');
 
             const areaInput = document.getElementById('edit-area');
             const rateInput = document.getElementById('edit-rate');
@@ -338,10 +454,83 @@
                 }
             }
 
+            function populatePlots(preservePlotId) {
+                const pid = projectSelect.value;
+                const bid = blockSelect.value;
+                const entry = projectData[pid] || { blocks: [], plots: [] };
+                plotSelect.innerHTML = '<option value="">Select Plot</option>';
+                entry.plots
+                    .filter((pl) => !bid || String(pl.block_id) === String(bid))
+                    .forEach((pl) => {
+                        const opt = document.createElement('option');
+                        opt.value = pl.id;
+                        opt.textContent = pl.label;
+                        opt.dataset.area = pl.area;
+                        opt.dataset.rate = pl.rate;
+                        opt.dataset.plcName = pl.plc_name;
+                        opt.dataset.plcRate = pl.plc_rate;
+                        opt.dataset.plcChargeType = pl.plc_charge_type;
+                        if (preservePlotId && String(pl.id) === String(preservePlotId)) {
+                            opt.selected = true;
+                        }
+                        plotSelect.appendChild(opt);
+                    });
+            }
+
+            function populateBlocks(preserveBlockId, preservePlotId) {
+                const pid = projectSelect.value;
+                const entry = projectData[pid] || { blocks: [], plots: [] };
+                blockSelect.innerHTML = '<option value="">All Blocks</option>';
+                entry.blocks.forEach((b) => {
+                    const opt = document.createElement('option');
+                    opt.value = b.id;
+                    opt.textContent = b.name;
+                    if (preserveBlockId && String(b.id) === String(preserveBlockId)) {
+                        opt.selected = true;
+                    }
+                    blockSelect.appendChild(opt);
+                });
+                populatePlots(preservePlotId);
+            }
+
+            if (leadSelect) {
+                leadSelect.addEventListener('change', function () {
+                    const info = leadMap[leadSelect.value];
+                    if (info) {
+                        customerName.value = info.name;
+                        mobileInput.value = info.mobile;
+                        emailInput.value = info.email;
+                    }
+                });
+            }
+
             sponsorSelect.addEventListener('change', function () {
                 sponsorName.value = assocMap[sponsorSelect.value] || '';
             });
             sponsorName.value = assocMap[sponsorSelect.value] || '';
+
+            plotSelect.addEventListener('change', function () {
+                const selected = plotSelect.options[plotSelect.selectedIndex];
+                if (!selected || !selected.value) return;
+                areaInput.value = selected.dataset.area || '0';
+                rateInput.value = selected.dataset.rate || '1200';
+                const targetPlcName = (selected.dataset.plcName || '').trim().toLowerCase();
+                if (targetPlcName !== '') {
+                    const matchedOpt = Array.from(plcSelect.options).find(
+                        (opt) => opt.value.trim().toLowerCase() === targetPlcName
+                    );
+                    if (matchedOpt) {
+                        plcSelect.value = matchedOpt.value;
+                    }
+                    plcRateInput.value = selected.dataset.plcRate || '0';
+                    computePlcCharges();
+                } else {
+                    plcSelect.value = '';
+                    plcRateInput.value = '0';
+                    plcChargesInput.value = '0';
+                }
+                recalc();
+            });
 
             plcSelect.addEventListener('change', function () {
                 const selected = plcSelect.options[plcSelect.selectedIndex];
@@ -378,6 +567,14 @@
                 discountTypeSelect.addEventListener('change', recalc);
             }
 
+            projectSelect.addEventListener('change', function () {
+                populateBlocks(null, null);
+            });
+            blockSelect.addEventListener('change', function () {
+                populatePlots(null);
+            });
+
+            populateBlocks(initialBlockId, initialPlotId);
             recalc();
         })();
     </script>

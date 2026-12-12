@@ -69,11 +69,11 @@ class AssociateReferralAndTreeTest extends TestCase
 
         $overview = $this->actingAs($assocUser)->get('/associate/dashboard?tab=overview');
         $overview->assertOk();
-        $overview->assertSee('Referral Links &amp; Live Tracking', false);
+        $overview->assertSee('Associate Share Links &amp; Live Tracking', false);
         $overview->assertSee('https://wa.me/?text=', false);
         $overview->assertSee('https://t.me/share/url', false);
-        $overview->assertSee(route('register', ['ref' => $rootAssoc->referral_code]), false);
-        $overview->assertSee(route('landing', ['ref' => $rootAssoc->referral_code]), false);
+        $overview->assertSee(route('register', ['ref' => $rootAssoc->associate_code]), false);
+        $overview->assertSee(route('landing', ['ref' => $rootAssoc->associate_code]), false);
 
         $treeView = $this->actingAs($assocUser)->get('/associate/dashboard?tab=network');
         $treeView->assertOk();
@@ -125,8 +125,8 @@ class AssociateReferralAndTreeTest extends TestCase
             'referred_by_associate_id' => $rootAssoc->id,
         ]);
 
-        // Guest registers as Customer via same referral session -> attributed to SPON-ROOT
-        $this->get('/customer/register')->assertOk()->assertSee('SPON-ROOT');
+        // Guest registers as Customer via same referral session -> attributed to RE-1001
+        $this->get('/customer/register')->assertOk()->assertSee($rootAssoc->associate_code);
 
         $this->post('/customer/register', [
             'name' => 'Referred Buyer Priya',

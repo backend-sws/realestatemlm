@@ -197,6 +197,8 @@ class AssociateService extends BaseService
                 'rank_slab_id' => $data['rank_slab_id'] ?? null,
                 'father_husband_name' => $data['father_husband_name'] ?? null,
                 'gender' => $data['gender'] ?? null,
+                'religion' => $data['religion'] ?? null,
+                'caste' => $data['caste'] ?? null,
                 'address' => $data['address'] ?? null,
                 'country' => $data['country'] ?? 'India',
                 'state' => $data['state'] ?? null,

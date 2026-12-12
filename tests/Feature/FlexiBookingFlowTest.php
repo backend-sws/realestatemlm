@@ -180,6 +180,9 @@ class FlexiBookingFlowTest extends TestCase
                 'discount_value' => 10,
                 'total_amount' => 1190000,
                 'booking_amount' => 150000,
+                'paid_amount' => 150000,
+                'payment_mode' => 'UPI',
+                'payment_date' => now()->toDateString(),
                 'reason' => 'Corrected plot rate and customer mobile',
             ])
             ->assertRedirect(route('admin.bookings.ledger', ['booking_id' => $booking->booking_number]));
@@ -187,6 +190,8 @@ class FlexiBookingFlowTest extends TestCase
         $booking->refresh();
         $this->assertSame(130000.0, (float) $booking->discount_amount);
         $this->assertSame(1190000.0, $booking->netPayablePrice());
+        $this->assertSame(150000.0, $booking->totalPaidAmount());
         $this->assertSame('Ramesh Kumar Updated', $booking->lead?->name);
+        $this->assertTrue($booking->commissionEntries()->where('status', '!=', 'REVERSED')->exists());
     }
 }

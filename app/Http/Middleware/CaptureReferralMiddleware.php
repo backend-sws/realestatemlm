@@ -30,7 +30,7 @@ class CaptureReferralMiddleware
                     ->first();
 
                 if ($associate !== null) {
-                    $request->session()->put('referral_code', $associate->referral_code);
+                    $request->session()->put('referral_code', $associate->associate_code);
                     $request->session()->put('referred_by_associate_id', $associate->id);
 
                     $viewerAssociateId = Auth::user()?->associate?->id;

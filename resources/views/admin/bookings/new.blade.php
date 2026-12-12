@@ -92,6 +92,28 @@
                             <input id="booking-plot-amount" type="number" step="0.01" readonly class="form-control bg-slate-100 font-semibold text-[#034F2F]">
                         </div>
 
+                        <div class="md:col-span-2">
+                            <label for="booking-discount" class="block text-xs font-semibold text-slate-700 mb-1.5">Discount on Plot Charge</label>
+                            <div class="grid grid-cols-12 gap-2">
+                                <div class="col-span-5 sm:col-span-4">
+                                    <select id="booking-discount-type" name="discount_type" class="form-control w-full">
+                                        <option value="PERCENTAGE" @selected(old('discount_type', 'PERCENTAGE') === 'PERCENTAGE')>% (Percent)</option>
+                                        <option value="FLAT" @selected(old('discount_type') === 'FLAT')>₹ (Flat)</option>
+                                    </select>
+                                </div>
+                                <div class="col-span-7 sm:col-span-8">
+                                    <input id="booking-discount" type="number" step="0.01" min="0" name="discount_value" value="{{ old('discount_value', old('discount_amount', '0')) }}" class="form-control w-full" placeholder="0">
+                                </div>
+                            </div>
+                            <p id="booking-discount-preview" class="mt-1 text-[11px] text-slate-500">Discount: ₹0.00</p>
+                            @error('discount_value')
+                                <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                            @enderror
+                            @error('discount_amount')
+                                <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+
                         <div>
                             <label for="booking-plc-name" class="block text-xs font-semibold text-slate-700 mb-1.5">PLC Name</label>
                             <select id="booking-plc-name" name="plc_name" class="form-control">
@@ -118,39 +140,8 @@
                         </div>
 
                         <div>
-                            <label for="booking-discount" class="block text-xs font-semibold text-slate-700 mb-1.5">Discount on Plot Charge</label>
-                            <div class="grid grid-cols-12 gap-2">
-                                <div class="col-span-5">
-                                    <select id="booking-discount-type" name="discount_type" class="form-control w-full">
-                                        <option value="PERCENTAGE" @selected(old('discount_type', 'PERCENTAGE') === 'PERCENTAGE')>% (Percent)</option>
-                                        <option value="FLAT" @selected(old('discount_type') === 'FLAT')>₹ (Flat)</option>
-                                    </select>
-                                </div>
-                                <div class="col-span-7">
-                                    <input id="booking-discount" type="number" step="0.01" min="0" name="discount_value" value="{{ old('discount_value', old('discount_amount', '0')) }}" class="form-control w-full" placeholder="0">
-                                </div>
-                            </div>
-                            <p id="booking-discount-preview" class="mt-1 text-[11px] text-slate-500">Discount: ₹0.00</p>
-                            @error('discount_value')
-                                <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
-                            @enderror
-                            @error('discount_amount')
-                                <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
-                            @enderror
-                        </div>
-
-                        <div>
                             <label for="booking-total-amount" class="block text-xs font-semibold text-slate-700 mb-1.5">Net Total Amount <span class="text-rose-600">*</span></label>
                             <input id="booking-total-amount" type="number" step="0.01" min="1" name="total_amount" value="{{ old('total_amount') }}" required readonly class="form-control bg-emerald-50 font-bold text-[#034F2F]">
-                        </div>
-
-                        <div>
-                            <label for="booking-plan" class="block text-xs font-semibold text-slate-700 mb-1.5">Select Plan : <span class="text-rose-600">*</span></label>
-                            <select id="booking-plan" name="plan_name" required class="form-control">
-                                @foreach ($plans as $plan)
-                                    <option value="{{ $plan }}" @selected(old('plan_name') === $plan)>{{ $plan }}</option>
-                                @endforeach
-                            </select>
                         </div>
 
                         <div>
@@ -497,8 +488,22 @@
                 if (!selected || !selected.value) return;
                 areaInput.value = selected.dataset.area || '0';
                 rateInput.value = selected.dataset.rate || '1200';
-                if (selected.dataset.plcName) {
-                    plcSelect.value = selected.dataset.plcName;
+                const targetPlcName = (selected.dataset.plcName || '').trim().toLowerCase();
+                if (targetPlcName !== '') {
+                    const matchedOpt = Array.from(plcSelect.options).find(
+                        (opt) => opt.value.trim().toLowerCase() === targetPlcName
+                    );
+                    if (matchedOpt) {
+                        plcSelect.value = matchedOpt.value;
+                    } else {
+                        const fallbackOpt = document.createElement('option');
+                        fallbackOpt.value = selected.dataset.plcName;
+                        fallbackOpt.textContent = selected.dataset.plcName;
+                        fallbackOpt.dataset.rate = selected.dataset.plcRate || '0';
+                        fallbackOpt.dataset.chargeType = selected.dataset.plcChargeType || 'PER_SQFT';
+                        plcSelect.appendChild(fallbackOpt);
+                        plcSelect.value = fallbackOpt.value;
+                    }
                     plcRateInput.value = selected.dataset.plcRate || '0';
                     computePlcCharges();
                 } else {

@@ -97,7 +97,6 @@
                         <th scope="col">Associate ID</th>
                         <th scope="col">Name & Contact</th>
                         <th scope="col">Rank &amp; %</th>
-                        <th scope="col">Referral Code</th>
                         <th scope="col">Sponsor</th>
                         <th scope="col">KYC</th>
                         <th scope="col">Status</th>
@@ -124,7 +123,6 @@
                                     <span class="text-xs text-slate-400">—</span>
                                 @endif
                             </td>
-                            <td data-label="Referral Code"><span class="font-mono text-xs">{{ $associate->referral_code }}</span></td>
                             <td data-label="Sponsor">{{ $associate->sponsor ? $associate->sponsor->associate_code . ' (' . $associate->sponsor->user?->name . ')' : 'Company Root' }}</td>
                             <td data-label="KYC">
                                 <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $associate->kyc_status === \App\Enums\KycStatus::Verified ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800' }}">

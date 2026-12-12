@@ -157,6 +157,8 @@ class AssociateOnboardingAndKycProfileTest extends TestCase
             'email' => '',
             'state' => 'Bihar',
             'district' => 'Patna',
+            'religion' => 'Hindu',
+            'caste' => 'General',
             'pan_number' => 'ABCDE1234F',
             'password' => 'RE@123456',
         ])->assertRedirect(route('admin.associates.index'));
@@ -167,6 +169,8 @@ class AssociateOnboardingAndKycProfileTest extends TestCase
 
         $this->assertSame('Bihar', $associate->state);
         $this->assertSame('Patna', $associate->district);
+        $this->assertSame('Hindu', $associate->religion);
+        $this->assertSame('General', $associate->caste);
         $this->assertStringEndsWith('@associate.local', $associate->user->email);
 
         auth()->logout();

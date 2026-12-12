@@ -106,7 +106,7 @@ class LandingCmsService extends BaseService
             ->where('status', PlotStatus::Available->value)
             ->whereHas('project', fn ($q) => $q->whereIn('status', ['ACTIVE', 'UPCOMING']))
             ->when($projectId !== null && $projectId > 0, fn ($q) => $q->where('project_id', $projectId))
-            ->when($facing !== '', fn ($q) => $q->where('facing', $facing))
+            ->when($facing !== '', fn ($q) => $q->whereRaw('LOWER(facing) = ?', [strtolower($facing)]))
             ->when($search !== '', function ($q) use ($searchTerms): void {
                 $q->where(function ($sub) use ($searchTerms): void {
                     foreach ($searchTerms as $termWord) {

@@ -32,7 +32,7 @@
                     <div>
                         <label for="add-assoc-sponsor" class="block text-xs font-semibold text-slate-700 mb-1.5">Sponsor Id <span class="text-rose-600">*</span></label>
                         <select id="add-assoc-sponsor" name="sponsor_code" required class="form-control" data-searchable="true">
-                            <option value="">Select Sponsor (SPON-ROOT or RE-1001)</option>
+                            <option value="">Select Sponsor</option>
                             @foreach ($sponsors as $sp)
                                 @php
                                     $oldSp = strtoupper((string) old('sponsor_code'));
@@ -98,6 +98,26 @@
                             <option value="">Select Gender</option>
                             @foreach (['Male', 'Female', 'Other'] as $g)
                                 <option value="{{ $g }}" @selected(old('gender') === $g)>{{ $g }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="add-assoc-religion" class="block text-xs font-semibold text-slate-700 mb-1.5">Religion</label>
+                        <select id="add-assoc-religion" name="religion" class="form-control">
+                            <option value="">Select Religion</option>
+                            @foreach (['Hindu', 'Muslim', 'Christian', 'Sikh', 'Buddhist', 'Jain', 'Other'] as $rel)
+                                <option value="{{ $rel }}" @selected(old('religion') === $rel)>{{ $rel }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="add-assoc-caste" class="block text-xs font-semibold text-slate-700 mb-1.5">Caste</label>
+                        <select id="add-assoc-caste" name="caste" class="form-control">
+                            <option value="">Select Caste</option>
+                            @foreach (['General', 'OBC', 'SC', 'ST', 'EWS', 'Other'] as $cst)
+                                <option value="{{ $cst }}" @selected(old('caste') === $cst)>{{ $cst }}</option>
                             @endforeach
                         </select>
                     </div>

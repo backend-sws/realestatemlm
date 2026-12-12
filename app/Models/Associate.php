@@ -20,6 +20,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'rank_slab_id',
     'father_husband_name',
     'gender',
+    'religion',
+    'caste',
     'address',
     'country',
     'state',

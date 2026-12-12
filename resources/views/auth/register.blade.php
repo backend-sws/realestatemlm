@@ -16,7 +16,7 @@
                             Register Your Associate Account
                         </h1>
                         <p class="text-sm text-emerald-50/90 leading-relaxed">
-                            Every partner receives a dedicated Associate ID and Referral Link connected to an active primary Sponsor.
+                            Every partner receives a dedicated Associate ID connected to an active primary Sponsor.
                         </p>
 
                         <ul class="space-y-2.5 pt-2 text-xs text-emerald-50">
@@ -42,7 +42,7 @@
                     <div class="mb-6">
                         <p class="eyebrow">New Partner Form</p>
                         <h2 class="mt-1 font-display text-2xl font-bold text-[#001935]">Create Associate Account</h2>
-                        <p class="text-sm text-[#52606D] mt-1">Fill in your details and your sponsor's referral code below.</p>
+                        <p class="text-sm text-[#52606D] mt-1">Fill in your details and your sponsor's Associate ID below.</p>
                     </div>
 
                     @if ($errors->has('general') || $errors->has('business_rule'))
@@ -90,13 +90,13 @@
 
                         <x-ui.form-field
                             name="sponsor_code"
-                            label="Sponsor / Referral Code"
+                            label="Sponsor Associate ID"
                             type="text"
                             :value="$prefilledSponsor"
                             autocorrect="off"
                             autocapitalize="characters"
                             spellcheck="false"
-                            hint="Enter an active Associate ID or Referral Code"
+                            hint="Enter an active Associate ID (e.g. RE-1001)"
                             enterkeyhint="next"
                             required
                         />

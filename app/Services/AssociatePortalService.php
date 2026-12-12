@@ -102,13 +102,13 @@ class AssociatePortalService extends BaseService
             ->limit(30)
             ->get();
 
-        $teamInviteUrl = route('register', ['ref' => $associate->referral_code]);
-        $customerLandingUrl = route('landing', ['ref' => $associate->referral_code]);
-        $customerSignupUrl = route('customer.register', ['ref' => $associate->referral_code]);
+        $teamInviteUrl = route('register', ['ref' => $associate->associate_code]);
+        $customerLandingUrl = route('landing', ['ref' => $associate->associate_code]);
+        $customerSignupUrl = route('customer.register', ['ref' => $associate->associate_code]);
         $companyName = $settings?->company_name ?? config('app.name');
 
         $customerShareMsg = rawurlencode("Explore verified RERA plots at {$companyName}. Register or request a site visit using my advisor link: {$customerLandingUrl}");
-        $teamShareMsg = rawurlencode("Join my Real Estate Associate team at {$companyName} using my Sponsor Code ({$associate->referral_code}): {$teamInviteUrl}");
+        $teamShareMsg = rawurlencode("Join my Real Estate Associate team at {$companyName} using my Associate ID ({$associate->associate_code}): {$teamInviteUrl}");
 
         $referralStats = [
             'clicks' => (int) $associate->referral_clicks,
@@ -121,7 +121,7 @@ class AssociatePortalService extends BaseService
             'customer_signup_url' => $customerSignupUrl,
             'whatsapp_customer_url' => "https://wa.me/?text={$customerShareMsg}",
             'whatsapp_team_url' => "https://wa.me/?text={$teamShareMsg}",
-            'telegram_customer_url' => 'https://t.me/share/url?url='.rawurlencode($customerLandingUrl).'&text='.rawurlencode("Explore verified plots at {$companyName} (Ref: {$associate->referral_code})"),
+            'telegram_customer_url' => 'https://t.me/share/url?url='.rawurlencode($customerLandingUrl).'&text='.rawurlencode("Explore verified plots at {$companyName} (Associate ID: {$associate->associate_code})"),
             'facebook_customer_url' => 'https://www.facebook.com/sharer/sharer.php?u='.rawurlencode($customerLandingUrl),
             'twitter_customer_url' => 'https://twitter.com/intent/tweet?text='.$customerShareMsg,
         ];
