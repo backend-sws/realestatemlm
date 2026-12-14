@@ -10,6 +10,7 @@ use App\Models\Associate;
 use App\Models\AssociateBusinessLedger;
 use App\Models\AuditLog;
 use App\Models\CommissionLedger;
+use App\Models\CompanySettings;
 use App\Models\RankSlab;
 use App\Services\AssociateService;
 use Illuminate\Http\RedirectResponse;
@@ -28,6 +29,7 @@ class AssociateManagementController extends Controller
         return view('admin.associates.create', [
             'sponsors' => Associate::query()->with('user')->where('status', 'ACTIVE')->orderBy('associate_code')->get(),
             'rankSlabs' => RankSlab::query()->orderBy('rank_level')->get(),
+            'showLegacyBusinessFields' => (bool) (CompanySettings::query()->latest('policy_version')->value('show_legacy_business_fields') ?? true),
         ]);
     }
 

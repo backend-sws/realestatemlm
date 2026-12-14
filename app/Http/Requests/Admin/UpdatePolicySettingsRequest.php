@@ -31,6 +31,7 @@ class UpdatePolicySettingsRequest extends BaseFormRequest
             'payout_cycle' => ['required', 'string', 'in:MONTHLY,MANUAL'],
             'min_payout_threshold' => ['required', 'numeric', 'min:0'],
             'live_payout_enabled' => ['nullable', 'boolean'],
+            'show_legacy_business_fields' => ['nullable', 'boolean'],
             'reason' => ['required', 'string', 'min:5', 'max:255'],
         ];
     }

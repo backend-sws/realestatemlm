@@ -218,6 +218,7 @@
                     </div>
                 </div>
 
+                @if ($showLegacyBusinessFields)
                 <div class="pt-4 border-t border-slate-200 space-y-3">
                     <div>
                         <h3 class="font-display text-sm font-bold text-[#001935]">Prior Company Opening Business (Rewards Only)</h3>
@@ -247,6 +248,7 @@
                         </div>
                     </div>
                 </div>
+                @endif
 
                 <div class="flex flex-wrap items-center gap-2.5 pt-2 border-t border-slate-100">
                     <button type="submit" class="btn-primary">Submit</button>

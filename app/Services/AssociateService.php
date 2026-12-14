@@ -11,6 +11,7 @@ use App\Exceptions\UnauthorizedActionException;
 use App\Models\Associate;
 use App\Models\AssociateSponsorHistory;
 use App\Models\Booking;
+use App\Models\CompanySettings;
 use App\Models\User;
 use App\Support\ServiceResult;
 use App\Traits\NormalizesContact;
@@ -115,6 +116,8 @@ class AssociateService extends BaseService
                 }
             }
 
+            $allowLegacyEdit = (bool) (CompanySettings::query()->latest('policy_version')->value('show_legacy_business_fields') ?? true);
+
             $locked->update([
                 'status' => $data['status'],
                 'sponsor_id' => $newSponsorId,
@@ -141,9 +144,9 @@ class AssociateService extends BaseService
                 'bank_name' => $data['bank_name'] ?? $locked->bank_name,
                 'branch_name' => $data['branch_name'] ?? $locked->branch_name,
                 'account_type' => $data['account_type'] ?? $locked->account_type,
-                'legacy_self_business' => array_key_exists('legacy_self_business', $data) ? round((float) ($data['legacy_self_business'] ?? 0), 2) : $locked->legacy_self_business,
-                'legacy_group_business' => array_key_exists('legacy_group_business', $data) ? round((float) ($data['legacy_group_business'] ?? 0), 2) : $locked->legacy_group_business,
-                'reward_starting_rank_level' => array_key_exists('reward_starting_rank_level', $data) ? ($data['reward_starting_rank_level'] ?: null) : $locked->reward_starting_rank_level,
+                'legacy_self_business' => ($allowLegacyEdit && array_key_exists('legacy_self_business', $data)) ? round((float) ($data['legacy_self_business'] ?? 0), 2) : $locked->legacy_self_business,
+                'legacy_group_business' => ($allowLegacyEdit && array_key_exists('legacy_group_business', $data)) ? round((float) ($data['legacy_group_business'] ?? 0), 2) : $locked->legacy_group_business,
+                'reward_starting_rank_level' => ($allowLegacyEdit && array_key_exists('reward_starting_rank_level', $data)) ? ($data['reward_starting_rank_level'] ?: null) : $locked->reward_starting_rank_level,
             ]);
 
             $this->recordAudit(
@@ -193,6 +196,8 @@ class AssociateService extends BaseService
             }
 
             $before = $locked->only(['associate_code', 'status', 'sponsor_id']);
+
+            $allowLegacyEdit = (bool) (CompanySettings::query()->latest('policy_version')->value('show_legacy_business_fields') ?? true);
 
             $locked->update(['status' => 'INACTIVE']);
             if ($locked->user !== null) {
@@ -290,15 +295,17 @@ class AssociateService extends BaseService
                 'status' => 'ACTIVE',
             ]);
 
+            $allowLegacyCreate = (bool) (CompanySettings::query()->latest('policy_version')->value('show_legacy_business_fields') ?? true);
+
             $associate = Associate::query()->create([
                 'user_id' => $user->id,
                 'associate_code' => $associateCode,
                 'referral_code' => $this->generateUniqueReferralCode(),
                 'sponsor_id' => $sponsor->id,
                 'rank_slab_id' => $data['rank_slab_id'] ?? null,
-                'legacy_self_business' => round((float) ($data['legacy_self_business'] ?? 0), 2),
-                'legacy_group_business' => round((float) ($data['legacy_group_business'] ?? 0), 2),
-                'reward_starting_rank_level' => ! empty($data['reward_starting_rank_level']) ? (int) $data['reward_starting_rank_level'] : null,
+                'legacy_self_business' => $allowLegacyCreate ? round((float) ($data['legacy_self_business'] ?? 0), 2) : 0,
+                'legacy_group_business' => $allowLegacyCreate ? round((float) ($data['legacy_group_business'] ?? 0), 2) : 0,
+                'reward_starting_rank_level' => ($allowLegacyCreate && ! empty($data['reward_starting_rank_level'])) ? (int) $data['reward_starting_rank_level'] : null,
                 'father_husband_name' => $data['father_husband_name'] ?? null,
                 'gender' => $data['gender'] ?? null,
                 'religion' => $data['religion'] ?? null,
@@ -533,6 +540,8 @@ class AssociateService extends BaseService
             if ($bankInput === '' && empty($locked->bank_account_encrypted)) {
                 throw new BusinessRuleException('Bank Account Number is required for initial KYC submission.', 'BANK_ACCOUNT_REQUIRED');
             }
+
+            $allowLegacyEdit = (bool) (CompanySettings::query()->latest('policy_version')->value('show_legacy_business_fields') ?? true);
 
             $locked->update([
                 'pan_encrypted' => $panInput !== '' ? strtoupper($panInput) : $locked->pan_encrypted,

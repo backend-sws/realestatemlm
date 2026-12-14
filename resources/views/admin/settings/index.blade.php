@@ -125,6 +125,14 @@
                         <p class="text-[11px] text-emerald-800 pl-6">Keep checked so commissions become Eligible and Finance can approve &amp; release payouts.</p>
                     </div>
 
+                    <div class="rounded-xl border border-amber-200 bg-amber-50/50 p-3 space-y-1 sm:col-span-2 lg:col-span-3">
+                        <label for="s-legacy-fields" class="flex items-center gap-2.5 text-xs font-semibold text-amber-950 cursor-pointer">
+                            <input id="s-legacy-fields" name="show_legacy_business_fields" type="checkbox" value="1" @checked(old('show_legacy_business_fields', $settings->show_legacy_business_fields ?? true)) class="h-4 w-4 accent-amber-700">
+                            <span>Show Prior Company Opening Business Fields on Add / Edit Associate</span>
+                        </label>
+                        <p class="text-[11px] text-amber-800 pl-6">Uncheck and save once migrated associates are entered to hide &amp; lock Prior Self/Team Business and Rewards Start Rank fields.</p>
+                    </div>
+
                     <div class="sm:col-span-2 lg:col-span-3">
                         <label for="s-reason" class="block text-xs font-semibold text-slate-700 mb-1">Audit Reason for Policy Update *</label>
                         <input id="s-reason" name="reason" type="text" required placeholder="e.g. Owner sign-off on qualification period and payout threshold" class="form-control">

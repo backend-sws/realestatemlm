@@ -57,6 +57,7 @@ class CompanySettingsService extends BaseService
                 'payout_cycle' => $data['payout_cycle'] ?? $settings->payout_cycle,
                 'min_payout_threshold' => $data['min_payout_threshold'] ?? $settings->min_payout_threshold,
                 'live_payout_enabled' => $enableLivePayout,
+                'show_legacy_business_fields' => (bool) ($data['show_legacy_business_fields'] ?? false),
                 'approved_by' => $enableLivePayout ? $actor->id : $settings->approved_by,
                 'approved_at' => $enableLivePayout ? now() : $settings->approved_at,
             ]);

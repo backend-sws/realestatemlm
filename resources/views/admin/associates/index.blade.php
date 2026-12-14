@@ -519,30 +519,32 @@
                                     <option value="Current" @selected($associate->account_type === 'Current')>Current</option>
                                 </select>
                             </div>
-                            <div class="sm:col-span-2 rounded-xl border border-amber-200 bg-amber-50/60 p-3 space-y-3">
-                                <div class="text-xs font-bold text-amber-950">Prior Company Opening Business (Rewards Only — No Commission)</div>
-                                <div class="grid gap-3 sm:grid-cols-3">
-                                    <div>
-                                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Prior Self Business (₹)</label>
-                                        <input type="number" step="0.01" min="0" name="legacy_self_business" value="{{ (float) ($associate->legacy_self_business ?? 0) }}" class="form-control">
-                                    </div>
-                                    <div>
-                                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Prior Team Business (₹)</label>
-                                        <input type="number" step="0.01" min="0" name="legacy_group_business" value="{{ (float) ($associate->legacy_group_business ?? 0) }}" class="form-control">
-                                    </div>
-                                    <div>
-                                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Rewards Start Rank</label>
-                                        <select name="reward_starting_rank_level" class="form-control">
-                                            <option value="">Default (Rank 1+)</option>
-                                            @foreach ($rankSlabs as $slab)
-                                                <option value="{{ $slab->rank_level }}" @selected((int) $associate->reward_starting_rank_level === (int) $slab->rank_level)>
-                                                    Rank {{ $slab->rank_level }} — {{ $slab->name }}
-                                                </option>
-                                            @endforeach
-                                        </select>
+                            @if ($showLegacyBusinessFields)
+                                <div class="sm:col-span-2 rounded-xl border border-amber-200 bg-amber-50/60 p-3 space-y-3">
+                                    <div class="text-xs font-bold text-amber-950">Prior Company Opening Business (Rewards Only — No Commission)</div>
+                                    <div class="grid gap-3 sm:grid-cols-3">
+                                        <div>
+                                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Prior Self Business (₹)</label>
+                                            <input type="number" step="0.01" min="0" name="legacy_self_business" value="{{ (float) ($associate->legacy_self_business ?? 0) }}" class="form-control">
+                                        </div>
+                                        <div>
+                                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Prior Team Business (₹)</label>
+                                            <input type="number" step="0.01" min="0" name="legacy_group_business" value="{{ (float) ($associate->legacy_group_business ?? 0) }}" class="form-control">
+                                        </div>
+                                        <div>
+                                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Rewards Start Rank</label>
+                                            <select name="reward_starting_rank_level" class="form-control">
+                                                <option value="">Default (Rank 1+)</option>
+                                                @foreach ($rankSlabs as $slab)
+                                                    <option value="{{ $slab->rank_level }}" @selected((int) $associate->reward_starting_rank_level === (int) $slab->rank_level)>
+                                                        Rank {{ $slab->rank_level }} — {{ $slab->name }}
+                                                    </option>
+                                                @endforeach
+                                            </select>
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
+                            @endif
                             <div class="sm:col-span-2">
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">Reason for Change *</label>
                                 <input type="text" name="reason" required placeholder="e.g. Verified contact update per request" class="form-control">

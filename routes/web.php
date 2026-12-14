@@ -151,6 +151,7 @@ Route::prefix('admin')
             Route::patch('/associates/{associate}/kyc-decision', [AssociateManagementController::class, 'quickKycDecision'])->middleware('permission:btn.approve')->name('associates.kyc-decision');
 
             Route::post('/associates', [AssociateController::class, 'store'])->middleware('permission:btn.create')->name('associates.store');
+            Route::patch('/associates/toggle-legacy-fields', [AssociateController::class, 'toggleLegacyFields'])->middleware('role:super_admin')->name('associates.toggle-legacy-fields');
             Route::put('/associates/{associate}', [AssociateController::class, 'update'])->middleware('permission:btn.edit')->name('associates.update');
             Route::delete('/associates/{associate}', [AssociateController::class, 'destroy'])->middleware('permission:btn.delete')->name('associates.destroy');
             Route::put('/associates/{associate}/password', [AssociateController::class, 'updatePassword'])->middleware('permission:btn.edit')->name('associates.password.update');

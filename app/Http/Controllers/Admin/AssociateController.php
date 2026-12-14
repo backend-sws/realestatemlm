@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreAdminAssociateRequest;
 use App\Http\Requests\Admin\UpdateAssociateKycRequest;
 use App\Models\Associate;
+use App\Models\CompanySettings;
 use App\Models\RankSlab;
 use App\Services\AssociateService;
 use App\Services\GenealogyService;
@@ -41,6 +42,7 @@ class AssociateController extends Controller
             'kycFilter' => $kycFilter,
             'statusFilter' => $statusFilter,
             'kycStatuses' => KycStatus::cases(),
+            'showLegacyBusinessFields' => (bool) (CompanySettings::query()->latest('policy_version')->value('show_legacy_business_fields') ?? true),
         ]);
     }
 
@@ -116,6 +118,19 @@ class AssociateController extends Controller
         $result = $this->associateService->updateBasicInfo($request->user(), $associate, $validated);
 
         return $this->respondWithResult($request, $result, 'admin.associates.index');
+    }
+
+    public function toggleLegacyFields(Request $request): RedirectResponse
+    {
+        $settings = CompanySettings::query()->latest('policy_version')->firstOrFail();
+        $nextState = ! (bool) $settings->show_legacy_business_fields;
+        $settings->update(['show_legacy_business_fields' => $nextState]);
+
+        $msg = $nextState
+            ? 'Prior Company Opening Business fields are now visible on Add/Edit Associate.'
+            : 'Prior Company Opening Business fields are now hidden & locked on Add/Edit Associate.';
+
+        return back()->with('status', $msg);
     }
 
     public function destroy(Request $request, Associate $associate): RedirectResponse
