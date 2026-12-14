@@ -230,4 +230,6 @@ return [
 
     'serialization' => 'json',
 
+    'admin_idle_timeout' => (int) env('ADMIN_IDLE_TIMEOUT_SECONDS', 600),
+
 ];

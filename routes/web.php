@@ -76,7 +76,7 @@ Route::post('/impersonation/stop', [UserController::class, 'stopImpersonation'])
 
 Route::prefix('admin')
     ->name('admin.')
-    ->middleware(['auth', 'role:super_admin,sales_admin,project_manager,finance_admin,auditor'])
+    ->middleware(['auth', 'role:super_admin,sales_admin,project_manager,finance_admin,auditor', 'admin.idle'])
     ->group(function (): void {
         Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
         Route::get('/change-password', [AdminDashboardController::class, 'showChangePassword'])->name('change-password');

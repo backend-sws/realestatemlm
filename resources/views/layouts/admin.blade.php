@@ -304,5 +304,92 @@
 
     <p class="visually-hidden">Screen reader announcements</p>
     <div id="sr-notifications" class="visually-hidden" aria-live="polite"></div>
+
+    @if ($user?->canAccessAdminPanel())
+        <form id="admin-idle-logout-form" method="POST" action="{{ route('logout') }}" class="hidden">
+            @csrf
+        </form>
+        <div
+            id="admin-idle-warning"
+            class="hidden fixed bottom-4 left-4 z-50 max-w-sm rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-950 shadow-lg print:hidden"
+            role="alert"
+        >
+            <strong class="block text-amber-900">Inactivity Warning</strong>
+            <span>No activity detected. You will be automatically logged out in 1 minute. Move your mouse or press any key to stay signed in.</span>
+        </div>
+        <script>
+            (function () {
+                const timeoutMs = {{ max(60, (int) config('session.admin_idle_timeout', 600)) * 1000 }};
+                const warningLeadMs = Math.min(60000, Math.floor(timeoutMs / 2));
+                const storageKey = 'admin_last_activity_at';
+                const warningEl = document.getElementById('admin-idle-warning');
+                const logoutForm = document.getElementById('admin-idle-logout-form');
+
+                let lastActivity = Date.now();
+                let lastPersist = 0;
+                let loggedOut = false;
+
+                try {
+                    localStorage.setItem(storageKey, String(lastActivity));
+                } catch (_) {}
+
+                function markActivity() {
+                    if (loggedOut) return;
+                    const now = Date.now();
+                    lastActivity = now;
+                    if (warningEl) warningEl.classList.add('hidden');
+                    if (now - lastPersist >= 5000) {
+                        lastPersist = now;
+                        try {
+                            localStorage.setItem(storageKey, String(now));
+                        } catch (_) {}
+                    }
+                }
+
+                ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'click'].forEach(function (evt) {
+                    window.addEventListener(evt, markActivity, { passive: true });
+                });
+
+                window.addEventListener('storage', function (e) {
+                    if (e.key === storageKey && e.newValue) {
+                        const remoteTs = parseInt(e.newValue, 10);
+                        if (!isNaN(remoteTs) && remoteTs > lastActivity) {
+                            lastActivity = remoteTs;
+                            if (warningEl) warningEl.classList.add('hidden');
+                        }
+                    }
+                });
+
+                setInterval(function () {
+                    if (loggedOut) return;
+                    try {
+                        const stored = parseInt(localStorage.getItem(storageKey) || '0', 10);
+                        if (!isNaN(stored) && stored > lastActivity) {
+                            lastActivity = stored;
+                        }
+                    } catch (_) {}
+
+                    const elapsed = Date.now() - lastActivity;
+                    if (elapsed >= timeoutMs) {
+                        loggedOut = true;
+                        if (logoutForm) {
+                            logoutForm.submit();
+                        } else {
+                            window.location.href = "{{ route('login') }}";
+                        }
+                        return;
+                    }
+
+                    if (warningEl) {
+                        if (elapsed >= timeoutMs - warningLeadMs) {
+                            warningEl.classList.remove('hidden');
+                        } else {
+                            warningEl.classList.add('hidden');
+                        }
+                    }
+                }, 10000);
+            })();
+        </script>
+    @endif
 </body>
 </html>

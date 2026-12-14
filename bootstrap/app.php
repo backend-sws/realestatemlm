@@ -2,6 +2,7 @@
 
 use App\Exceptions\BusinessRuleException;
 use App\Exceptions\UnauthorizedActionException;
+use App\Http\Middleware\AdminInactivityTimeout;
 use App\Http\Middleware\CaptureReferralMiddleware;
 use App\Http\Middleware\EnsurePermission;
 use App\Http\Middleware\EnsureUserHasRole;
@@ -28,6 +29,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => EnsureUserHasRole::class,
             'permission' => EnsurePermission::class,
+            'admin.idle' => AdminInactivityTimeout::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
