@@ -22,6 +22,7 @@ use App\Models\RankSlab;
 use App\Models\RewardClaim;
 use App\Models\SupportTicket;
 use App\Models\User;
+use App\Services\RankQualificationService;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -329,6 +330,59 @@ class PhaseFiveAssociatePortalTest extends TestCase
             'id' => $assoc->id,
             'city' => 'Patna',
             'nominee_name' => 'Sunita Devi',
+        ]);
+    }
+
+    public function test_legacy_opening_business_unlocks_rewards_from_selected_rank_without_commission_or_rank_upgrade(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $superAdmin = User::query()->where('email', 'superadmin@realestatemlm.test')->firstOrFail();
+
+        $this->actingAs($superAdmin)->post(route('admin.associates.store'), [
+            'sponsor_code' => 'RE-1001',
+            'name' => 'Migrated Leader',
+            'mobile' => '9876598765',
+            'pan_number' => 'ABCDE1234F',
+            'state' => 'Bihar',
+            'district' => 'Patna',
+            'password' => 'Password@123',
+            'legacy_self_business' => 5000000,
+            'legacy_group_business' => 10000000,
+            'reward_starting_rank_level' => 3,
+        ])->assertRedirect(route('admin.associates.index'));
+
+        $migratedUser = User::query()->where('mobile', '9876598765')->firstOrFail();
+        $migratedAssoc = Associate::query()->where('user_id', $migratedUser->id)->firstOrFail();
+        $migratedAssoc->update(['kyc_status' => KycStatus::Verified]);
+
+        // 1. Rank qualification ignores legacy opening business (stays at Rank 1 / 5%)
+        $rankEval = app(RankQualificationService::class)->evaluateAssociate($migratedAssoc);
+        $this->assertSame(1, $rankEval['rank_level']);
+        $this->assertSame(5.0, $rankEval['rate']);
+
+        // 2. Associate Portal shows prior company opening business in Overview & Rewards tab
+        $this->actingAs($migratedUser)->get('/associate/dashboard?tab=overview')
+            ->assertOk()
+            ->assertSee('Prior Opening (Rewards Only)');
+
+        $this->actingAs($migratedUser)->get('/associate/dashboard?tab=rewards')
+            ->assertOk()
+            ->assertSee('Rewards Start From Rank 3')
+            ->assertSee('Starts at Rank 3');
+
+        // 3. Cannot claim Rank 1 or Rank 2 rewards (below starting rank 3)
+        $rank2Slab = RankSlab::query()->where('rank_level', 2)->whereNotNull('reward_name')->firstOrFail();
+        $this->actingAs($migratedUser)->post("/associate/rewards/{$rank2Slab->id}/claim")
+            ->assertSessionHasErrors('business_rule');
+
+        // 4. CAN claim Rank 3 reward using legacy opening business
+        $rank3Slab = RankSlab::query()->where('rank_level', 3)->whereNotNull('reward_name')->firstOrFail();
+        $this->actingAs($migratedUser)->post("/associate/rewards/{$rank3Slab->id}/claim")
+            ->assertRedirect(route('associate.dashboard', ['tab' => 'rewards']));
+
+        $this->assertDatabaseHas('reward_claims', [
+            'associate_id' => $migratedAssoc->id,
+            'rank_slab_id' => $rank3Slab->id,
         ]);
     }
 }

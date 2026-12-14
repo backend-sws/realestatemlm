@@ -42,6 +42,9 @@ class StoreAdminAssociateRequest extends BaseFormRequest
             'aadhar_number' => ['nullable', 'string', 'max:20'],
             'nominee_name' => ['nullable', 'string', 'max:150'],
             'nominee_relation' => ['nullable', 'string', 'max:80'],
+            'legacy_self_business' => ['nullable', 'numeric', 'min:0', 'max:9999999999'],
+            'legacy_group_business' => ['nullable', 'numeric', 'min:0', 'max:9999999999'],
+            'reward_starting_rank_level' => ['nullable', 'integer', 'min:1', 'max:50'],
         ];
     }
 }

@@ -220,4 +220,49 @@ class AssociateOnboardingAndKycProfileTest extends TestCase
         ])->assertRedirect(route('associate.dashboard'));
         $this->assertAuthenticatedAs($associate->user);
     }
+
+    public function test_admin_can_change_associate_sponsor_and_soft_delete_associate(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $superAdmin = User::query()->where('email', 'superadmin@realestatemlm.test')->firstOrFail();
+        $rootAssoc = Associate::query()->where('associate_code', 'RE-1001')->firstOrFail();
+        $companyAssoc = Associate::query()->where('associate_code', 'COMP-1000')->firstOrFail();
+
+        $this->actingAs($superAdmin)->post(route('admin.associates.store'), [
+            'sponsor_code' => 'RE-1001',
+            'name' => 'Wrong Sponsor Member',
+            'mobile' => '9876509999',
+            'pan_number' => 'WXYZP1234K',
+            'state' => 'Bihar',
+            'district' => 'Patna',
+            'password' => 'Password@123',
+        ])->assertRedirect(route('admin.associates.index'));
+
+        $memberUser = User::query()->where('mobile', '9876509999')->firstOrFail();
+        $member = Associate::query()->where('user_id', $memberUser->id)->firstOrFail();
+        $this->assertSame($rootAssoc->id, $member->sponsor_id);
+
+        // 1. Admin edits sponsor from RE-1001 to COMP-1000
+        $this->actingAs($superAdmin)->put(route('admin.associates.update', $member), [
+            'name' => 'Wrong Sponsor Member',
+            'mobile' => '9876509999',
+            'status' => 'ACTIVE',
+            'sponsor_id' => $companyAssoc->id,
+            'reason' => 'Corrected wrong sponsor placement',
+        ])->assertRedirect(route('admin.associates.index'));
+
+        $this->assertSame($companyAssoc->id, $member->fresh()->sponsor_id);
+        $this->assertDatabaseHas('associate_sponsor_histories', [
+            'associate_id' => $member->id,
+            'previous_sponsor_id' => $rootAssoc->id,
+            'new_sponsor_id' => $companyAssoc->id,
+        ]);
+
+        // 2. Admin soft-deletes mistakenly added associate
+        $this->actingAs($superAdmin)->delete(route('admin.associates.destroy', $member))
+            ->assertRedirect(route('admin.associates.index'));
+
+        $this->assertSoftDeleted('associates', ['id' => $member->id]);
+        $this->assertSame('INACTIVE', $memberUser->fresh()->status);
+    }
 }

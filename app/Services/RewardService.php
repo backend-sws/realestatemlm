@@ -39,11 +39,16 @@ class RewardService extends BaseService
         }
 
         $totals = $this->volumeService->totalsForAssociate($associate, $resolvedSettings->qualification_period);
-        $hasVerifiedSale = Booking::query()
-            ->where('seller_associate_id', $associate->id)
-            ->whereNull('cancelled_at')
-            ->whereNotNull('sale_verified_at')
-            ->exists();
+        $rewardSelfBusiness = round($totals['self_business'] + (float) ($associate->legacy_self_business ?? 0), 2);
+        $rewardGroupBusiness = round($totals['group_business'] + (float) ($associate->legacy_group_business ?? 0), 2);
+        $minRewardRankLevel = (int) ($associate->reward_starting_rank_level ?? 0);
+
+        $hasVerifiedSale = ((float) ($associate->legacy_self_business ?? 0) > 0.0)
+            || Booking::query()
+                ->where('seller_associate_id', $associate->id)
+                ->whereNull('cancelled_at')
+                ->whereNotNull('sale_verified_at')
+                ->exists();
 
         $existingClaims = RewardClaim::query()
             ->where('associate_id', $associate->id)
@@ -56,22 +61,30 @@ class RewardService extends BaseService
             ->orderBy('rank_level')
             ->get();
 
-        return $slabs->map(function (RankSlab $slab) use ($associate, $totals, $hasVerifiedSale, $existingClaims): array {
+        return $slabs->map(function (RankSlab $slab) use ($associate, $rewardSelfBusiness, $rewardGroupBusiness, $minRewardRankLevel, $hasVerifiedSale, $existingClaims): array {
             $claim = $existingClaims->get($slab->id);
-            $meetsGroup = $totals['group_business'] >= (float) $slab->group_business_min;
-            $meetsSelf = $totals['self_business'] >= (float) $slab->self_business_target;
+            $belowStartingRank = $minRewardRankLevel > 0 && (int) $slab->rank_level < $minRewardRankLevel;
+            $meetsGroup = $rewardGroupBusiness >= (float) $slab->group_business_min;
+            $meetsSelf = $rewardSelfBusiness >= (float) $slab->self_business_target;
             $kycVerified = $associate->isActive() && $associate->kyc_status === KycStatus::Verified;
-            $canClaim = $claim === null && $kycVerified && $hasVerifiedSale && $meetsGroup && $meetsSelf;
+            $canClaim = $claim === null && ! $belowStartingRank && $kycVerified && $hasVerifiedSale && $meetsGroup && $meetsSelf;
+
+            $statusLabel = $claim
+                ? $claim->status->label()
+                : ($belowStartingRank
+                    ? "Starts at Rank {$minRewardRankLevel}"
+                    : ($canClaim ? 'Eligible to Claim' : 'Locked'));
 
             return [
                 'slab' => $slab,
                 'claim' => $claim,
+                'below_starting_rank' => $belowStartingRank,
                 'meets_group' => $meetsGroup,
                 'meets_self' => $meetsSelf,
                 'kyc_verified' => $kycVerified,
                 'has_verified_sale' => $hasVerifiedSale,
                 'can_claim' => $canClaim,
-                'status_label' => $claim ? $claim->status->label() : ($canClaim ? 'Eligible to Claim' : 'Locked'),
+                'status_label' => $statusLabel,
             ];
         });
     }
@@ -96,20 +109,31 @@ class RewardService extends BaseService
                 throw new BusinessRuleException("Reward for {$slab->name} has already been claimed.", 'DUPLICATE_REWARD_CLAIM');
             }
 
+            $minRewardRankLevel = (int) ($lockedAssoc->reward_starting_rank_level ?? 0);
+            if ($minRewardRankLevel > 0 && (int) $slab->rank_level < $minRewardRankLevel) {
+                throw new BusinessRuleException(
+                    "Rewards for this associate start from Rank Level {$minRewardRankLevel}.",
+                    'REWARD_BELOW_STARTING_RANK',
+                );
+            }
+
             $settings = CompanySettings::query()->latest('policy_version')->firstOrFail();
             $totals = $this->volumeService->totalsForAssociate($lockedAssoc, $settings->qualification_period);
+            $rewardSelfBusiness = round($totals['self_business'] + (float) ($lockedAssoc->legacy_self_business ?? 0), 2);
+            $rewardGroupBusiness = round($totals['group_business'] + (float) ($lockedAssoc->legacy_group_business ?? 0), 2);
 
-            $hasVerifiedSale = Booking::query()
-                ->where('seller_associate_id', $lockedAssoc->id)
-                ->whereNull('cancelled_at')
-                ->whereNotNull('sale_verified_at')
-                ->exists();
+            $hasVerifiedSale = ((float) ($lockedAssoc->legacy_self_business ?? 0) > 0.0)
+                || Booking::query()
+                    ->where('seller_associate_id', $lockedAssoc->id)
+                    ->whereNull('cancelled_at')
+                    ->whereNotNull('sale_verified_at')
+                    ->exists();
 
             if (! $hasVerifiedSale) {
                 throw new BusinessRuleException('At least one verified plot sale is required before claiming rewards.', 'NO_VERIFIED_SALE');
             }
 
-            if ($totals['group_business'] < (float) $slab->group_business_min || $totals['self_business'] < (float) $slab->self_business_target) {
+            if ($rewardGroupBusiness < (float) $slab->group_business_min || $rewardSelfBusiness < (float) $slab->self_business_target) {
                 throw new BusinessRuleException(
                     "Business volume targets for {$slab->name} ({$slab->reward_name}) are not met yet.",
                     'REWARD_TARGETS_NOT_MET',
@@ -119,8 +143,8 @@ class RewardService extends BaseService
             $claim = RewardClaim::query()->create([
                 'associate_id' => $lockedAssoc->id,
                 'rank_slab_id' => $slab->id,
-                'group_business_snapshot' => $totals['group_business'],
-                'self_business_snapshot' => $totals['self_business'],
+                'group_business_snapshot' => $rewardGroupBusiness,
+                'self_business_snapshot' => $rewardSelfBusiness,
                 'status' => RewardClaimStatus::Eligible,
                 'remarks' => 'Submitted from Associate Portal',
             ]);

@@ -196,8 +196,8 @@ class PermissionService
                     ],
                     'sub.associates.report' => [
                         'label' => 'Associate Report',
-                        'description' => 'View associate list, edit profile, change password & export.',
-                        'actions' => ['view', 'edit', 'export'],
+                        'description' => 'View associate list, edit profile, delete mistake entries, change password & export.',
+                        'actions' => ['view', 'edit', 'delete', 'export'],
                     ],
                     'sub.associates.kyc' => [
                         'label' => 'Associate KYC Report',

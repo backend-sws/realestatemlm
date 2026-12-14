@@ -218,6 +218,36 @@
                     </div>
                 </div>
 
+                <div class="pt-4 border-t border-slate-200 space-y-3">
+                    <div>
+                        <h3 class="font-display text-sm font-bold text-[#001935]">Prior Company Opening Business (Rewards Only)</h3>
+                        <p class="text-[11px] text-slate-500">Optional: For associates joining from a previous company. Used strictly to unlock milestone rewards (no commission or rank promotion is calculated on this amount).</p>
+                    </div>
+                    <div class="grid gap-4 md:grid-cols-3">
+                        <div>
+                            <label for="add-assoc-legacy-self" class="block text-xs font-semibold text-slate-700 mb-1.5">Prior Self Business (₹)</label>
+                            <input id="add-assoc-legacy-self" type="number" step="0.01" min="0" name="legacy_self_business" value="{{ old('legacy_self_business', '0') }}" class="form-control">
+                        </div>
+
+                        <div>
+                            <label for="add-assoc-legacy-group" class="block text-xs font-semibold text-slate-700 mb-1.5">Prior Team / Group Business (₹)</label>
+                            <input id="add-assoc-legacy-group" type="number" step="0.01" min="0" name="legacy_group_business" value="{{ old('legacy_group_business', '0') }}" class="form-control">
+                        </div>
+
+                        <div>
+                            <label for="add-assoc-reward-rank" class="block text-xs font-semibold text-slate-700 mb-1.5">Rewards Unlock Starting Rank</label>
+                            <select id="add-assoc-reward-rank" name="reward_starting_rank_level" class="form-control">
+                                <option value="">Default (All Ranks from Rank 1)</option>
+                                @foreach ($rankSlabs as $slab)
+                                    <option value="{{ $slab->rank_level }}" @selected((int) old('reward_starting_rank_level') === (int) $slab->rank_level)>
+                                        Rank {{ $slab->rank_level }} — {{ $slab->name }} ({{ $slab->reward_name ?: 'No Reward' }})
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="flex flex-wrap items-center gap-2.5 pt-2 border-t border-slate-100">
                     <button type="submit" class="btn-primary">Submit</button>
                     <a href="{{ route('admin.associates.create') }}" class="btn-danger">Cancel</a>

@@ -10,6 +10,7 @@ use App\Exceptions\BusinessRuleException;
 use App\Exceptions\UnauthorizedActionException;
 use App\Models\Associate;
 use App\Models\AssociateSponsorHistory;
+use App\Models\Booking;
 use App\Models\User;
 use App\Support\ServiceResult;
 use App\Traits\NormalizesContact;
@@ -61,7 +62,7 @@ class AssociateService extends BaseService
             throw new UnauthorizedActionException('You do not have permission to edit Associate details.');
         }
 
-        return $this->runInTransaction(function () use ($associate, $data): ServiceResult {
+        return $this->runInTransaction(function () use ($actor, $associate, $data): ServiceResult {
             $locked = Associate::query()->with('user')->lockForUpdate()->findOrFail($associate->id);
             $user = $locked->user;
 
@@ -90,8 +91,33 @@ class AssociateService extends BaseService
                 'status' => $data['status'],
             ]);
 
+            $newSponsorId = $locked->sponsor_id;
+            if (! $locked->isLeadershipAccount() && ! empty($data['sponsor_id'])) {
+                $candidateSponsorId = (int) $data['sponsor_id'];
+                if ($candidateSponsorId !== (int) $locked->sponsor_id) {
+                    $newSponsor = Associate::query()->findOrFail($candidateSponsorId);
+                    $this->assertNoCircularHierarchy(
+                        $locked->id,
+                        $newSponsor->id,
+                        static fn (int $id): ?int => Associate::query()->whereKey($id)->value('sponsor_id'),
+                    );
+
+                    AssociateSponsorHistory::query()->create([
+                        'associate_id' => $locked->id,
+                        'previous_sponsor_id' => $locked->sponsor_id,
+                        'new_sponsor_id' => $newSponsor->id,
+                        'changed_by' => $actor->id,
+                        'approved_by' => $actor->id,
+                        'reason' => $data['reason'],
+                    ]);
+
+                    $newSponsorId = $newSponsor->id;
+                }
+            }
+
             $locked->update([
                 'status' => $data['status'],
+                'sponsor_id' => $newSponsorId,
                 'rank_slab_id' => $locked->isLeadershipAccount() ? $locked->rank_slab_id : ($data['rank_slab_id'] ?? $locked->rank_slab_id),
                 'father_husband_name' => $data['father_husband_name'] ?? $locked->father_husband_name,
                 'gender' => $data['gender'] ?? $locked->gender,
@@ -115,6 +141,9 @@ class AssociateService extends BaseService
                 'bank_name' => $data['bank_name'] ?? $locked->bank_name,
                 'branch_name' => $data['branch_name'] ?? $locked->branch_name,
                 'account_type' => $data['account_type'] ?? $locked->account_type,
+                'legacy_self_business' => array_key_exists('legacy_self_business', $data) ? round((float) ($data['legacy_self_business'] ?? 0), 2) : $locked->legacy_self_business,
+                'legacy_group_business' => array_key_exists('legacy_group_business', $data) ? round((float) ($data['legacy_group_business'] ?? 0), 2) : $locked->legacy_group_business,
+                'reward_starting_rank_level' => array_key_exists('reward_starting_rank_level', $data) ? ($data['reward_starting_rank_level'] ?: null) : $locked->reward_starting_rank_level,
             ]);
 
             $this->recordAudit(
@@ -132,6 +161,55 @@ class AssociateService extends BaseService
             );
 
             return $this->ok("Associate {$locked->associate_code} updated.", $locked->fresh());
+        });
+    }
+
+    /**
+     * Soft-delete a mistakenly added Associate when no downline, booking, or commission ledger depends on them.
+     */
+    public function softDeleteAssociate(User $actor, Associate $associate, ?string $reason = null): ServiceResult
+    {
+        if (! $actor->canAccess('module.associates.delete') && ! $actor->canAccess('sub.associates.report.delete')) {
+            throw new UnauthorizedActionException('You do not have permission to delete Associates.');
+        }
+
+        return $this->runInTransaction(function () use ($associate, $reason): ServiceResult {
+            $locked = Associate::query()->with('user')->lockForUpdate()->findOrFail($associate->id);
+
+            if ($locked->isLeadershipAccount()) {
+                throw new BusinessRuleException('Director and Company ID leadership accounts cannot be deleted.', 'LEADERSHIP_CANNOT_DELETE');
+            }
+
+            if ($locked->downlines()->exists()) {
+                throw new BusinessRuleException('Cannot delete Associate who already has downline team members.', 'ASSOCIATE_HAS_DOWNLINES');
+            }
+
+            if (Booking::query()->where('seller_associate_id', $locked->id)->exists()) {
+                throw new BusinessRuleException('Cannot delete Associate linked to plot bookings.', 'ASSOCIATE_HAS_BOOKINGS');
+            }
+
+            if ($locked->commissionLedgers()->exists()) {
+                throw new BusinessRuleException('Cannot delete Associate with commission ledger entries.', 'ASSOCIATE_HAS_COMMISSIONS');
+            }
+
+            $before = $locked->only(['associate_code', 'status', 'sponsor_id']);
+
+            $locked->update(['status' => 'INACTIVE']);
+            if ($locked->user !== null) {
+                $locked->user->update(['status' => 'INACTIVE']);
+            }
+            $locked->delete();
+
+            $this->recordAudit(
+                action: 'ASSOCIATE_SOFT_DELETED',
+                entityType: Associate::class,
+                entityId: $locked->id,
+                before: $before,
+                after: ['deleted_at' => now()->toIso8601String(), 'status' => 'INACTIVE'],
+                reason: $reason ?: "Soft-deleted associate {$locked->associate_code}",
+            );
+
+            return $this->ok("Associate {$locked->associate_code} deleted (soft-deleted).");
         });
     }
 
@@ -218,6 +296,9 @@ class AssociateService extends BaseService
                 'referral_code' => $this->generateUniqueReferralCode(),
                 'sponsor_id' => $sponsor->id,
                 'rank_slab_id' => $data['rank_slab_id'] ?? null,
+                'legacy_self_business' => round((float) ($data['legacy_self_business'] ?? 0), 2),
+                'legacy_group_business' => round((float) ($data['legacy_group_business'] ?? 0), 2),
+                'reward_starting_rank_level' => ! empty($data['reward_starting_rank_level']) ? (int) $data['reward_starting_rank_level'] : null,
                 'father_husband_name' => $data['father_husband_name'] ?? null,
                 'gender' => $data['gender'] ?? null,
                 'religion' => $data['religion'] ?? null,

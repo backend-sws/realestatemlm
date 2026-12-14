@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Crypt;
 
 #[Fillable([
@@ -21,6 +22,9 @@ use Illuminate\Support\Facades\Crypt;
     'referral_clicks',
     'sponsor_id',
     'rank_slab_id',
+    'legacy_self_business',
+    'legacy_group_business',
+    'reward_starting_rank_level',
     'leadership_type',
     'father_husband_name',
     'gender',
@@ -57,6 +61,8 @@ use Illuminate\Support\Facades\Crypt;
 #[Hidden(['pan_encrypted', 'bank_account_encrypted', 'pan_document_path', 'bank_proof_path'])]
 class Associate extends Model
 {
+    use SoftDeletes;
+
     /**
      * @return array<string, string>
      */
@@ -65,6 +71,9 @@ class Associate extends Model
         return [
             'kyc_status' => KycStatus::class,
             'date_of_birth' => 'date',
+            'legacy_self_business' => 'decimal:2',
+            'legacy_group_business' => 'decimal:2',
+            'reward_starting_rank_level' => 'integer',
             'bank_verified_at' => 'datetime',
             'contract_accepted_at' => 'datetime',
             'activated_at' => 'datetime',

@@ -79,6 +79,7 @@ class AssociateController extends Controller
             'mobile' => ['required', 'string', 'regex:/^[6-9]\d{9}$/', Rule::unique('users', 'mobile')->ignore($associate->user_id)],
             'email' => ['nullable', 'email', 'max:255', Rule::unique('users', 'email')->ignore($associate->user_id)],
             'status' => ['required', 'string', 'in:ACTIVE,INACTIVE,SUSPENDED'],
+            'sponsor_id' => ['nullable', 'integer', 'exists:associates,id'],
             'rank_slab_id' => ['nullable', 'integer', 'exists:rank_slabs,id'],
             'father_husband_name' => ['nullable', 'string', 'max:120'],
             'gender' => ['nullable', 'string', 'in:Male,Female,Other'],
@@ -102,6 +103,9 @@ class AssociateController extends Controller
             'bank_name' => ['nullable', 'string', 'max:100'],
             'branch_name' => ['nullable', 'string', 'max:120'],
             'account_type' => ['nullable', 'string', 'in:Savings,Current'],
+            'legacy_self_business' => ['nullable', 'numeric', 'min:0', 'max:9999999999'],
+            'legacy_group_business' => ['nullable', 'numeric', 'min:0', 'max:9999999999'],
+            'reward_starting_rank_level' => ['nullable', 'integer', 'min:1', 'max:50'],
             'reason' => ['required', 'string', 'min:3', 'max:255'],
         ]);
 
@@ -110,6 +114,17 @@ class AssociateController extends Controller
         }
 
         $result = $this->associateService->updateBasicInfo($request->user(), $associate, $validated);
+
+        return $this->respondWithResult($request, $result, 'admin.associates.index');
+    }
+
+    public function destroy(Request $request, Associate $associate): RedirectResponse
+    {
+        $result = $this->associateService->softDeleteAssociate(
+            $request->user(),
+            $associate,
+            $request->string('reason')->toString() ?: null,
+        );
 
         return $this->respondWithResult($request, $result, 'admin.associates.index');
     }

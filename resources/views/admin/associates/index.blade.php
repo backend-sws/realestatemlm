@@ -150,6 +150,13 @@
                                             Password
                                         </button>
                                     @endif
+                                    @if ((auth()->user()->canAccess('sub.associates.report.delete') || auth()->user()->canAccess('module.associates.delete')) && ! $associate->isLeadershipAccount())
+                                        <form method="POST" action="{{ route('admin.associates.destroy', $associate) }}" onsubmit="return confirm('Soft-delete associate {{ $associate->associate_code }}?');" class="inline">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="btn-danger btn-sm">Delete</button>
+                                        </form>
+                                    @endif
                                     <a href="{{ route('admin.associates.show', $associate) }}" class="btn-primary btn-sm">
                                         View / KYC →
                                     </a>
@@ -369,6 +376,18 @@
                             </div>
                             @unless ($associate->isLeadershipAccount())
                                 <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Sponsor</label>
+                                    <select name="sponsor_id" class="form-control">
+                                        @foreach ($sponsors as $sp)
+                                            @if ($sp->id !== $associate->id)
+                                                <option value="{{ $sp->id }}" @selected((int) $associate->sponsor_id === $sp->id)>
+                                                    {{ $sp->associate_code }} — {{ $sp->user?->name }}
+                                                </option>
+                                            @endif
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div>
                                     <label class="block text-xs font-semibold text-slate-700 mb-1">Select Level</label>
                                     <select name="rank_slab_id" class="form-control">
                                         <option value="">Select Level (Default)</option>
@@ -499,6 +518,30 @@
                                     <option value="Savings" @selected($associate->account_type === 'Savings')>Savings</option>
                                     <option value="Current" @selected($associate->account_type === 'Current')>Current</option>
                                 </select>
+                            </div>
+                            <div class="sm:col-span-2 rounded-xl border border-amber-200 bg-amber-50/60 p-3 space-y-3">
+                                <div class="text-xs font-bold text-amber-950">Prior Company Opening Business (Rewards Only — No Commission)</div>
+                                <div class="grid gap-3 sm:grid-cols-3">
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Prior Self Business (₹)</label>
+                                        <input type="number" step="0.01" min="0" name="legacy_self_business" value="{{ (float) ($associate->legacy_self_business ?? 0) }}" class="form-control">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Prior Team Business (₹)</label>
+                                        <input type="number" step="0.01" min="0" name="legacy_group_business" value="{{ (float) ($associate->legacy_group_business ?? 0) }}" class="form-control">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Rewards Start Rank</label>
+                                        <select name="reward_starting_rank_level" class="form-control">
+                                            <option value="">Default (Rank 1+)</option>
+                                            @foreach ($rankSlabs as $slab)
+                                                <option value="{{ $slab->rank_level }}" @selected((int) $associate->reward_starting_rank_level === (int) $slab->rank_level)>
+                                                    Rank {{ $slab->rank_level }} — {{ $slab->name }}
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                </div>
                             </div>
                             <div class="sm:col-span-2">
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">Reason for Change *</label>

@@ -39,6 +39,9 @@
                     <div class="text-right">
                         <div class="text-xs font-bold uppercase tracking-wider text-white/85">Total Self Business</div>
                         <div class="mt-1.5 font-display text-3xl font-extrabold">₹ {{ number_format($selfBusiness) }}</div>
+                        @if (($legacySelfBusiness ?? 0) > 0)
+                            <div class="mt-1 text-[11px] font-semibold text-white/90">+ ₹ {{ number_format($legacySelfBusiness) }} Prior Opening (Rewards Only)</div>
+                        @endif
                     </div>
                 </div>
 
@@ -47,6 +50,9 @@
                     <div class="text-right">
                         <div class="text-xs font-bold uppercase tracking-wider text-white/85">Total Group Business</div>
                         <div class="mt-1.5 font-display text-3xl font-extrabold">₹ {{ number_format($groupBusiness) }}</div>
+                        @if (($legacyGroupBusiness ?? 0) > 0)
+                            <div class="mt-1 text-[11px] font-semibold text-white/90">+ ₹ {{ number_format($legacyGroupBusiness) }} Prior Opening (Rewards Only)</div>
+                        @endif
                     </div>
                 </div>
 
@@ -624,6 +630,23 @@
         {{-- TAB 5: REWARD MILESTONE TRACKER --}}
         @if ($activeTab === 'rewards')
             <section class="space-y-4">
+                @if (($legacySelfBusiness ?? 0) > 0 || ($legacyGroupBusiness ?? 0) > 0 || ! empty($rewardStartingRankLevel))
+                    <div class="rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-xs text-amber-950 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <strong>Reward Qualifying Business:</strong>
+                            Self ₹{{ number_format($rewardSelfBusiness ?? $selfBusiness) }}
+                            <span class="text-slate-600">(Live ₹{{ number_format($selfBusiness) }} + Prior Opening ₹{{ number_format($legacySelfBusiness ?? 0) }})</span>
+                            •
+                            Team ₹{{ number_format($rewardGroupBusiness ?? $groupBusiness) }}
+                            <span class="text-slate-600">(Live ₹{{ number_format($groupBusiness) }} + Prior Opening ₹{{ number_format($legacyGroupBusiness ?? 0) }})</span>
+                        </div>
+                        @if (! empty($rewardStartingRankLevel))
+                            <span class="rounded-full bg-amber-200/70 px-2.5 py-0.5 font-bold text-amber-950">
+                                Rewards Start From Rank {{ $rewardStartingRankLevel }}
+                            </span>
+                        @endif
+                    </div>
+                @endif
                 <x-ui.table id="my-rewards-table" :caption="'Rank Milestone Rewards (Policy v' . ($settings?->policy_version ?? 1) . ')'">
                     <thead>
                         <tr>
