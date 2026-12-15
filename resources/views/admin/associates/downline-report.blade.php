@@ -45,7 +45,7 @@
             </div>
 
             <div class="p-4">
-                <x-ui.table id="downline-report-table" caption="Multi-level Downline Members">
+                <x-ui.table id="downline-report-table" data-no-pagination="true" caption="Multi-level Downline Members">
                     <thead>
                         <tr>
                             <th scope="col">Level</th>

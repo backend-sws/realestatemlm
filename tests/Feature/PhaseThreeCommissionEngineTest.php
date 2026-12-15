@@ -361,6 +361,7 @@ class PhaseThreeCommissionEngineTest extends TestCase
                 'plot_id' => $plot->id,
                 'rate_per_sqft' => 1000,
                 'total_amount' => 1000000,
+                'booking_amount' => 100000,
                 'paid_amount' => 100000,
                 'payment_mode' => 'UPI',
                 'payment_date' => now()->toDateString(),

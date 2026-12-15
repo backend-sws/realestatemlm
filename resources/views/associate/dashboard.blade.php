@@ -311,14 +311,14 @@
                 <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm flex flex-wrap items-center justify-between gap-4">
                     <div>
                         <h2 class="text-base font-bold text-slate-900">Downline Members ({{ $downlines->count() }})</h2>
-                        <p class="text-xs text-slate-600 mt-0.5">Complete multi-level downline list up to 5 levels (privacy-protected — personal contact &amp; KYC documents are hidden).</p>
+                        <p class="text-xs text-slate-600 mt-0.5">Complete multi-level downline list across all levels (privacy-protected — personal contact &amp; KYC documents are hidden).</p>
                     </div>
                     <button type="button" data-copy-text="{{ $referralStats['team_invite_url'] }}" class="btn-primary btn-sm">
                         Copy Team Invite Link
                     </button>
                 </div>
 
-                <x-ui.table id="associate-downline-table" :caption="'My Downline Network (' . $downlines->count() . ' Associates • Privacy Protected)'">
+                <x-ui.table id="associate-downline-table" data-no-pagination="true" :caption="'My Downline Network (' . $downlines->count() . ' Associates • Privacy Protected)'">
                     <thead>
                         <tr>
                             <th scope="col">S.L.</th>

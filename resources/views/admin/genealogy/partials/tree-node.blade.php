@@ -5,7 +5,7 @@
 @endphp
 
 <div class="rounded-xl border p-4 {{ $isInactiveRed ? 'border-rose-300 bg-rose-50/80' : 'border-slate-200 bg-slate-50/70' }}">
-    <details @if ($node['depth'] < 2) open @endif>
+    <details open>
         <summary class="cursor-pointer list-none flex flex-wrap items-center justify-between gap-3">
             <div class="flex flex-wrap items-center gap-3">
                 <span class="rounded-lg {{ $isInactiveRed ? 'bg-rose-700' : 'bg-emerald-900' }} px-2.5 py-1 font-mono text-xs font-bold text-white">

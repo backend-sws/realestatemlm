@@ -71,8 +71,10 @@ class GenealogyService extends BaseService
                 || str_contains(strtolower((string) $associate->user?->mobile), $searchTerm);
         };
 
-        $buildNode = function (Associate $associate, int $depth = 0) use (&$buildNode, $bySponsor, $countDescendants, $businessByAssociate, $threeMonthsCutoff): array {
-            $children = $bySponsor->get($associate->id, collect());
+        $buildNode = function (Associate $associate, int $depth = 0, array $visited = []) use (&$buildNode, $bySponsor, $countDescendants, $businessByAssociate, $threeMonthsCutoff): array {
+            $visited[$associate->id] = true;
+            $children = $bySponsor->get($associate->id, collect())
+                ->reject(static fn (Associate $child): bool => isset($visited[$child->id]));
             $totalBusiness = round((float) ($businessByAssociate->get($associate->id, 0) ?? 0), 2);
             $joinedAt = $associate->activated_at ?? $associate->created_at;
             $isInactiveRed = ! $associate->isLeadershipAccount()
@@ -87,9 +89,10 @@ class GenealogyService extends BaseService
                 'total_team_count' => $countDescendants($associate->id),
                 'total_business' => $totalBusiness,
                 'is_inactive_red' => $isInactiveRed,
-                'children' => $depth < 8
-                    ? $children->map(fn (Associate $child): array => $buildNode($child, $depth + 1))->values()->all()
-                    : [],
+                'children' => $children
+                    ->map(fn (Associate $child): array => $buildNode($child, $depth + 1, $visited))
+                    ->values()
+                    ->all(),
             ];
         };
 

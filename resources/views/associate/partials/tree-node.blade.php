@@ -1,5 +1,5 @@
 <div class="rounded-xl border {{ $node['depth'] === 0 ? 'border-emerald-300 bg-emerald-50/40' : 'border-slate-200 bg-slate-50/70' }} p-4">
-    <details @if ($node['depth'] < 2) open @endif>
+    <details open>
         <summary class="cursor-pointer list-none flex flex-wrap items-center justify-between gap-3">
             <div class="flex flex-wrap items-center gap-3">
                 <span class="rounded-lg {{ $node['depth'] === 0 ? 'bg-emerald-900 text-white' : 'bg-slate-800 text-white' }} px-2.5 py-1 font-mono text-xs font-bold">

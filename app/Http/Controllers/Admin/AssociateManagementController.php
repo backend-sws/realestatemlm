@@ -136,7 +136,7 @@ class AssociateManagementController extends Controller
                         'associate' => $child,
                         'self_business' => (float) ($child->self_business_sum ?? 0),
                     ]);
-                    if (! $directOnly && $level < 12) {
+                    if (! $directOnly) {
                         $walk($child->id, $level + 1);
                     }
                 }

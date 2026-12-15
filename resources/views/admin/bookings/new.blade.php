@@ -145,14 +145,20 @@
                         </div>
 
                         <div>
-                            <label for="booking-token-amount" class="block text-xs font-semibold text-slate-700 mb-1.5">Booking Amount</label>
-                            <input id="booking-token-amount" type="number" step="0.01" min="0" name="booking_amount" value="{{ old('booking_amount', '0') }}" class="form-control">
+                            <label for="booking-token-amount" class="block text-xs font-semibold text-slate-700 mb-1.5">Booking Amount <span class="text-rose-600">*</span></label>
+                            <input id="booking-token-amount" type="number" step="0.01" min="0" name="booking_amount" value="{{ old('booking_amount') }}" required placeholder="e.g. 50000" class="form-control">
                             <p class="mt-1 text-[11px] text-slate-500">Agreed token / booking commitment value shown on Booking Report &amp; Receipt.</p>
+                            @error('booking_amount')
+                                <p class="mt-1 text-xs font-semibold text-rose-600">{{ $message }}</p>
+                            @enderror
                         </div>
 
                         <div>
-                            <label for="booking-paid-amount" class="block text-xs font-semibold text-slate-700 mb-1.5">Paid Amount</label>
-                            <input id="booking-paid-amount" type="number" step="0.01" min="0" name="paid_amount" value="{{ old('paid_amount', '0') }}" class="form-control">
+                            <label for="booking-paid-amount" class="block text-xs font-semibold text-slate-700 mb-1.5">Paid Amount <span class="text-rose-600">*</span></label>
+                            <input id="booking-paid-amount" type="number" step="0.01" min="0" name="paid_amount" value="{{ old('paid_amount') }}" required placeholder="e.g. 50000" class="form-control">
+                            @error('paid_amount')
+                                <p class="mt-1 text-xs font-semibold text-rose-600">{{ $message }}</p>
+                            @enderror
                         </div>
                     </div>
 

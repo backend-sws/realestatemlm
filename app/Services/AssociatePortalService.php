@@ -93,9 +93,8 @@ class AssociatePortalService extends BaseService
             ])
             ->sum('amount');
 
-        $downlineDepth = $associate->isLeadershipAccount() ? 50 : 5;
-        $downlineRows = $this->getSafeDownlineList($associate, $settings, $downlineDepth);
-        $downlineTree = $this->getSafeDownlineTree($associate, $settings, $downlineDepth);
+        $downlineRows = $this->getSafeDownlineList($associate, $settings, null);
+        $downlineTree = $this->getSafeDownlineTree($associate, $settings, null);
         $referredCustomers = $this->getReferredCustomersSummary($associate);
         $referredInquiries = LandingInquiry::query()
             ->where('referred_by_associate_id', $associate->id)
@@ -376,13 +375,13 @@ class AssociatePortalService extends BaseService
      *
      * @return Collection<int, array<string, mixed>>
      */
-    public function getSafeDownlineList(Associate $root, ?CompanySettings $settings = null, int $maxDepth = 5): Collection
+    public function getSafeDownlineList(Associate $root, ?CompanySettings $settings = null, ?int $maxDepth = null): Collection
     {
         $rows = collect();
         $visited = [$root->id => true];
         $frontier = [$root->id];
 
-        for ($depth = 1; $depth <= $maxDepth && $frontier !== []; $depth++) {
+        for ($depth = 1; ($maxDepth === null || $depth <= $maxDepth) && $frontier !== []; $depth++) {
             $children = Associate::query()
                 ->with(['user:id,name', 'rankSlab:id,name,commission_rate'])
                 ->whereIn('sponsor_id', $frontier)
@@ -425,7 +424,7 @@ class AssociatePortalService extends BaseService
      *
      * @return array<string, mixed>
      */
-    public function getSafeDownlineTree(Associate $root, ?CompanySettings $settings = null, int $maxDepth = 5): array
+    public function getSafeDownlineTree(Associate $root, ?CompanySettings $settings = null, ?int $maxDepth = null): array
     {
         $nodesById = [];
         $childrenMap = [];
@@ -445,7 +444,7 @@ class AssociatePortalService extends BaseService
             'joined_at' => ($root->activated_at ?? $root->created_at)?->format('d M Y') ?? '—',
         ];
 
-        for ($depth = 1; $depth <= $maxDepth && $frontier !== []; $depth++) {
+        for ($depth = 1; ($maxDepth === null || $depth <= $maxDepth) && $frontier !== []; $depth++) {
             $children = Associate::query()
                 ->with('user:id,name')
                 ->whereIn('sponsor_id', $frontier)

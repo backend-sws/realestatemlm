@@ -1224,17 +1224,7 @@ function initGenealogyCanvases() {
         let edges = [];
         let bounds = { minX: 0, minY: 0, maxX: 300, maxY: 200 };
 
-        // Auto-collapse deeper than depth 3 only on huge trees (> 35 nodes) initially
-        const countNodes = (list) => list.reduce((acc, n) => acc + 1 + countNodes(n.children || []), 0);
-        if (countNodes(roots) > 35) {
-            const collapseDeep = (node, lvl) => {
-                if (lvl >= 2 && node.children?.length) {
-                    collapsedIds.add(node.id);
-                }
-                (node.children || []).forEach((c) => collapseDeep(c, lvl + 1));
-            };
-            roots.forEach((r) => collapseDeep(r, 0));
-        }
+        // Keep the full genealogy tree expanded by default; users can still collapse branches manually.
 
         const computeSubtreeWidth = (node) => {
             const children = collapsedIds.has(node.id) ? [] : (node.children || []);
@@ -1865,7 +1855,8 @@ function initSmartTables() {
             }
         };
 
-        if (!hasServerPagination && dataRows.length > 10 && container && container.parentElement) {
+        const noClientPagination = table.dataset.noPagination === 'true' || Boolean(table.closest('[data-no-pagination="true"]'));
+        if (!hasServerPagination && !noClientPagination && dataRows.length > 10 && container && container.parentElement) {
             pagerBar = document.createElement('div');
             pagerBar.className = 'mt-3 flex flex-wrap items-center justify-between gap-3 px-1 text-xs text-slate-600 print:hidden';
             pagerBar.innerHTML = `
