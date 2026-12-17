@@ -1480,6 +1480,25 @@
 
         {{-- TAB: BUSINESS PLAN --}}
         @if ($activeTab === 'plan')
+            @php
+                $formatIndianCompact = static function (float $amount): string {
+                    if ($amount <= 0) {
+                        return '₹0';
+                    }
+                    if ($amount >= 10000000) {
+                        $cr = rtrim(rtrim(number_format($amount / 10000000, 2, '.', ''), '0'), '.');
+
+                        return $cr . ' Crore';
+                    }
+                    if ($amount >= 100000) {
+                        $lakh = rtrim(rtrim(number_format($amount / 100000, 2, '.', ''), '0'), '.');
+
+                        return $lakh . ' Lakh';
+                    }
+
+                    return '₹' . number_format($amount);
+                };
+            @endphp
             <section class="rounded-2xl border border-emerald-200 bg-white shadow-sm overflow-hidden">
                 <div class="admin-card-header px-6 py-4">
                     <h2 class="font-display text-base font-bold">Associate Business Plan &amp; Rank Slabs</h2>
@@ -1491,9 +1510,9 @@
                             <tr>
                                 <th scope="col">Level</th>
                                 <th scope="col">Rank Name</th>
-                                <th scope="col">Group Business Min (₹)</th>
+                                <th scope="col">Group Business Min</th>
                                 <th scope="col">Commission Rate (%)</th>
-                                <th scope="col">Self Business Target (₹)</th>
+                                <th scope="col">Self Business Target</th>
                                 <th scope="col">Milestone Reward</th>
                             </tr>
                         </thead>
@@ -1502,9 +1521,9 @@
                                 <tr class="{{ $rankEval['rank_level'] === $slab->rank_level ? 'bg-[#eaf7f0] font-semibold' : '' }}">
                                     <th scope="row">Level {{ $slab->rank_level }}</th>
                                     <td data-label="Rank">{{ $slab->name }}</td>
-                                    <td data-label="Min Business">₹{{ number_format((float) $slab->group_business_min) }}</td>
+                                    <td data-label="Min Business">{{ $formatIndianCompact((float) $slab->group_business_min) }}</td>
                                     <td data-label="Rate" class="font-bold text-[#034F2F]">{{ number_format((float) $slab->commission_rate, 1) }}%</td>
-                                    <td data-label="Self Target">₹{{ number_format((float) $slab->self_business_target) }}</td>
+                                    <td data-label="Self Target">{{ $formatIndianCompact((float) $slab->self_business_target) }}</td>
                                     <td data-label="Reward">{{ $slab->reward_name ?: '—' }}</td>
                                 </tr>
                             @empty
