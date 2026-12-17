@@ -1498,6 +1498,29 @@
 
                     return '₹' . number_format($amount);
                 };
+
+                $formatIndianRange = static function (float $min, ?float $max) use ($formatIndianCompact): string {
+                    if ($max === null || $max <= $min) {
+                        return $formatIndianCompact($min) . '+';
+                    }
+
+                    $stripNum = static fn (float $v, float $div): string => rtrim(rtrim(number_format($v / $div, 2, '.', ''), '0'), '.');
+
+                    if ($min < 10000000 && $max < 10000000) {
+                        $minLabel = $min <= 0 ? '0' : $stripNum($min, 100000);
+                        $maxLabel = $stripNum($max, 100000);
+
+                        return $minLabel . ' - ' . $maxLabel . ' Lakhs';
+                    }
+
+                    if ($min >= 10000000 && $max >= 10000000) {
+                        return $stripNum($min, 10000000) . ' - ' . $stripNum($max, 10000000) . ' Crores';
+                    }
+
+                    return $formatIndianCompact($min) . ' - ' . $formatIndianCompact($max);
+                };
+
+                $slabList = $rankSlabs->values();
             @endphp
             <section class="rounded-2xl border border-emerald-200 bg-white shadow-sm overflow-hidden">
                 <div class="admin-card-header px-6 py-4">
@@ -1510,18 +1533,21 @@
                             <tr>
                                 <th scope="col">Level</th>
                                 <th scope="col">Rank Name</th>
-                                <th scope="col">Group Business Min</th>
+                                <th scope="col">Group Business Range</th>
                                 <th scope="col">Commission Rate (%)</th>
                                 <th scope="col">Self Business Target</th>
                                 <th scope="col">Milestone Reward</th>
                             </tr>
                         </thead>
                         <tbody>
-                            @forelse ($rankSlabs as $slab)
+                            @forelse ($slabList as $idx => $slab)
+                                @php
+                                    $nextSlab = $slabList->get($idx + 1);
+                                @endphp
                                 <tr class="{{ $rankEval['rank_level'] === $slab->rank_level ? 'bg-[#eaf7f0] font-semibold' : '' }}">
                                     <th scope="row">Level {{ $slab->rank_level }}</th>
                                     <td data-label="Rank">{{ $slab->name }}</td>
-                                    <td data-label="Min Business">{{ $formatIndianCompact((float) $slab->group_business_min) }}</td>
+                                    <td data-label="Group Business">{{ $formatIndianRange((float) $slab->group_business_min, $nextSlab ? (float) $nextSlab->group_business_min : null) }}</td>
                                     <td data-label="Rate" class="font-bold text-[#034F2F]">{{ number_format((float) $slab->commission_rate, 1) }}%</td>
                                     <td data-label="Self Target">{{ $formatIndianCompact((float) $slab->self_business_target) }}</td>
                                     <td data-label="Reward">{{ $slab->reward_name ?: '—' }}</td>
