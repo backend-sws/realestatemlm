@@ -172,9 +172,15 @@
                                         @endif
 
                                         @if (auth()->user()->canAccess('module.bookings.approve'))
-                                            <button type="button" command="show-modal" commandfor="verify-booking-{{ $booking->id }}" class="rounded-lg border border-orange-200 bg-orange-50 px-2.5 py-1.5 text-xs font-semibold text-[#c25500] hover:bg-orange-100 transition cursor-pointer">
-                                                Verify
-                                            </button>
+                                            @if ($booking->registry_status === 'VERIFIED' && $booking->sale_verified_at !== null)
+                                                <button type="button" command="show-modal" commandfor="verify-booking-{{ $booking->id }}" class="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 transition cursor-pointer">
+                                                    Registry Verified ✓
+                                                </button>
+                                            @else
+                                                <button type="button" command="show-modal" commandfor="verify-booking-{{ $booking->id }}" class="rounded-lg border border-orange-200 bg-orange-50 px-2.5 py-1.5 text-xs font-semibold text-[#c25500] hover:bg-orange-100 transition cursor-pointer">
+                                                    Verify Registry
+                                                </button>
+                                            @endif
                                             <button type="button" command="show-modal" commandfor="edit-booking-{{ $booking->id }}" class="btn-secondary btn-sm">
                                                 Edit Pricing
                                             </button>
