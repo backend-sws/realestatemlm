@@ -76,8 +76,13 @@
 
         {{-- Flexi Booking Report Table --}}
         <section class="rounded-2xl border border-emerald-200 bg-white shadow-xs overflow-hidden">
-            <div class="admin-card-header-soft px-5 py-3.5 flex items-center justify-between gap-3">
-                <h3 class="font-display text-sm font-bold text-[#034F2F]">Flexi Booking Report ({{ $bookings->total() }})</h3>
+            <div class="admin-card-header-soft px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-3">
+                    <h3 class="font-display text-sm font-bold text-[#034F2F]">Flexi Booking Report ({{ $bookings->total() }})</h3>
+                    <span class="rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-900">
+                        Pending Receipt Verification: ₹{{ number_format((float) ($pendingVerificationAmount ?? 0), 2) }} ({{ (int) ($pendingVerificationCount ?? 0) }})
+                    </span>
+                </div>
                 <a href="{{ route('admin.bookings.new') }}" class="btn-primary btn-sm">+ New Booking</a>
             </div>
             <div class="p-4 space-y-4">
@@ -101,6 +106,7 @@
                         @forelse ($bookings as $booking)
                             @php
                                 $paid = $booking->totalPaidAmount();
+                                $pendingAmt = (float) $booking->payments->where('verification_status', 'PENDING')->sum('paid_amount');
                                 $bal = max(0.0, $booking->netPayablePrice() - $paid);
                             @endphp
                             <tr>
@@ -125,7 +131,12 @@
                                     @endif
                                 </td>
                                 <td data-label="Booking Amt" class="font-medium text-slate-700">₹{{ number_format((float) ($booking->token_amount ?? 0), 2) }}</td>
-                                <td data-label="Paid" class="font-semibold text-emerald-700">₹{{ number_format($paid, 2) }}</td>
+                                <td data-label="Paid" class="font-semibold text-emerald-700">
+                                    <div>₹{{ number_format($paid, 2) }}</div>
+                                    @if ($pendingAmt > 0)
+                                        <div class="text-[11px] font-semibold text-amber-700">Pending Verify: ₹{{ number_format($pendingAmt, 2) }}</div>
+                                    @endif
+                                </td>
                                 <td data-label="Balance" class="font-semibold text-amber-700">
                                     ₹{{ number_format($bal, 2) }}
                                     @if ($booking->cancelled_at && (float) $booking->refund_amount > 0)

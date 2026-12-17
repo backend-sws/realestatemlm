@@ -677,11 +677,19 @@ class FlexiBookingController extends Controller
             }, 'flexi-booking-report-'.now()->format('Ymd-His').'.csv');
         }
 
+        $pendingSummary = SalePayment::query()
+            ->whereIn('booking_id', (clone $query)->select('id'))
+            ->where('verification_status', 'PENDING')
+            ->selectRaw('COUNT(*) as pending_count, COALESCE(SUM(paid_amount), 0) as pending_amount')
+            ->first();
+
         $bookings = $query->paginate(20)->withQueryString();
 
         return view('admin.bookings.report', [
             'projects' => $projects,
             'bookings' => $bookings,
+            'pendingVerificationAmount' => (float) ($pendingSummary?->pending_amount ?? 0),
+            'pendingVerificationCount' => (int) ($pendingSummary?->pending_count ?? 0),
             'fromDate' => $fromDate,
             'toDate' => $toDate,
             'bookingId' => $bookingId,

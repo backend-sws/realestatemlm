@@ -134,7 +134,15 @@ class CustomerPortalService extends BaseService
             throw new UnauthorizedActionException('Only customers can access buyer invoices here.');
         }
 
-        $booking->load(['lead', 'plot.project', 'payments.verifier', 'seller.user']);
+        $booking->load([
+            'lead',
+            'plot.project',
+            'plot.block',
+            'plot.plcCharge',
+            'payments' => fn ($q) => $q->orderBy('installment_no'),
+            'payments.verifier',
+            'seller.user',
+        ]);
 
         if (! $this->customerOwnsLead($customer, $booking->lead)) {
             throw new UnauthorizedActionException('You do not have permission to view another buyer\'s invoice.');
