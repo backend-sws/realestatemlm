@@ -31,7 +31,7 @@ class SaleEligibilityService extends BaseService
             return $booking;
         }
 
-        $totalPaid = round($booking->totalPaidAmount(), 2);
+        $totalPaid = round($booking->totalVerifiedPaidAmount(), 2);
 
         if ($totalPaid > 0.0) {
             if ($booking->eligible_at === null) {

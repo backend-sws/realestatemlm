@@ -214,6 +214,7 @@ class FlexiBookingController extends Controller
             'payment_terms' => $validated['plan_name'] ?? 'Standard Plan',
             'payment_mode' => $validated['payment_mode'],
             'bank_reference' => $validated['transaction_id'] ?? null,
+            'require_verification' => true,
         ]);
 
         if (! $result->success) {
@@ -259,9 +260,19 @@ class FlexiBookingController extends Controller
             }
         }
 
+        $pendingNote = $paidAmount > 0
+            ? ' Initial payment (₹'.number_format($paidAmount, 2).') is PENDING Super Admin verification in Booking & Registry before commission & paid balance update.'
+            : '';
+
+        $redirectUrl = $request->user()?->canAccess('sub.bookings.ledger')
+            ? route('admin.bookings.ledger', ['booking_id' => $booking->booking_number])
+            : ($request->user()?->canAccess('sub.bookings.report')
+                ? route('admin.bookings.report', ['booking_id' => $booking->booking_number])
+                : route('admin.bookings.new'));
+
         return redirect()
-            ->route('admin.bookings.ledger', ['booking_id' => $booking->booking_number])
-            ->with('status', 'Booking '.$booking->booking_number.' created successfully.'.$createdCustomerNote);
+            ->to($redirectUrl)
+            ->with('status', 'Booking '.$booking->booking_number.' created successfully.'.$pendingNote.$createdCustomerNote);
     }
 
     public function edit(Booking $booking): View|RedirectResponse
@@ -721,7 +732,7 @@ class FlexiBookingController extends Controller
         }
 
         $refundAmount = (float) ($validated['refund_amount'] ?? 0);
-        $maxRefundable = max(0.0, round($booking->totalPaidAmount() - (float) ($booking->refund_amount ?? 0), 2));
+        $maxRefundable = max(0.0, round($booking->totalVerifiedPaidAmount() - (float) ($booking->refund_amount ?? 0), 2));
         if ($refundAmount > $maxRefundable + 0.01) {
             return back()->withInput()->withErrors([
                 'refund_amount' => 'Refund amount (₹'.number_format($refundAmount, 2).') cannot exceed customer paid / remaining refundable amount (₹'.number_format($maxRefundable, 2).').',

@@ -69,6 +69,8 @@ class PaymentService extends BaseService
             ]);
 
             if ($isPending) {
+                $this->syncBookingStatusFromRecordedPayments($locked);
+
                 $this->recordAudit(
                     action: 'SALE_PAYMENT_SUBMITTED',
                     entityType: SalePayment::class,
@@ -82,7 +84,7 @@ class PaymentService extends BaseService
                     ],
                 );
 
-                return $this->ok("Payment {$payment->receipt_number} (₹".number_format($paidAmount, 2).') recorded as PENDING. Super Admin verification required to mark paid & generate commission.', $payment, 201);
+                return $this->ok("Payment {$payment->receipt_number} (₹".number_format($paidAmount, 2).') recorded as PENDING. Super Admin verification required to generate commission.', $payment, 201);
             }
 
             $this->syncBookingAfterVerifiedPayment($locked);
@@ -165,6 +167,8 @@ class PaymentService extends BaseService
                 'verified_at' => now(),
             ]);
 
+            $this->syncBookingStatusFromRecordedPayments($locked);
+
             $this->recordAudit(
                 action: 'SALE_PAYMENT_REJECTED',
                 entityType: SalePayment::class,
@@ -181,16 +185,41 @@ class PaymentService extends BaseService
         });
     }
 
-    private function syncBookingAfterVerifiedPayment(Booking $locked): void
+    private function syncBookingStatusFromRecordedPayments(Booking $locked): void
     {
-        $totalPaid = $locked->totalPaidAmount();
+        $recordedPaid = $locked->totalPaidAmount();
+        $verifiedPaid = $locked->totalVerifiedPaidAmount();
         $netPayable = $locked->netPayablePrice();
 
-        if ($totalPaid >= $netPayable && $netPayable > 0) {
+        if ($verifiedPaid >= $netPayable && $netPayable > 0 && $locked->registry_status === 'VERIFIED' && $locked->sale_verified_at !== null) {
+            $targetStatus = PlotStatus::SoldRegistered;
+        } elseif ($recordedPaid >= $netPayable && $netPayable > 0) {
+            $targetStatus = PlotStatus::FullyPaid;
+        } elseif ($recordedPaid > 0) {
+            $targetStatus = PlotStatus::PartiallyPaid;
+        } else {
+            $targetStatus = PlotStatus::Booked;
+        }
+
+        $locked->update(['status' => $targetStatus]);
+        if ($locked->plot !== null) {
+            $locked->plot->update(['status' => $targetStatus]);
+        }
+    }
+
+    private function syncBookingAfterVerifiedPayment(Booking $locked): void
+    {
+        $verifiedPaid = $locked->totalVerifiedPaidAmount();
+        $recordedPaid = $locked->totalPaidAmount();
+        $netPayable = $locked->netPayablePrice();
+
+        if ($verifiedPaid >= $netPayable && $netPayable > 0) {
             $targetStatus = $locked->registry_status === 'VERIFIED' && $locked->sale_verified_at !== null
                 ? PlotStatus::SoldRegistered
                 : PlotStatus::FullyPaid;
-        } elseif ($totalPaid > 0) {
+        } elseif ($recordedPaid >= $netPayable && $netPayable > 0) {
+            $targetStatus = PlotStatus::FullyPaid;
+        } elseif ($recordedPaid > 0) {
             $targetStatus = PlotStatus::PartiallyPaid;
         } else {
             $targetStatus = PlotStatus::Booked;

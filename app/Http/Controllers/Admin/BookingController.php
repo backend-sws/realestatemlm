@@ -52,7 +52,7 @@ class BookingController extends Controller
 
         $activeStats = Booking::query()
             ->whereNull('cancelled_at')
-            ->withSum(['payments as paid_sum' => fn ($q) => $q->whereNotIn('verification_status', ['PENDING', 'REJECTED'])], 'paid_amount')
+            ->withSum(['payments as paid_sum' => fn ($q) => $q->where(fn ($inner) => $inner->whereNull('verification_status')->orWhere('verification_status', '!=', 'REJECTED'))], 'paid_amount')
             ->get(['id', 'agreed_price', 'discount_amount', 'registry_status', 'eligible_at']);
 
         $totalBookingsCount = Booking::query()->count();
@@ -117,7 +117,7 @@ class BookingController extends Controller
         ]);
 
         $refundAmount = (float) ($validated['refund_amount'] ?? 0);
-        $maxRefundable = max(0.0, round($booking->totalPaidAmount() - (float) ($booking->refund_amount ?? 0), 2));
+        $maxRefundable = max(0.0, round($booking->totalVerifiedPaidAmount() - (float) ($booking->refund_amount ?? 0), 2));
         if ($refundAmount > $maxRefundable + 0.01) {
             return back()->withInput()->withErrors([
                 'refund_amount' => 'Refund amount (₹'.number_format($refundAmount, 2).') cannot exceed customer paid / remaining refundable amount (₹'.number_format($maxRefundable, 2).').',

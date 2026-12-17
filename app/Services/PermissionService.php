@@ -334,8 +334,13 @@ class PermissionService
                     ],
                     'sub.bookings.ledger' => [
                         'label' => 'Booking Ledger',
-                        'description' => 'View booking installment ledger, edit booking & print receipts.',
+                        'description' => 'View booking installment ledger & edit booking.',
                         'actions' => ['view', 'edit', 'export'],
+                    ],
+                    'sub.bookings.receipt' => [
+                        'label' => 'Booking & Payment Receipts',
+                        'description' => 'View, print & download booking and payment receipts (PDF).',
+                        'actions' => ['view', 'export'],
                     ],
                     'sub.bookings.registry' => [
                         'label' => 'Booking & Registry',
@@ -820,6 +825,7 @@ class PermissionService
             $routeName === 'admin.bookings.report' => 'sub.bookings.report',
             str_starts_with($routeName, 'admin.bookings.reverse') => 'sub.bookings.reverse',
             $routeName === 'admin.bookings.ledger' || str_starts_with($routeName, 'admin.bookings.edit') => 'sub.bookings.ledger',
+            str_starts_with($routeName, 'admin.bookings.receipt') => 'sub.bookings.receipt',
             str_starts_with($routeName, 'admin.bookings.') => 'sub.bookings.registry',
 
             str_starts_with($routeName, 'admin.accounts.closing') => 'sub.accounts.closing',

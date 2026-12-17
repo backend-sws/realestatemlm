@@ -103,9 +103,11 @@
                         Edit Booking
                     </a>
                 @endif
-                <button type="button" onclick="window.print()" class="btn-primary btn-sm">
-                    Print / Save PDF
-                </button>
+                @if (auth()->user()->canAccess('sub.bookings.receipt.export') || auth()->user()->canAccess('sub.bookings.receipt'))
+                    <button type="button" onclick="window.print()" class="btn-primary btn-sm">
+                        Download / Print Receipt (PDF)
+                    </button>
+                @endif
             </div>
         </div>
 
@@ -368,7 +370,10 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                @forelse ($booking->payments as $pmt)
+                                @php
+                                    $receiptPayments = $booking->payments->where('verification_status', '!=', 'REJECTED');
+                                @endphp
+                                @forelse ($receiptPayments as $pmt)
                                     <tr class="border-b border-slate-200 {{ $payment && $payment->id === $pmt->id ? 'bg-emerald-50/80 font-semibold' : '' }}">
                                         <td class="border-r border-slate-200 px-2.5 py-1.5">#{{ $pmt->installment_no }}</td>
                                         <td class="border-r border-slate-200 px-2.5 py-1.5 font-mono">{{ $pmt->receipt_number ?: '—' }}</td>
@@ -383,7 +388,7 @@
                                     </tr>
                                 @endforelse
                             </tbody>
-                            @if ($booking->payments->isNotEmpty())
+                            @if ($receiptPayments->isNotEmpty())
                                 <tfoot>
                                     <tr class="bg-slate-100/90 font-bold text-slate-900">
                                         <td colspan="5" class="px-2.5 py-1.5 text-right border-r border-slate-200">Total Payments Received</td>

@@ -81,6 +81,7 @@ class BookingService extends BaseService
                 }
 
                 $tokenAmount = (float) ($data['token_amount'] ?? 0);
+                $requireVerification = (bool) ($data['require_verification'] ?? false);
                 $bookingNumber = app(IdFormatService::class)->generate(
                     'booking',
                     fn (string $code): bool => Booking::query()->where('booking_number', $code)->exists(),
@@ -110,6 +111,8 @@ class BookingService extends BaseService
                 $lead->update(['status' => 'CONVERTED']);
 
                 if ($tokenAmount > 0) {
+                    $isInstantVerified = ! $requireVerification && $actor->canAccessAdminPanel();
+
                     SalePayment::query()->create([
                         'booking_id' => $booking->id,
                         'installment_no' => 1,
@@ -123,7 +126,9 @@ class BookingService extends BaseService
                             fn (string $code): bool => SalePayment::query()->where('receipt_number', $code)->exists(),
                         ),
                         'paid_at' => now(),
-                        'verified_by' => $actor->canAccessAdminPanel() ? $actor->id : null,
+                        'verification_status' => $isInstantVerified ? 'VERIFIED' : 'PENDING',
+                        'verified_by' => $isInstantVerified ? $actor->id : null,
+                        'verified_at' => $isInstantVerified ? now() : null,
                     ]);
 
                     if ($tokenAmount >= $booking->netPayablePrice() && $booking->netPayablePrice() > 0) {
@@ -145,10 +150,13 @@ class BookingService extends BaseService
                         'seller_associate_id' => $seller->id,
                         'agreed_price' => $agreedPrice,
                         'token_amount' => $tokenAmount,
+                        'initial_payment_status' => $tokenAmount > 0 ? ($requireVerification ? 'PENDING' : 'VERIFIED') : 'NONE',
                     ],
                 );
 
-                $this->eligibilityService->evaluate($booking);
+                if (! $requireVerification || $tokenAmount <= 0) {
+                    $this->eligibilityService->evaluate($booking);
+                }
 
                 return $this->ok("Booking {$bookingNumber} created for Plot {$plot->plot_number}.", $booking, 201);
             });
@@ -196,7 +204,7 @@ class BookingService extends BaseService
                 $updates['sale_verified_at'] = $locked->sale_verified_at ?? now();
                 $updates['sale_verified_by'] = $actor->id;
 
-                if ($registryStatus === 'VERIFIED' && $locked->totalPaidAmount() >= $locked->netPayablePrice()) {
+                if ($registryStatus === 'VERIFIED' && $locked->totalVerifiedPaidAmount() >= $locked->netPayablePrice()) {
                     $updates['status'] = PlotStatus::SoldRegistered;
                     $locked->plot->update(['status' => PlotStatus::SoldRegistered]);
                 } elseif ($registryStatus !== 'VERIFIED' && $locked->status === PlotStatus::FullyPaid) {
@@ -276,7 +284,7 @@ class BookingService extends BaseService
 
         return $this->runInTransaction(function () use ($actor, $booking, $refundAmount, $reason): ServiceResult {
             $locked = Booking::query()->with('plot')->lockForUpdate()->findOrFail($booking->id);
-            $totalPaid = $locked->totalPaidAmount();
+            $totalPaid = $locked->totalVerifiedPaidAmount();
             $commissionGenerated = $locked->totalCommissionGenerated();
             $remainingRefundable = $locked->maxRefundableAmount();
 

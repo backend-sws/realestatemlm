@@ -51,14 +51,16 @@
                                 Reverse / Refund
                             </a>
                         @endif
-                        @if ($booking->netPayablePrice() > 0 && $booking->totalPaidAmount() >= ($booking->netPayablePrice() - 0.01))
-                            <a href="{{ route('admin.bookings.receipt', ['booking' => $booking, 'final' => 1]) }}" class="btn-primary btn-sm">
-                                Final Receipt (With Discount)
-                            </a>
-                        @else
-                            <a href="{{ route('admin.bookings.receipt', ['booking' => $booking]) }}" class="btn-primary btn-sm">
-                                Print Booking Receipt
-                            </a>
+                        @if (auth()->user()->canAccess('sub.bookings.receipt') || auth()->user()->canAccess('sub.bookings.receipt.export'))
+                            @if ($booking->netPayablePrice() > 0 && $booking->totalPaidAmount() >= ($booking->netPayablePrice() - 0.01))
+                                <a href="{{ route('admin.bookings.receipt', ['booking' => $booking, 'final' => 1]) }}" class="btn-primary btn-sm">
+                                    Final Receipt (With Discount)
+                                </a>
+                            @else
+                                <a href="{{ route('admin.bookings.receipt', ['booking' => $booking]) }}" class="btn-primary btn-sm">
+                                    Download / Print Receipt
+                                </a>
+                            @endif
                         @endif
                         <span class="rounded-full px-3 py-1 text-xs font-bold {{ $booking->cancelled_at ? 'bg-rose-100 text-rose-800' : 'bg-[#eaf7f0] text-[#034F2F]' }}">
                             {{ $booking->status->label() }}
@@ -174,14 +176,40 @@
                                         <td data-label="Reference">{{ $payment->bank_reference ?: '—' }}</td>
                                         <td data-label="Amount" class="font-bold text-[#034F2F]">₹{{ number_format((float) $payment->paid_amount, 2) }}</td>
                                         <td data-label="Status">
-                                            <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
-                                                {{ $payment->verified_by ? 'Verified' : 'Recorded' }}
-                                            </span>
+                                            @php
+                                                $vStatus = (string) ($payment->verification_status ?? 'VERIFIED');
+                                            @endphp
+                                            @if ($vStatus === 'PENDING')
+                                                <div class="flex flex-wrap items-center gap-1.5">
+                                                    <span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
+                                                        Pending Verification
+                                                    </span>
+                                                    @if (auth()->user()?->hasRole(\App\Enums\UserRole::SuperAdmin))
+                                                        <form method="POST" action="{{ route('admin.bookings.payments.verify', [$booking, $payment]) }}" class="inline">
+                                                            @csrf
+                                                            @method('PATCH')
+                                                            <button type="submit" class="rounded bg-[#034F2F] px-2 py-0.5 text-[11px] font-bold text-white hover:bg-[#023b23] cursor-pointer">Verify</button>
+                                                        </form>
+                                                    @endif
+                                                </div>
+                                            @elseif ($vStatus === 'REJECTED')
+                                                <span class="rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-bold text-rose-800">
+                                                    Rejected
+                                                </span>
+                                            @else
+                                                <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                                                    Verified
+                                                </span>
+                                            @endif
                                         </td>
                                         <td data-label="Receipt">
-                                            <a href="{{ route('admin.bookings.receipt', ['booking' => $booking, 'payment' => $payment]) }}" class="text-xs font-semibold text-[#034F2F] hover:underline">
-                                                Print Receipt →
-                                            </a>
+                                            @if (auth()->user()->canAccess('sub.bookings.receipt') || auth()->user()->canAccess('sub.bookings.receipt.export'))
+                                                <a href="{{ route('admin.bookings.receipt', ['booking' => $booking, 'payment' => $payment]) }}" class="text-xs font-semibold text-[#034F2F] hover:underline">
+                                                    Download / Print Receipt →
+                                                </a>
+                                            @else
+                                                <span class="text-xs text-slate-400">—</span>
+                                            @endif
                                         </td>
                                     </tr>
                                 @empty

@@ -112,11 +112,11 @@ class BusinessVolumeService extends BaseService
                 throw new BusinessRuleException('Cancelled bookings cannot receive business volume credit.', 'BOOKING_CANCELLED');
             }
 
-            if (! $locked->isCommissionEligible() && $locked->sale_verified_at === null && $locked->totalPaidAmount() <= 0) {
+            if (! $locked->isCommissionEligible() && $locked->sale_verified_at === null && $locked->totalVerifiedPaidAmount() <= 0) {
                 throw new BusinessRuleException('Customer payment must be recorded before crediting business volume.', 'SALE_NOT_VERIFIED');
             }
 
-            $totalPaid = round($locked->totalPaidAmount(), 2);
+            $totalPaid = round($locked->totalVerifiedPaidAmount(), 2);
             $alreadyCredited = round((float) AssociateBusinessLedger::query()
                 ->where('booking_id', $locked->id)
                 ->where('associate_id', $locked->seller_associate_id)

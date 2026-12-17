@@ -97,7 +97,14 @@ class Booking extends Model
     public function totalPaidAmount(): float
     {
         return (float) $this->payments()
-            ->whereNotIn('verification_status', ['PENDING', 'REJECTED'])
+            ->where(fn ($q) => $q->whereNull('verification_status')->orWhere('verification_status', '!=', 'REJECTED'))
+            ->sum('paid_amount');
+    }
+
+    public function totalVerifiedPaidAmount(): float
+    {
+        return (float) $this->payments()
+            ->where(fn ($q) => $q->whereNull('verification_status')->orWhereNotIn('verification_status', ['PENDING', 'REJECTED']))
             ->sum('paid_amount');
     }
 
@@ -123,6 +130,6 @@ class Booking extends Model
 
     public function maxRefundableAmount(): float
     {
-        return max(0.0, round($this->totalPaidAmount() - $this->totalCommissionGenerated() - (float) ($this->refund_amount ?? 0), 2));
+        return max(0.0, round($this->totalVerifiedPaidAmount() - $this->totalCommissionGenerated() - (float) ($this->refund_amount ?? 0), 2));
     }
 }

@@ -72,10 +72,23 @@ class FlexiBookingFlowTest extends TestCase
         $booking = Booking::query()->latest('id')->firstOrFail();
         $response->assertRedirect(route('admin.bookings.ledger', ['booking_id' => $booking->booking_number]));
         $this->assertTrue(User::query()->where('mobile', '9876543219')->where('role', UserRole::Customer->value)->exists());
-        $this->assertTrue(User::query()->where('mobile', '9876543219')->where('role', UserRole::Customer->value)->exists());
         $this->assertSame(120000.0, (float) $booking->discount_amount);
         $this->assertSame(1130000.0, $booking->netPayablePrice());
+
+        // Initial payment is PENDING Super Admin verification: receipt/report shows ₹1,00,000, but verified paid is ₹0 & no commission yet
+        $firstPayment = $booking->payments()->firstOrFail();
+        $this->assertSame('PENDING', $firstPayment->verification_status);
+        $this->assertSame(100000.0, $booking->totalPaidAmount());
+        $this->assertSame(0.0, $booking->totalVerifiedPaidAmount());
+        $this->assertSame(0, $booking->commissionLedgers()->count());
+
+        // Super Admin verifies initial payment -> verified paid becomes ₹1,00,000 and ₹8,000 commission is generated
+        $this->actingAs($superAdmin)
+            ->patch(route('admin.bookings.payments.verify', [$booking, $firstPayment]))
+            ->assertRedirect(route('admin.bookings.index'));
+
         $this->assertSame(PlotStatus::PartiallyPaid, $plot->fresh()->status);
+        $this->assertSame(100000.0, $booking->fresh()->totalVerifiedPaidAmount());
 
         // 2. Booking Ledger & Receipt
         $this->actingAs($superAdmin)

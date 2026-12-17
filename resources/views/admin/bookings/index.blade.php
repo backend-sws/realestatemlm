@@ -183,14 +183,16 @@
                                         <a href="{{ route('admin.bookings.ledger', ['booking_id' => $booking->booking_number]) }}" class="btn-secondary btn-sm">
                                             Ledger
                                         </a>
-                                        @if ($booking->netPayablePrice() > 0 && $booking->totalPaidAmount() >= ($booking->netPayablePrice() - 0.01))
-                                            <a href="{{ route('admin.bookings.receipt', ['booking' => $booking, 'final' => 1]) }}" class="btn-primary btn-sm">
-                                                Final Receipt
-                                            </a>
-                                        @else
-                                            <a href="{{ route('admin.bookings.receipt', ['booking' => $booking]) }}" class="btn-secondary btn-sm">
-                                                Receipt
-                                            </a>
+                                        @if (auth()->user()->canAccess('sub.bookings.receipt') || auth()->user()->canAccess('sub.bookings.receipt.export'))
+                                            @if ($booking->netPayablePrice() > 0 && $booking->totalPaidAmount() >= ($booking->netPayablePrice() - 0.01))
+                                                <a href="{{ route('admin.bookings.receipt', ['booking' => $booking, 'final' => 1]) }}" class="btn-primary btn-sm">
+                                                    Final Receipt
+                                                </a>
+                                            @else
+                                                <a href="{{ route('admin.bookings.receipt', ['booking' => $booking]) }}" class="btn-secondary btn-sm">
+                                                    Receipt
+                                                </a>
+                                            @endif
                                         @endif
                                         @if (auth()->user()->canAccess('module.bookings.edit'))
                                             <a href="{{ route('admin.bookings.edit', ['booking' => $booking]) }}" class="btn-secondary btn-sm">

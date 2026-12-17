@@ -52,7 +52,7 @@ class CommissionEngineService extends BaseService
             );
         }
 
-        $totalPaid = round($booking->totalPaidAmount(), 2);
+        $totalPaid = round($booking->totalVerifiedPaidAmount(), 2);
         if ($totalPaid <= 0.0) {
             throw new BusinessRuleException(
                 "Booking {$booking->booking_number} has zero customer payments recorded.",
@@ -262,7 +262,7 @@ class CommissionEngineService extends BaseService
                 );
             }
 
-            $totalPaid = round($lockedBooking->totalPaidAmount(), 2);
+            $totalPaid = round($lockedBooking->totalVerifiedPaidAmount(), 2);
             $alreadyCommissioned = round((float) CommissionLedger::query()
                 ->where('booking_id', $lockedBooking->id)
                 ->where('income_type', IncomeType::Direct->value)
