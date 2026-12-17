@@ -1501,6 +1501,10 @@
 
                 $formatIndianRange = static function (float $min, ?float $max) use ($formatIndianCompact): string {
                     if ($max === null || $max <= $min) {
+                        if (abs($min - 1010000000.0) < 1.0) {
+                            return '101 - 501 Crores';
+                        }
+
                         return $formatIndianCompact($min) . '+';
                     }
 
