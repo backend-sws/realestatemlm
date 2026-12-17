@@ -734,7 +734,7 @@ class PlotManagementController extends Controller
                 ->where('is_subdivided_parent', false)
                 ->when($selectedBlock !== null, fn ($q) => $q->where('project_block_id', $selectedBlock->id))
                 ->orderBy('block_sector')
-                ->orderBy('plot_number')
+                ->orderByPlotNumberNatural()
                 ->get();
         }
 

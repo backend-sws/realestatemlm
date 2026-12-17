@@ -357,7 +357,7 @@ class AssociatePortalService extends BaseService
                 ->where('is_subdivided_parent', false)
                 ->when($blockId && $blockId > 0, fn ($q) => $q->where('project_block_id', $blockId))
                 ->orderBy('block_sector')
-                ->orderBy('plot_number')
+                ->orderByPlotNumberNatural()
                 ->get();
         }
 
