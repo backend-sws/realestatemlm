@@ -284,6 +284,14 @@ class BookingService extends BaseService
 
         return $this->runInTransaction(function () use ($actor, $booking, $refundAmount, $reason): ServiceResult {
             $locked = Booking::query()->with('plot')->lockForUpdate()->findOrFail($booking->id);
+
+            if ($locked->payments()->where('verification_status', 'PENDING')->exists()) {
+                throw new BusinessRuleException(
+                    'Please verify or reject all pending payment(s) first before cancelling or refunding this booking.',
+                    'PENDING_PAYMENTS_MUST_BE_RESOLVED_FIRST',
+                );
+            }
+
             $totalPaid = $locked->totalVerifiedPaidAmount();
             $commissionGenerated = $locked->totalCommissionGenerated();
             $remainingRefundable = $locked->maxRefundableAmount();

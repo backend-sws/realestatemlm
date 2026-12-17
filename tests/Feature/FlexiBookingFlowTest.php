@@ -186,6 +186,11 @@ class FlexiBookingFlowTest extends TestCase
         $this->assertSame(50000.0, (float) $booking->discount_amount);
         $this->assertSame(1150000.0, $booking->netPayablePrice());
 
+        $firstPayment = $booking->payments()->firstOrFail();
+        $this->actingAs($superAdmin)
+            ->patch(route('admin.bookings.payments.verify', [$booking, $firstPayment]))
+            ->assertRedirect(route('admin.bookings.index'));
+
         // Edit Booking
         $this->actingAs($superAdmin)
             ->get(route('admin.bookings.edit', $booking))
@@ -234,7 +239,8 @@ class FlexiBookingFlowTest extends TestCase
         $pendingPayment = SalePayment::query()->where('booking_id', $booking->id)->latest('id')->firstOrFail();
         $this->assertSame('PENDING', $pendingPayment->verification_status);
         $this->assertSame('HDFC Bank — Main A/C', $pendingPayment->bank_name);
-        $this->assertSame(150000.0, $booking->fresh()->totalPaidAmount());
+        $this->assertSame(250000.0, $booking->fresh()->totalPaidAmount());
+        $this->assertSame(150000.0, $booking->fresh()->totalVerifiedPaidAmount());
 
         // Non-SuperAdmin cannot verify payment
         $this->actingAs($financeAdmin)

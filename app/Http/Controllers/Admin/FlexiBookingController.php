@@ -557,12 +557,13 @@ class FlexiBookingController extends Controller
 
             $booking->refresh();
             $totalPaid = $booking->totalPaidAmount();
+            $verifiedPaid = $booking->totalVerifiedPaidAmount();
             $netPayable = $booking->netPayablePrice();
 
-            if ($totalPaid >= $netPayable && $netPayable > 0) {
-                $targetStatus = $booking->registry_status === 'VERIFIED' && $booking->sale_verified_at !== null
-                    ? PlotStatus::SoldRegistered
-                    : PlotStatus::FullyPaid;
+            if ($verifiedPaid >= $netPayable && $netPayable > 0 && $booking->registry_status === 'VERIFIED' && $booking->sale_verified_at !== null) {
+                $targetStatus = PlotStatus::SoldRegistered;
+            } elseif ($totalPaid >= $netPayable && $netPayable > 0) {
+                $targetStatus = PlotStatus::FullyPaid;
             } elseif ($totalPaid > 0) {
                 $targetStatus = PlotStatus::PartiallyPaid;
             } else {

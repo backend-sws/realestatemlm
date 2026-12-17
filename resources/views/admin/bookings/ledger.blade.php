@@ -190,6 +190,11 @@
                                                             @method('PATCH')
                                                             <button type="submit" class="rounded bg-[#034F2F] px-2 py-0.5 text-[11px] font-bold text-white hover:bg-[#023b23] cursor-pointer">Verify</button>
                                                         </form>
+                                                        <form method="POST" action="{{ route('admin.bookings.payments.reject', [$booking, $payment]) }}" class="inline">
+                                                            @csrf
+                                                            @method('PATCH')
+                                                            <button type="submit" class="rounded bg-rose-600 px-2 py-0.5 text-[11px] font-bold text-white hover:bg-rose-700 cursor-pointer">Reject</button>
+                                                        </form>
                                                     @endif
                                                 </div>
                                             @elseif ($vStatus === 'REJECTED')

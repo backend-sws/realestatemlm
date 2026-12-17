@@ -201,9 +201,15 @@
                                         @endif
 
                                         @if (auth()->user()->canAccess('module.bookings.delete'))
-                                            <button type="button" command="show-modal" commandfor="cancel-booking-{{ $booking->id }}" class="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-800 hover:bg-rose-100 transition cursor-pointer">
-                                                Cancel
-                                            </button>
+                                            @if ($pendingPayments->isNotEmpty())
+                                                <button type="button" disabled title="Please verify or reject pending payment(s) first" class="rounded-lg border border-slate-200 bg-slate-100 px-2.5 py-1.5 text-xs font-semibold text-slate-400 cursor-not-allowed">
+                                                    Cancel
+                                                </button>
+                                            @else
+                                                <button type="button" command="show-modal" commandfor="cancel-booking-{{ $booking->id }}" class="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-800 hover:bg-rose-100 transition cursor-pointer">
+                                                    Cancel
+                                                </button>
+                                            @endif
                                         @endif
                                     </div>
 
