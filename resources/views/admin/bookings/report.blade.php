@@ -150,6 +150,11 @@
                                 </td>
                                 <td data-label="Ledger">
                                     <div class="flex flex-wrap items-center gap-2">
+                                        @if ($pendingAmt > 0 && auth()->user()?->hasRole(\App\Enums\UserRole::SuperAdmin))
+                                            <a href="{{ route('admin.bookings.ledger', ['booking_id' => $booking->booking_number]) }}" class="rounded bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900 hover:bg-amber-200">
+                                                Verify / Reject
+                                            </a>
+                                        @endif
                                         <a href="{{ route('admin.bookings.ledger', ['booking_id' => $booking->booking_number]) }}" class="text-xs font-semibold text-[#EC7308] hover:underline">
                                             Ledger →
                                         </a>

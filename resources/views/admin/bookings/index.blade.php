@@ -167,7 +167,7 @@
 
                                         @if ($pendingPayments->isNotEmpty() && auth()->user()?->hasRole(\App\Enums\UserRole::SuperAdmin))
                                             <button type="button" command="show-modal" commandfor="verify-payments-{{ $booking->id }}" class="rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-[#034F2F] hover:bg-emerald-100 transition cursor-pointer">
-                                                Verify Pay ({{ $pendingPayments->count() }})
+                                                Verify / Reject Pay ({{ $pendingPayments->count() }})
                                             </button>
                                         @endif
 
