@@ -89,17 +89,17 @@
 
     {{-- Background Logo Watermark --}}
     @if (! empty($logoUrl))
-        <div class="pointer-events-none select-none z-0" style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; overflow: hidden;" aria-hidden="true">
+        <div class="pointer-events-none select-none" style="position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; overflow: hidden; pointer-events: none;" aria-hidden="true">
             <img
                 src="{{ $logoUrl }}"
                 alt=""
                 onerror="this.parentElement.style.display='none'"
-                style="width: 280px; max-width: 55%; max-height: 55%; object-fit: contain; opacity: 0.06; filter: grayscale(100%);"
+                style="width: 340px; max-width: 60%; max-height: 60%; object-fit: contain; opacity: 0.11; -webkit-print-color-adjust: exact; print-color-adjust: exact;"
             >
         </div>
     @else
-        <div class="pointer-events-none select-none absolute inset-0 flex items-center justify-center z-0" aria-hidden="true">
-            <span class="font-display text-5xl font-black uppercase tracking-[0.2em] text-slate-900 opacity-[0.04] -rotate-24">
+        <div class="pointer-events-none select-none" style="position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; overflow: hidden; pointer-events: none;" aria-hidden="true">
+            <span class="font-display text-5xl font-black uppercase tracking-[0.2em] text-slate-900" style="opacity: 0.08; transform: rotate(-24deg); -webkit-print-color-adjust: exact; print-color-adjust: exact;">
                 {{ $companyName }}
             </span>
         </div>
