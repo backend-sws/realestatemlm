@@ -76,8 +76,8 @@ class BookingService extends BaseService
 
                 $agreedPrice = (float) $data['agreed_price'];
                 $discount = (float) ($data['discount_amount'] ?? 0);
-                if ($discount > 0 && ! $actor->canAccess('module.bookings.edit')) {
-                    throw new BusinessRuleException('Discount requires Booking Edit permission.', 'DISCOUNT_APPROVAL_REQUIRED');
+                if ($discount > 0 && ! $actor->canAccess('module.bookings.create') && ! $actor->canAccess('module.bookings.edit')) {
+                    throw new BusinessRuleException('Discount requires Booking Create or Edit permission.', 'DISCOUNT_APPROVAL_REQUIRED');
                 }
 
                 $tokenAmount = (float) ($data['token_amount'] ?? 0);
