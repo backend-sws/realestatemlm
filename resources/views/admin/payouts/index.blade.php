@@ -98,7 +98,7 @@
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div>
                             <h2 class="text-base font-bold text-slate-900">Batch Statement Drill-Down — {{ $selectedBatch->batch_code }}</h2>
-                            <p class="text-xs text-slate-600">Formula check: Direct + Team + Back/Rev = Total Income; Total Income − (TDS + Proc + Loan) = Payable + Carry Forward.</p>
+                            <p class="text-xs text-slate-600">Formula check: Direct Commission + Back/Rev = Total Income; Total Income − (TDS + Proc + Loan) = Payable + Carry Forward.</p>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
                             <span class="text-xs font-semibold text-slate-600">Status: {{ $selectedBatch->status->label() }}</span>
@@ -114,7 +114,7 @@
                         <thead>
                             <tr>
                                 <th scope="col">Associate</th>
-                                <th scope="col">Direct + Team + Back</th>
+                                <th scope="col">Direct + Back/Rev</th>
                                 <th scope="col">Total Income (₹)</th>
                                 <th scope="col">TDS / Proc / Loan (₹)</th>
                                 <th scope="col">Payable / Carry Fwd (₹)</th>
@@ -129,7 +129,7 @@
                                         <div class="text-xs font-normal text-slate-500">{{ $line->associate?->user?->name }}</div>
                                     </th>
                                     <td data-label="Components" class="text-xs">
-                                        ₹{{ number_format((float) $line->direct_income, 2) }} + ₹{{ number_format((float) $line->team_income, 2) }} + ₹{{ number_format((float) $line->back_forward, 2) }}
+                                        ₹{{ number_format((float) $line->direct_income, 2) }} + ₹{{ number_format((float) $line->back_forward, 2) }}
                                     </td>
                                     <td data-label="Total" class="font-semibold">₹{{ number_format((float) $line->total_income, 2) }}</td>
                                     <td data-label="Deductions" class="text-xs space-y-0.5">

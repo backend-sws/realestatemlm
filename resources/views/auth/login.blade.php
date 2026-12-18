@@ -119,9 +119,9 @@
                         </span>
                         <span class="text-slate-300">|</span>
                         <span>
-                            Team Partner?
+                            Associate Partner?
                             <a href="{{ route('register') }}" class="font-bold text-[#C25500] hover:underline">
-                                Register with Sponsor Code
+                                Register as Associate
                             </a>
                         </span>
                     </div>

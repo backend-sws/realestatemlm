@@ -70,7 +70,7 @@
                             <th scope="col">Bookings &amp; Plots</th>
                             <th scope="col">Paid / Net (₹)</th>
                             <th scope="col">Balance Due</th>
-                            <th scope="col">Sponsor</th>
+                            <th scope="col">Associate</th>
                             <th scope="col">Actions</th>
                         </tr>
                     </thead>
@@ -127,7 +127,7 @@
                                         ₹{{ number_format($bInfo['balance_due']) }}
                                     </span>
                                 </td>
-                                <td data-label="Sponsor" class="text-xs">
+                                <td data-label="Associate" class="text-xs">
                                     {{ $customer->referredByAssociate ? $customer->referredByAssociate->associate_code : 'Direct' }}
                                 </td>
                                 <td data-label="Actions">

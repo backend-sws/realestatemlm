@@ -215,9 +215,9 @@
                     </div>
                 </div>
 
-                {{-- Customer, Sponsor & Nominee Details --}}
+                {{-- Customer, Associate & Nominee Details --}}
                 <div class="pt-4 border-t border-slate-200 space-y-4">
-                    <h3 class="font-display text-sm font-bold text-[#001935]">Customer &amp; Sponsor Details</h3>
+                    <h3 class="font-display text-sm font-bold text-[#001935]">Customer &amp; Associate Details</h3>
                     <div class="grid gap-4 md:grid-cols-2">
                         <div>
                             <label for="edit-booking-date" class="block text-xs font-semibold text-slate-700 mb-1.5">Booking Date <span class="text-rose-600">*</span></label>

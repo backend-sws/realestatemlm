@@ -73,7 +73,7 @@
                     <input name="password" type="password" required class="form-control" placeholder="Min 8 chars + number">
                 </div>
                 <div class="sm:col-span-2 lg:col-span-5 flex items-center justify-between gap-3">
-                    <span class="text-[11px] text-slate-500">Note: To add a sponsor-linked Associate, use <strong>Associates &amp; KYC</strong>.</span>
+                    <span class="text-[11px] text-slate-500">Note: To add a Direct Associate account, use <strong>Associates &amp; KYC</strong>.</span>
                     <button type="submit" class="btn-primary">Create User</button>
                 </div>
             </form>
@@ -106,7 +106,7 @@
                                 <td class="px-3 py-3">
                                     <div class="font-bold text-slate-900">{{ $u->name }} @if ($isCurrent) <span class="text-[10px] font-semibold text-emerald-700">(You)</span> @endif</div>
                                     @if ($u->associate)
-                                        <div class="text-[11px] font-mono text-emerald-800">{{ $u->associate->associate_code }} &middot; {{ $u->associate->referral_code }}</div>
+                                        <div class="text-[11px] font-mono text-emerald-800">{{ $u->associate->associate_code }}</div>
                                     @endif
                                 </td>
                                 <td class="px-3 py-3">

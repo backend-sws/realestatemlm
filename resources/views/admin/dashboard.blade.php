@@ -408,7 +408,7 @@
                             <tr>
                                 <th scope="col">ID</th>
                                 <th scope="col">Name</th>
-                                <th scope="col">Sponsor</th>
+                                <th scope="col">Rate %</th>
                                 <th scope="col">KYC</th>
                                 <th scope="col">View</th>
                             </tr>
@@ -418,7 +418,7 @@
                                 <tr>
                                     <th scope="row">{{ $associate->associate_code }}</th>
                                     <td data-label="Name">{{ $associate->user?->name }}</td>
-                                    <td data-label="Sponsor">{{ $associate->sponsor?->associate_code ?? 'Root' }}</td>
+                                    <td data-label="Rate %">{{ number_format($associate->effectiveCommissionRate(), 2) }}%</td>
                                     <td data-label="KYC">
                                         <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $associate->kyc_status->value === 'VERIFIED' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800' }}">
                                             {{ $associate->kyc_status->label() }}

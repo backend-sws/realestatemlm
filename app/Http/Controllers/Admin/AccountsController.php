@@ -522,7 +522,7 @@ class AccountsController extends Controller
         $totalDebit = (float) $transactions->where('direction', 'DEBIT')->sum('amount');
         $netBalance = round($totalCredit - $totalDebit, 2);
         $pendingCommissionLiability = (float) CommissionLedger::query()
-            ->whereIn('status', ['PENDING', 'ELIGIBLE', 'ON_HOLD', 'APPROVED'])
+            ->whereIn('status', ['PENDING', 'ELIGIBLE', 'ON_HOLD', 'APPROVED', 'PAYABLE'])
             ->sum('amount');
 
         return view('admin.accounts.transaction-report', [

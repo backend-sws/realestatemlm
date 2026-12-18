@@ -213,6 +213,7 @@ class FlexiBookingController extends Controller
             'token_amount' => $paidAmount > 0 ? $paidAmount : 0,
             'payment_terms' => $validated['plan_name'] ?? 'Standard Plan',
             'payment_mode' => $validated['payment_mode'],
+            'bank_name' => $validated['bank_name'] ?? null,
             'bank_reference' => $validated['transaction_id'] ?? null,
             'require_verification' => true,
         ]);
@@ -254,6 +255,7 @@ class FlexiBookingController extends Controller
             if ($firstPayment !== null) {
                 $firstPayment->update([
                     'payment_mode' => $validated['payment_mode'],
+                    'bank_name' => ($validated['bank_name'] ?? null) ?: $firstPayment->bank_name,
                     'bank_reference' => ($validated['transaction_id'] ?? null) ?: $firstPayment->bank_reference,
                     'paid_at' => $validated['payment_date'],
                 ]);
@@ -545,6 +547,7 @@ class FlexiBookingController extends Controller
                     'due_amount' => $paidAmountInput,
                     'paid_amount' => $paidAmountInput,
                     'payment_mode' => $paymentMode,
+                    'bank_name' => $bankName ?: $firstPayment->bank_name,
                     'bank_reference' => $transactionId ?: $firstPayment->bank_reference,
                     'paid_at' => $paymentDate,
                 ]);
@@ -553,6 +556,7 @@ class FlexiBookingController extends Controller
                 $this->paymentService->recordPayment($request->user(), $booking, [
                     'paid_amount' => $paidAmountInput,
                     'payment_mode' => $paymentMode,
+                    'bank_name' => $bankName,
                     'bank_reference' => $transactionId,
                     'paid_at' => $paymentDate,
                 ]);

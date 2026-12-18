@@ -129,6 +129,7 @@ class BookingService extends BaseService
                         'due_amount' => $tokenAmount,
                         'paid_amount' => $tokenAmount,
                         'payment_mode' => $data['payment_mode'] ?? 'BANK_TRANSFER',
+                        'bank_name' => $data['bank_name'] ?? null,
                         'bank_reference' => $data['bank_reference'] ?? null,
                         'receipt_number' => app(IdFormatService::class)->generate(
                             'receipt',

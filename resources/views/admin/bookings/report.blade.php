@@ -42,7 +42,7 @@
                         <input type="text" name="user_name" value="{{ $userName }}" placeholder="Customer name" class="form-control">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Sponsor Id :</label>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Associate Id :</label>
                         <input type="text" name="sponsor_id" value="{{ $sponsorId }}" placeholder="RE-1001..." class="form-control">
                     </div>
                     <div>
@@ -92,7 +92,7 @@
                             <th scope="col">Booking Id</th>
                             <th scope="col">Date</th>
                             <th scope="col">Customer</th>
-                            <th scope="col">Sponsor</th>
+                            <th scope="col">Associate</th>
                             <th scope="col">Project / Plot</th>
                             <th scope="col">Total</th>
                             <th scope="col">Booking Amt</th>
@@ -116,7 +116,7 @@
                                     <div class="font-semibold text-[#001935]">{{ $booking->lead?->name ?? '—' }}</div>
                                     <div class="text-[11px] text-slate-500">{{ $booking->lead?->mobile }}</div>
                                 </td>
-                                <td data-label="Sponsor">
+                                <td data-label="Associate">
                                     <div class="font-medium">{{ $booking->seller?->associate_code ?? '—' }}</div>
                                     <div class="text-[11px] text-slate-500">{{ $booking->seller?->user?->name }}</div>
                                 </td>

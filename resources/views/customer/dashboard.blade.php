@@ -51,7 +51,7 @@
                 </div>
             </section>
 
-            {{-- Personal Information & My Sponsor Summary Panels --}}
+            {{-- Personal Information & My Advisor Summary Panels --}}
             <section class="grid gap-5 lg:grid-cols-2">
                 <div class="rounded-2xl border border-orange-200 bg-white shadow-xs overflow-hidden">
                     <div style="background-color: #EC7308;" class="px-5 py-3 text-white font-display text-sm font-bold">
@@ -81,7 +81,7 @@
 
                 <div class="rounded-2xl border border-indigo-200 bg-white shadow-xs overflow-hidden">
                     <div style="background-color: #4f46e5;" class="px-5 py-3 text-white font-display text-sm font-bold">
-                        My Sponsor / Advisor &amp; Account Summary
+                        My Advisor &amp; Account Summary
                     </div>
                     <div class="p-5 text-xs">
                         <dl class="space-y-2.5">
@@ -497,7 +497,7 @@
 
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Sponsor / Advisor</label>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Assigned Advisor</label>
                             <input type="text" readonly value="{{ $customer->referredByAssociate ? $customer->referredByAssociate->associate_code . ' — ' . ($customer->referredByAssociate->user?->name ?? '') : 'Direct Company Customer' }}" class="form-control bg-slate-100 text-slate-600">
                         </div>
                         <div>

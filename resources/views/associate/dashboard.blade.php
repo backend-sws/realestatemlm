@@ -369,7 +369,6 @@
                                         <th class="px-3 py-2.5 text-left">S.N.</th>
                                         <th class="px-3 py-2.5 text-left">Period</th>
                                         <th class="px-3 py-2.5 text-right">Direct Income</th>
-                                        <th class="px-3 py-2.5 text-right">Team Income</th>
                                         <th class="px-3 py-2.5 text-right">Back Forward</th>
                                         <th class="px-3 py-2.5 text-right">Total Income</th>
                                         <th class="px-3 py-2.5 text-right">TDS</th>
@@ -389,7 +388,6 @@
                                             <td class="px-3 py-2.5 font-medium text-slate-700">{{ $loop->iteration }}</td>
                                             <td class="px-3 py-2.5 font-mono text-slate-700">{{ $line->batch?->period_end?->format('Y-m-d') ?? $line->batch?->batch_code }}</td>
                                             <td class="px-3 py-2.5 text-right">{{ number_format((float) $line->direct_income, 0, '.', '') }}</td>
-                                            <td class="px-3 py-2.5 text-right">{{ number_format((float) $line->team_income, 0, '.', '') }}</td>
                                             <td class="px-3 py-2.5 text-right">{{ number_format((float) $line->back_forward, 0, '.', '') }}</td>
                                             <td class="px-3 py-2.5 text-right font-semibold">{{ number_format((float) $line->total_income, 0, '.', '') }}</td>
                                             <td class="px-3 py-2.5 text-right">{{ number_format((float) $line->tds_amount, 0, '.', '') }}</td>
@@ -410,7 +408,7 @@
                                         </tr>
                                     @empty
                                         <tr>
-                                            <td colspan="15" class="px-3 py-8 text-center text-slate-500">No payout batches issued yet.</td>
+                                            <td colspan="14" class="px-3 py-8 text-center text-slate-500">No payout batches issued yet.</td>
                                         </tr>
                                     @endforelse
                                 </tbody>
@@ -420,7 +418,6 @@
                                             <td class="px-3 py-2.5"></td>
                                             <td class="px-3 py-2.5">Total</td>
                                             <td class="px-3 py-2.5 text-right">{{ number_format((float) $payoutLines->sum('direct_income'), 0, '.', '') }}</td>
-                                            <td class="px-3 py-2.5 text-right">{{ number_format((float) $payoutLines->sum('team_income'), 0, '.', '') }}</td>
                                             <td class="px-3 py-2.5 text-right">{{ number_format((float) $payoutLines->sum('back_forward'), 0, '.', '') }}</td>
                                             <td class="px-3 py-2.5 text-right">{{ number_format((float) $payoutLines->sum('total_income'), 0, '.', '') }}</td>
                                             <td class="px-3 py-2.5 text-right">{{ number_format((float) $payoutLines->sum('tds_amount'), 0, '.', '') }}</td>
