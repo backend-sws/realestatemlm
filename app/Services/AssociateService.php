@@ -9,13 +9,11 @@ use App\Enums\UserRole;
 use App\Exceptions\BusinessRuleException;
 use App\Exceptions\UnauthorizedActionException;
 use App\Models\Associate;
-use App\Models\AssociateSponsorHistory;
 use App\Models\Booking;
 use App\Models\CompanySettings;
 use App\Models\User;
 use App\Support\ServiceResult;
 use App\Traits\NormalizesContact;
-use App\Traits\PreventsCircularHierarchy;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -23,12 +21,11 @@ use Illuminate\Support\Facades\Storage;
 class AssociateService extends BaseService
 {
     use NormalizesContact;
-    use PreventsCircularHierarchy;
 
     public function listAssociates(?string $search = null, ?string $kycFilter = null, ?string $statusFilter = null): LengthAwarePaginator
     {
         return Associate::query()
-            ->with(['user', 'sponsor.user', 'rankSlab'])
+            ->with(['user'])
             ->when($search !== null && trim($search) !== '', function ($query) use ($search): void {
                 $term = '%'.trim($search).'%';
                 $query->where(function ($q) use ($term): void {
@@ -63,7 +60,7 @@ class AssociateService extends BaseService
             throw new UnauthorizedActionException('You do not have permission to edit Associate details.');
         }
 
-        return $this->runInTransaction(function () use ($actor, $associate, $data): ServiceResult {
+        return $this->runInTransaction(function () use ($associate, $data): ServiceResult {
             $locked = Associate::query()->with('user')->lockForUpdate()->findOrFail($associate->id);
             $user = $locked->user;
 
@@ -83,6 +80,7 @@ class AssociateService extends BaseService
                 'email' => $user->email,
                 'mobile' => $user->mobile,
                 'status' => $locked->status,
+                'commission_rate' => $locked->commission_rate,
             ];
 
             $user->update([
@@ -92,36 +90,13 @@ class AssociateService extends BaseService
                 'status' => $data['status'],
             ]);
 
-            $newSponsorId = $locked->sponsor_id;
-            if (! $locked->isLeadershipAccount() && ! empty($data['sponsor_id'])) {
-                $candidateSponsorId = (int) $data['sponsor_id'];
-                if ($candidateSponsorId !== (int) $locked->sponsor_id) {
-                    $newSponsor = Associate::query()->findOrFail($candidateSponsorId);
-                    $this->assertNoCircularHierarchy(
-                        $locked->id,
-                        $newSponsor->id,
-                        static fn (int $id): ?int => Associate::query()->whereKey($id)->value('sponsor_id'),
-                    );
-
-                    AssociateSponsorHistory::query()->create([
-                        'associate_id' => $locked->id,
-                        'previous_sponsor_id' => $locked->sponsor_id,
-                        'new_sponsor_id' => $newSponsor->id,
-                        'changed_by' => $actor->id,
-                        'approved_by' => $actor->id,
-                        'reason' => $data['reason'],
-                    ]);
-
-                    $newSponsorId = $newSponsor->id;
-                }
-            }
-
-            $allowLegacyEdit = (bool) (CompanySettings::query()->latest('policy_version')->value('show_legacy_business_fields') ?? true);
+            $newCommissionRate = array_key_exists('commission_rate', $data) && $data['commission_rate'] !== null && $data['commission_rate'] !== ''
+                ? round((float) $data['commission_rate'], 2)
+                : (float) $locked->commission_rate;
 
             $locked->update([
                 'status' => $data['status'],
-                'sponsor_id' => $newSponsorId,
-                'rank_slab_id' => $locked->isLeadershipAccount() ? $locked->rank_slab_id : ($data['rank_slab_id'] ?? $locked->rank_slab_id),
+                'commission_rate' => $newCommissionRate,
                 'father_husband_name' => $data['father_husband_name'] ?? $locked->father_husband_name,
                 'gender' => $data['gender'] ?? $locked->gender,
                 'religion' => $data['religion'] ?? $locked->religion,
@@ -144,9 +119,6 @@ class AssociateService extends BaseService
                 'bank_name' => $data['bank_name'] ?? $locked->bank_name,
                 'branch_name' => $data['branch_name'] ?? $locked->branch_name,
                 'account_type' => $data['account_type'] ?? $locked->account_type,
-                'legacy_self_business' => ($allowLegacyEdit && array_key_exists('legacy_self_business', $data)) ? round((float) ($data['legacy_self_business'] ?? 0), 2) : $locked->legacy_self_business,
-                'legacy_group_business' => ($allowLegacyEdit && array_key_exists('legacy_group_business', $data)) ? round((float) ($data['legacy_group_business'] ?? 0), 2) : $locked->legacy_group_business,
-                'reward_starting_rank_level' => ($allowLegacyEdit && array_key_exists('reward_starting_rank_level', $data)) ? ($data['reward_starting_rank_level'] ?: null) : $locked->reward_starting_rank_level,
             ]);
 
             $this->recordAudit(
@@ -159,6 +131,7 @@ class AssociateService extends BaseService
                     'email' => $user->email,
                     'mobile' => $user->mobile,
                     'status' => $locked->status,
+                    'commission_rate' => $locked->commission_rate,
                 ],
                 reason: $data['reason'],
             );
@@ -179,14 +152,6 @@ class AssociateService extends BaseService
         return $this->runInTransaction(function () use ($associate, $reason): ServiceResult {
             $locked = Associate::query()->with('user')->lockForUpdate()->findOrFail($associate->id);
 
-            if ($locked->isLeadershipAccount()) {
-                throw new BusinessRuleException('Director and Company ID leadership accounts cannot be deleted.', 'LEADERSHIP_CANNOT_DELETE');
-            }
-
-            if ($locked->downlines()->exists()) {
-                throw new BusinessRuleException('Cannot delete Associate who already has downline team members.', 'ASSOCIATE_HAS_DOWNLINES');
-            }
-
             if (Booking::query()->where('seller_associate_id', $locked->id)->exists()) {
                 throw new BusinessRuleException('Cannot delete Associate linked to plot bookings.', 'ASSOCIATE_HAS_BOOKINGS');
             }
@@ -195,9 +160,7 @@ class AssociateService extends BaseService
                 throw new BusinessRuleException('Cannot delete Associate with commission ledger entries.', 'ASSOCIATE_HAS_COMMISSIONS');
             }
 
-            $before = $locked->only(['associate_code', 'status', 'sponsor_id']);
-
-            $allowLegacyEdit = (bool) (CompanySettings::query()->latest('policy_version')->value('show_legacy_business_fields') ?? true);
+            $before = $locked->only(['associate_code', 'status']);
 
             $locked->update(['status' => 'INACTIVE']);
             if ($locked->user !== null) {
@@ -253,9 +216,9 @@ class AssociateService extends BaseService
     }
 
     /**
-     * Create an Associate from the Admin panel under an active sponsor (zero joining payout).
+     * Create a direct Associate from the Admin panel (zero joining payout).
      *
-     * @param  array{name: string, email: string, mobile: string, sponsor_code: string, password: string}  $data
+     * @param  array<string, mixed>  $data
      */
     public function createAssociateByAdmin(User $actor, array $data): ServiceResult
     {
@@ -275,16 +238,10 @@ class AssociateService extends BaseService
                 throw new BusinessRuleException('Enter a valid 10-digit Indian mobile number.', 'INVALID_MOBILE');
             }
 
-            $sponsorCode = strtoupper(trim($data['sponsor_code']));
-            $sponsor = Associate::query()
-                ->with('user')
-                ->where('referral_code', $sponsorCode)
-                ->orWhere('associate_code', $sponsorCode)
-                ->first();
-
-            if ($sponsor === null || ! $sponsor->isActive() || $sponsor->user === null || ! $sponsor->user->isActive()) {
-                throw new BusinessRuleException('Unknown or inactive sponsor code.', 'INVALID_SPONSOR');
-            }
+            $defaultRate = (float) (CompanySettings::current()->default_commission_rate ?? 5.0);
+            $commissionRate = array_key_exists('commission_rate', $data) && $data['commission_rate'] !== null && $data['commission_rate'] !== ''
+                ? round((float) $data['commission_rate'], 2)
+                : round($defaultRate, 2);
 
             $user = User::query()->create([
                 'name' => trim($data['name']),
@@ -295,17 +252,12 @@ class AssociateService extends BaseService
                 'status' => 'ACTIVE',
             ]);
 
-            $allowLegacyCreate = (bool) (CompanySettings::query()->latest('policy_version')->value('show_legacy_business_fields') ?? true);
-
             $associate = Associate::query()->create([
                 'user_id' => $user->id,
                 'associate_code' => $associateCode,
                 'referral_code' => $this->generateUniqueReferralCode(),
-                'sponsor_id' => $sponsor->id,
-                'rank_slab_id' => $data['rank_slab_id'] ?? null,
-                'legacy_self_business' => $allowLegacyCreate ? round((float) ($data['legacy_self_business'] ?? 0), 2) : 0,
-                'legacy_group_business' => $allowLegacyCreate ? round((float) ($data['legacy_group_business'] ?? 0), 2) : 0,
-                'reward_starting_rank_level' => ($allowLegacyCreate && ! empty($data['reward_starting_rank_level'])) ? (int) $data['reward_starting_rank_level'] : null,
+                'sponsor_id' => null,
+                'commission_rate' => $commissionRate,
                 'father_husband_name' => $data['father_husband_name'] ?? null,
                 'gender' => $data['gender'] ?? null,
                 'religion' => $data['religion'] ?? null,
@@ -327,26 +279,15 @@ class AssociateService extends BaseService
                 'activated_at' => now(),
             ]);
 
-            $this->assertNoCircularHierarchy(
-                $associate->id,
-                $sponsor->id,
-                static fn (int $id): ?int => Associate::query()->whereKey($id)->value('sponsor_id'),
-            );
-
-            AssociateSponsorHistory::query()->create([
-                'associate_id' => $associate->id,
-                'previous_sponsor_id' => null,
-                'new_sponsor_id' => $sponsor->id,
-                'changed_by' => $actor->id,
-                'approved_by' => $actor->id,
-                'reason' => "Admin onboarding under sponsor {$sponsorCode}",
-            ]);
-
             $this->recordAudit(
                 action: 'ASSOCIATE_CREATED_BY_ADMIN',
                 entityType: Associate::class,
                 entityId: $associate->id,
-                after: ['associate_code' => $associate->associate_code, 'sponsor_id' => $sponsor->id, 'joining_commission' => 0],
+                after: [
+                    'associate_code' => $associate->associate_code,
+                    'commission_rate' => $associate->commission_rate,
+                    'joining_commission' => 0,
+                ],
                 reason: "Created by {$actor->name}; zero joining payout.",
             );
 

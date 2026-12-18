@@ -8,10 +8,8 @@ use App\Http\Controllers\Controller;
 use App\Models\CommissionLedger;
 use App\Models\CompanySettings;
 use App\Models\PayoutLine;
-use App\Models\RankSlab;
 use App\Services\AssociatePortalService;
 use App\Services\AssociateService;
-use App\Services\RewardService;
 use App\Services\SupportAndAnnouncementService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,18 +23,17 @@ class DashboardController extends Controller
     public function __construct(
         private readonly AssociatePortalService $portalService,
         private readonly AssociateService $associateService,
-        private readonly RewardService $rewardService,
         private readonly SupportAndAnnouncementService $supportService,
     ) {}
 
     public function index(Request $request): View
     {
-        $user = $request->user()->load(['associate.sponsor.user']);
+        $user = $request->user()->load(['associate']);
         $associate = $user->associate;
 
         abort_if($associate === null, 403, 'Associate profile is required.');
 
-        $activeTab = in_array($request->string('tab')->toString(), ['overview', 'profile', 'direct-members', 'downline-members', 'network', 'leads', 'income', 'rewards', 'kyc', 'support', 'plots', 'plot-availability', 'team-plots', 'plan', 'business-datewise', 'emi-report'], true)
+        $activeTab = in_array($request->string('tab')->toString(), ['overview', 'profile', 'leads', 'income', 'kyc', 'support', 'plots', 'plot-availability', 'my-plots', 'business-datewise', 'emi-report'], true)
             ? $request->string('tab')->toString()
             : 'overview';
 
@@ -70,16 +67,6 @@ class DashboardController extends Controller
         $result = $this->portalService->submitClientLead($request->user(), $associate, $validated);
 
         return $this->respondWithResult($request, $result, 'associate.dashboard', ['tab' => 'leads']);
-    }
-
-    public function claimReward(Request $request, RankSlab $slab): RedirectResponse
-    {
-        $associate = $request->user()->associate;
-        abort_if($associate === null, 403);
-
-        $result = $this->rewardService->submitClaim($request->user(), $associate, $slab);
-
-        return $this->respondWithResult($request, $result, 'associate.dashboard', ['tab' => 'rewards']);
     }
 
     public function storeTicket(Request $request): RedirectResponse

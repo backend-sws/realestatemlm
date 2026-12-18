@@ -7,7 +7,6 @@ namespace Tests\Feature;
 use App\Enums\KycStatus;
 use App\Enums\UserRole;
 use App\Models\Associate;
-use App\Models\RankSlab;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -19,16 +18,16 @@ class AssociateOnboardingAndKycProfileTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_admin_onboards_full_associate_and_verifies_kyc_with_tree_line(): void
+    public function test_admin_onboards_full_associate_and_verifies_kyc(): void
     {
         Storage::fake('local');
         $this->seed(DatabaseSeeder::class);
 
         $superAdmin = User::query()->where('email', 'superadmin@realestatemlm.test')->firstOrFail();
 
-        // 1. Admin creates Associate with full extended profile & nominee fields
+        // 1. Admin creates Associate with custom commission rate, extended profile & nominee fields
         $this->actingAs($superAdmin)->post(route('admin.associates.store'), [
-            'sponsor_code' => 'SPON-ROOT',
+            'commission_rate' => 7.50,
             'name' => 'Indrajit Kumar',
             'mobile' => '9876501234',
             'email' => 'indrajit@example.com',
@@ -89,8 +88,7 @@ class AssociateOnboardingAndKycProfileTest extends TestCase
             ->assertSee('BXHPK3743H')
             ->assertSee('23760200000071')
             ->assertSee('Cheque image is blurred, please re-upload.')
-            ->assertSee('Upline Sponsor Chain')
-            ->assertSee('Downline Tree Line');
+            ->assertSee('7.50%');
 
         // 4. Admin approves KYC
         $this->actingAs($superAdmin)->put(route('admin.associates.kyc.update', $associate), [
@@ -117,26 +115,12 @@ class AssociateOnboardingAndKycProfileTest extends TestCase
         ])->assertRedirect(route('admin.associates.kyc-report'));
         $this->assertSame('Re-check bank passbook photo.', $associate->fresh()->kyc_rejection_reason);
 
-        $this->actingAs($superAdmin)->get(route('admin.associates.downline-report'))->assertOk()->assertSee('Downline Report');
         $this->actingAs($superAdmin)->get(route('admin.associates.login-report', ['associate_id' => $associate->associate_code]))
             ->assertOk()
             ->assertSee('Associate Login Report')
             ->assertSee('Search Criteria')
             ->assertSee($associate->associate_code);
-        $this->actingAs($superAdmin)->get(route('admin.associates.direct-downline', ['associate_id' => $associate->sponsor_id]))
-            ->assertOk()
-            ->assertSee('Direct Downline Report')
-            ->assertSee($associate->associate_code);
         $this->actingAs($superAdmin)->get(route('admin.associates.business-report'))->assertOk()->assertSee('Business Report');
-
-        $slab = RankSlab::query()->firstOrFail();
-        $this->actingAs($superAdmin)->get(route('admin.associates.edit-rank'))->assertOk();
-        $this->actingAs($superAdmin)->put(route('admin.associates.edit-rank.update'), [
-            'associate_id' => $associate->id,
-            'rank_slab_id' => $slab->id,
-            'reason' => 'Initial rank assignment',
-        ])->assertRedirect(route('admin.associates.edit-rank', ['associate_id' => $associate->id]));
-        $this->assertSame($slab->id, $associate->fresh()->rank_slab_id);
 
         // Associate can log in using their Associate ID
         auth()->logout();
@@ -170,7 +154,7 @@ class AssociateOnboardingAndKycProfileTest extends TestCase
         $superAdmin = User::query()->where('email', 'superadmin@realestatemlm.test')->firstOrFail();
 
         $this->actingAs($superAdmin)->post(route('admin.associates.store'), [
-            'sponsor_code' => 'SPON-ROOT',
+            'commission_rate' => 6.00,
             'name' => 'Ramesh Kumar',
             'mobile' => '9876509988',
             'email' => '',
@@ -221,16 +205,14 @@ class AssociateOnboardingAndKycProfileTest extends TestCase
         $this->assertAuthenticatedAs($associate->user);
     }
 
-    public function test_admin_can_change_associate_sponsor_and_soft_delete_associate(): void
+    public function test_admin_can_update_associate_commission_rate_and_soft_delete_associate(): void
     {
         $this->seed(DatabaseSeeder::class);
         $superAdmin = User::query()->where('email', 'superadmin@realestatemlm.test')->firstOrFail();
-        $rootAssoc = Associate::query()->where('associate_code', 'RE-1001')->firstOrFail();
-        $companyAssoc = Associate::query()->where('associate_code', 'COMP-1000')->firstOrFail();
 
         $this->actingAs($superAdmin)->post(route('admin.associates.store'), [
-            'sponsor_code' => 'RE-1001',
-            'name' => 'Wrong Sponsor Member',
+            'commission_rate' => 6.00,
+            'name' => 'Direct Member',
             'mobile' => '9876509999',
             'pan_number' => 'WXYZP1234K',
             'state' => 'Bihar',
@@ -240,23 +222,19 @@ class AssociateOnboardingAndKycProfileTest extends TestCase
 
         $memberUser = User::query()->where('mobile', '9876509999')->firstOrFail();
         $member = Associate::query()->where('user_id', $memberUser->id)->firstOrFail();
-        $this->assertSame($rootAssoc->id, $member->sponsor_id);
+        $this->assertNull($member->sponsor_id);
+        $this->assertSame(6.0, (float) $member->commission_rate);
 
-        // 1. Admin edits sponsor from RE-1001 to COMP-1000
+        // 1. Admin increases commission rate from 6% to 9%
         $this->actingAs($superAdmin)->put(route('admin.associates.update', $member), [
-            'name' => 'Wrong Sponsor Member',
+            'name' => 'Direct Member',
             'mobile' => '9876509999',
             'status' => 'ACTIVE',
-            'sponsor_id' => $companyAssoc->id,
-            'reason' => 'Corrected wrong sponsor placement',
+            'commission_rate' => 9.00,
+            'reason' => 'Promoted commission tier for new sales',
         ])->assertRedirect(route('admin.associates.index'));
 
-        $this->assertSame($companyAssoc->id, $member->fresh()->sponsor_id);
-        $this->assertDatabaseHas('associate_sponsor_histories', [
-            'associate_id' => $member->id,
-            'previous_sponsor_id' => $rootAssoc->id,
-            'new_sponsor_id' => $companyAssoc->id,
-        ]);
+        $this->assertSame(9.0, (float) $member->fresh()->commission_rate);
 
         // 2. Admin soft-deletes mistakenly added associate
         $this->actingAs($superAdmin)->delete(route('admin.associates.destroy', $member))

@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'rera_status',
     'documents',
     'status',
+    'commission_rate',
     'is_featured_on_landing',
     'cover_image_path',
 ])]
@@ -33,6 +34,7 @@ class Project extends Model
     {
         return [
             'documents' => 'array',
+            'commission_rate' => 'decimal:2',
             'is_featured_on_landing' => 'boolean',
         ];
     }

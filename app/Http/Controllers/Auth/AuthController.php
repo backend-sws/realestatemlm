@@ -46,17 +46,15 @@ class AuthController extends Controller
         return $this->respondWithResult($request, $result, $redirectRoute);
     }
 
-    public function showRegister(Request $request): View
+    public function showRegister(): View
     {
-        return view('auth.register', [
-            'prefilledSponsor' => $request->query('ref') ?: $request->session()->get('referral_code'),
-        ]);
+        return view('auth.register');
     }
 
     public function register(RegisterAssociateRequest $request): RedirectResponse
     {
         $result = $this->authService->registerAssociate(
-            $request->safe()->only(['name', 'email', 'mobile', 'sponsor_code', 'password']),
+            $request->safe()->only(['name', 'email', 'mobile', 'password']),
         );
 
         return $this->respondWithResult($request, $result, 'associate.dashboard');

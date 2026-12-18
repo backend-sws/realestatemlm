@@ -13,70 +13,52 @@
                     KYC: {{ $associate->kyc_status->label() }}
                 </span>
                 <span class="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide bg-indigo-50 text-indigo-900 border border-indigo-200">
-                    Rank: {{ $rankEval['name'] ?? ($associate->rankSlab?->name ?? 'Default') }} ({{ number_format((float) ($rankEval['rate'] ?? ($associate->rankSlab?->commission_rate ?? 0)), 2) }}%)
+                    Commission Rate: {{ number_format($commissionRate ?? 5.0, 2) }}%
                 </span>
                 <span class="text-slate-300 hidden sm:inline">|</span>
                 <span class="text-slate-600">ID: <strong class="font-mono text-[#034F2F]">{{ $associate->associate_code }}</strong></span>
-                <span class="text-slate-300 hidden md:inline">|</span>
-                <span class="text-slate-600 hidden md:inline">Sponsor: <strong>{{ $associate->sponsor ? $associate->sponsor->associate_code . ' (' . $associate->sponsor->user?->name . ')' : 'Company Root' }}</strong></span>
             </div>
 
             <div class="flex flex-wrap items-center gap-1.5">
-                @unless ($associate->isLeadershipAccount())
-                    <button type="button" command="show-modal" commandfor="assoc-lead-modal" class="btn-primary btn-sm">+ Register Client Lead</button>
-                @endunless
+                <button type="button" command="show-modal" commandfor="assoc-lead-modal" class="btn-primary btn-sm">+ Register Client Lead</button>
                 <button type="button" command="show-modal" commandfor="assoc-ticket-modal" class="btn-secondary btn-sm">+ Support Ticket</button>
                 <a href="{{ route('associate.dashboard', ['tab' => 'income']) }}" class="btn-secondary btn-sm">Income Statement</a>
             </div>
         </section>
 
-        {{-- TAB 1: OVERVIEW & RANK PROGRESS --}}
+        {{-- TAB 1: OVERVIEW & DIRECT COMMISSION SUMMARY --}}
         @if ($activeTab === 'overview')
-            {{-- 5 Gradient Business & Income Cards matching Reference --}}
-            <section class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                <div style="background: linear-gradient(135deg, #2b6cb0 0%, #1a365d 100%);" class="rounded-2xl p-6 min-h-[128px] text-white shadow-md flex items-center justify-between gap-4">
-                    <span class="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-3xl font-bold">₹</span>
+            <section class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                <div style="background: linear-gradient(135deg, #2b6cb0 0%, #1a365d 100%);" class="rounded-2xl p-6 min-h-[120px] text-white shadow-md flex items-center justify-between gap-4">
+                    <span class="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-2xl font-bold">₹</span>
                     <div class="text-right">
-                        <div class="text-xs font-bold uppercase tracking-wider text-white/85">Total Self Business</div>
-                        <div class="mt-1.5 font-display text-3xl font-extrabold">₹ {{ number_format($selfBusiness) }}</div>
-                        @if (($legacySelfBusiness ?? 0) > 0)
-                            <div class="mt-1 text-[11px] font-semibold text-white/90">+ ₹ {{ number_format($legacySelfBusiness) }} Prior Opening (Rewards Only)</div>
-                        @endif
+                        <div class="text-xs font-bold uppercase tracking-wider text-white/85">Verified Plot Sales</div>
+                        <div class="mt-1.5 font-display text-2xl font-extrabold">₹ {{ number_format($selfBusiness) }}</div>
                     </div>
                 </div>
 
-                <div style="background: linear-gradient(135deg, #e53e3e 0%, #9b2c2c 100%);" class="rounded-2xl p-6 min-h-[128px] text-white shadow-md flex items-center justify-between gap-4">
-                    <span class="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-3xl font-bold">₹</span>
+                <div style="background: linear-gradient(135deg, #22c55e 0%, #15803d 100%);" class="rounded-2xl p-6 min-h-[120px] text-white shadow-md flex items-center justify-between gap-4">
+                    <span class="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-2xl font-bold">₹</span>
                     <div class="text-right">
-                        <div class="text-xs font-bold uppercase tracking-wider text-white/85">Total Group Business</div>
-                        <div class="mt-1.5 font-display text-3xl font-extrabold">₹ {{ number_format($groupBusiness) }}</div>
-                        @if (($legacyGroupBusiness ?? 0) > 0)
-                            <div class="mt-1 text-[11px] font-semibold text-white/90">+ ₹ {{ number_format($legacyGroupBusiness) }} Prior Opening (Rewards Only)</div>
-                        @endif
+                        <div class="text-xs font-bold uppercase tracking-wider text-white/85">Commission Earned</div>
+                        <div class="mt-1.5 font-display text-2xl font-extrabold">₹ {{ number_format($directIncome) }}</div>
                     </div>
                 </div>
 
-                <div style="background: linear-gradient(135deg, #22c55e 0%, #15803d 100%);" class="rounded-2xl p-6 min-h-[128px] text-white shadow-md flex items-center justify-between gap-4">
-                    <span class="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-3xl font-bold">₹</span>
+                <div style="background: linear-gradient(135deg, #4f46e5 0%, #312e81 100%);" class="rounded-2xl p-6 min-h-[120px] text-white shadow-md flex items-center justify-between gap-4">
+                    <span class="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-xl font-bold">%</span>
                     <div class="text-right">
-                        <div class="text-xs font-bold uppercase tracking-wider text-white/85">Direct Income</div>
-                        <div class="mt-1.5 font-display text-3xl font-extrabold">₹ {{ number_format($directIncome) }}</div>
+                        <div class="text-xs font-bold uppercase tracking-wider text-white/85">My Commission Rate</div>
+                        <div class="mt-1.5 font-display text-2xl font-extrabold">{{ number_format($commissionRate ?? 5.0, 2) }}%</div>
                     </div>
                 </div>
 
-                <div style="background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);" class="rounded-2xl p-6 min-h-[128px] text-white shadow-md flex items-center justify-between gap-4">
-                    <span class="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-3xl font-bold">₹</span>
+                <div style="background: linear-gradient(135deg, #0d9488 0%, #115e59 100%);" class="rounded-2xl p-6 min-h-[120px] text-white shadow-md flex items-center justify-between gap-4">
+                    <span class="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-2xl font-bold">₹</span>
                     <div class="text-right">
-                        <div class="text-xs font-bold uppercase tracking-wider text-white/85">Team Income</div>
-                        <div class="mt-1.5 font-display text-3xl font-extrabold">₹ {{ number_format($teamIncome) }}</div>
-                    </div>
-                </div>
-
-                <div style="background: linear-gradient(135deg, #ef4444 0%, #991b1b 100%);" class="rounded-2xl p-6 min-h-[128px] text-white shadow-md flex items-center justify-between gap-4">
-                    <span class="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-3xl font-bold">₹</span>
-                    <div class="text-right">
-                        <div class="text-xs font-bold uppercase tracking-wider text-white/85">Total Income</div>
-                        <div class="mt-1.5 font-display text-3xl font-extrabold">₹ {{ number_format($directIncome + $teamIncome) }}</div>
+                        <div class="text-xs font-bold uppercase tracking-wider text-white/85">Paid / Pending</div>
+                        <div class="mt-1.5 font-display text-xl font-extrabold">₹ {{ number_format($paidTotal) }}</div>
+                        <div class="text-[11px] font-semibold text-white/85">Pending: ₹{{ number_format($pendingCommission) }}</div>
                     </div>
                 </div>
             </section>
@@ -96,7 +78,7 @@
                         </div>
                         <dl class="space-y-2">
                             <div class="flex justify-between gap-2"><dt class="text-slate-500">Associate ID</dt><dd class="font-mono font-bold text-[#034F2F]">{{ $associate->associate_code }}</dd></div>
-                            <div class="flex justify-between gap-2"><dt class="text-slate-500">Designation</dt><dd class="font-semibold">{{ $rankEval['name'] ?? 'Associate' }}</dd></div>
+                            <div class="flex justify-between gap-2"><dt class="text-slate-500">Commission Rate</dt><dd class="font-semibold text-indigo-700">{{ number_format($commissionRate ?? 5.0, 2) }}%</dd></div>
                             <div class="flex justify-between gap-2"><dt class="text-slate-500">Phone</dt><dd class="font-mono">{{ $user->mobile }}</dd></div>
                         </dl>
                     </div>
@@ -110,8 +92,8 @@
                         <dl class="space-y-2.5">
                             <div class="flex justify-between gap-2"><dt class="text-slate-500">Date of Registration</dt><dd class="font-medium">{{ $associate->created_at?->format('d M Y h:i A') }}</dd></div>
                             <div class="flex justify-between gap-2"><dt class="text-slate-500">Activation Date</dt><dd class="font-medium">{{ $associate->activated_at?->format('d M Y h:i A') ?? 'Pending' }}</dd></div>
-                            <div class="flex justify-between gap-2"><dt class="text-slate-500">My Total Self Business</dt><dd class="font-bold text-[#034F2F]">{{ number_format($selfBusiness) }} INR</dd></div>
-                            <div class="flex justify-between gap-2"><dt class="text-slate-500">My Team Business</dt><dd class="font-bold text-[#001935]">{{ number_format($groupBusiness) }} INR</dd></div>
+                            <div class="flex justify-between gap-2"><dt class="text-slate-500">Verified Plot Sales</dt><dd class="font-bold text-[#034F2F]">{{ number_format($selfBusiness) }} INR</dd></div>
+                            <div class="flex justify-between gap-2"><dt class="text-slate-500">Direct Commission</dt><dd class="font-bold text-[#001935]">₹{{ number_format($directIncome) }}</dd></div>
                             <div class="flex justify-between gap-2"><dt class="text-slate-500">Paid / Pending Payout</dt><dd class="font-semibold text-amber-800">₹{{ number_format($paidTotal) }} Paid &middot; ₹{{ number_format($pendingCommission) }} Pending</dd></div>
                         </dl>
                     </div>
@@ -200,35 +182,21 @@
                 </section>
                 @endif
 
-                {{-- Rank Progress Card --}}
+                {{-- Commission Policy Card --}}
                 <section class="lg:col-span-7 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                            <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-800">Current Qualified Rank</div>
-                            <h2 class="text-lg font-bold text-slate-900">{{ $rankEval['name'] }} ({{ $rankEval['rate'] }}%)</h2>
+                            <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-800">Direct Commission Policy</div>
+                            <h2 class="text-lg font-bold text-slate-900">{{ number_format($commissionRate ?? 5.0, 2) }}% Base Direct Rate</h2>
                         </div>
-                        <span class="rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-semibold text-emerald-900">
-                            Level {{ $rankEval['rank_level'] }}
-                        </span>
+                        <a href="{{ route('associate.dashboard', ['tab' => 'my-plots']) }}" class="btn-secondary btn-xs">
+                            View My Bookings →
+                        </a>
                     </div>
-
-                    @if ($nextSlab !== null)
-                        <div class="space-y-2 pt-2">
-                            <div class="flex justify-between text-xs font-semibold text-slate-700">
-                                <span>Next Milestone: {{ $nextSlab->name }} ({{ $nextSlab->commission_rate }}%)</span>
-                                <span>{{ $progressPercent }}% Group Volume</span>
-                            </div>
-                            <div class="h-3 w-full rounded-full bg-slate-100 overflow-hidden border border-slate-200">
-                                <div style="width: {{ $progressPercent }}%" class="h-full bg-gradient-to-r from-emerald-500 to-teal-600"></div>
-                            </div>
-                            <div class="flex flex-wrap justify-between gap-2 text-xs text-slate-500">
-                                <span>Group Target: ₹{{ number_format((float) $nextSlab->group_business_min) }}</span>
-                                <span>Self Target: ₹{{ number_format((float) $nextSlab->self_business_target) }}</span>
-                            </div>
-                        </div>
-                    @else
-                        <p class="text-xs font-semibold text-emerald-800">Top V1 rank milestone reached (18% cap)!</p>
-                    @endif
+                    <p class="text-xs text-slate-600 leading-relaxed">
+                        You earn direct commission on every verified customer payment received against plots you sell.
+                        Some Projects, Plots, or individual Bookings may carry custom commission percentages configured by Admin, and approved future rate updates automatically apply to your new bookings.
+                    </p>
                 </section>
 
                 {{-- Announcements Feed --}}
@@ -252,133 +220,6 @@
                     </div>
                 </section>
             </div>
-        @endif
-
-        {{-- TAB 2A: DIRECT MEMBERS --}}
-        @if ($activeTab === 'direct-members')
-            @php
-                $directMembers = $downlines->where('depth', 1)->values();
-            @endphp
-            <section class="space-y-6">
-                <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm flex flex-wrap items-center justify-between gap-4">
-                    <div>
-                        <h2 class="text-base font-bold text-slate-900">Direct Members ({{ $directMembers->count() }})</h2>
-                        <p class="text-xs text-slate-600 mt-0.5">Associates sponsored directly by you ({{ $associate->associate_code }}). Personal contact &amp; KYC documents stay privacy-protected.</p>
-                    </div>
-                    <button type="button" data-copy-text="{{ $referralStats['team_invite_url'] }}" class="btn-primary btn-sm">
-                        Copy Team Invite Link
-                    </button>
-                </div>
-
-                <x-ui.table id="associate-direct-members-table" :caption="'Direct Sponsored Members (' . $directMembers->count() . ' Associates)'">
-                    <thead>
-                        <tr>
-                            <th scope="col">S.L.</th>
-                            <th scope="col">Associate ID</th>
-                            <th scope="col">Name</th>
-                            <th scope="col">Rank &amp; %</th>
-                            <th scope="col">Status &amp; KYC</th>
-                            <th scope="col">Self Business (₹)</th>
-                            <th scope="col">Group Business (₹)</th>
-                            <th scope="col">Joined</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse ($directMembers as $index => $member)
-                            <tr>
-                                <td data-label="S.L.">{{ $index + 1 }}</td>
-                                <th scope="row">{{ $member['associate_code'] }}</th>
-                                <td data-label="Name">{{ $member['name'] }}</td>
-                                <td data-label="Rank"><span class="rounded-full bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[11px] font-bold text-indigo-900">{{ $member['rank_name'] ?? 'Default' }} ({{ number_format((float) ($member['rank_rate'] ?? 0), 2) }}%)</span></td>
-                                <td data-label="KYC">{{ $member['status'] }} • {{ $member['kyc_status'] }}</td>
-                                <td data-label="Self">₹{{ number_format($member['self_business']) }}</td>
-                                <td data-label="Group">₹{{ number_format($member['group_business']) }}</td>
-                                <td data-label="Joined" class="text-xs text-slate-500">{{ $member['joined_at'] }}</td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="8" class="text-center text-slate-500 py-8">No direct members yet. Share your Associate ID <strong class="font-mono">{{ $associate->associate_code }}</strong> to onboard direct associates.</td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </x-ui.table>
-            </section>
-        @endif
-
-        {{-- TAB 2B: DOWNLINE MEMBERS (ALL LEVELS) --}}
-        @if ($activeTab === 'downline-members')
-            <section class="space-y-6">
-                <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm flex flex-wrap items-center justify-between gap-4">
-                    <div>
-                        <h2 class="text-base font-bold text-slate-900">Downline Members ({{ $downlines->count() }})</h2>
-                        <p class="text-xs text-slate-600 mt-0.5">Complete multi-level downline list across all levels (privacy-protected — personal contact &amp; KYC documents are hidden).</p>
-                    </div>
-                    <button type="button" data-copy-text="{{ $referralStats['team_invite_url'] }}" class="btn-primary btn-sm">
-                        Copy Team Invite Link
-                    </button>
-                </div>
-
-                <x-ui.table id="associate-downline-table" data-no-pagination="true" :caption="'My Downline Network (' . $downlines->count() . ' Associates • Privacy Protected)'">
-                    <thead>
-                        <tr>
-                            <th scope="col">S.L.</th>
-                            <th scope="col">Associate ID</th>
-                            <th scope="col">Name</th>
-                            <th scope="col">Rank &amp; %</th>
-                            <th scope="col">Level</th>
-                            <th scope="col">Status &amp; KYC</th>
-                            <th scope="col">Self Business (₹)</th>
-                            <th scope="col">Group Business (₹)</th>
-                            <th scope="col">Joined</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse ($downlines as $index => $member)
-                            <tr>
-                                <td data-label="S.L.">{{ $index + 1 }}</td>
-                                <th scope="row">{{ $member['associate_code'] }}</th>
-                                <td data-label="Name">{{ $member['name'] }}</td>
-                                <td data-label="Rank"><span class="rounded-full bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[11px] font-bold text-indigo-900">{{ $member['rank_name'] ?? 'Default' }} ({{ number_format((float) ($member['rank_rate'] ?? 0), 2) }}%)</span></td>
-                                <td data-label="Level">Level {{ $member['depth'] }}</td>
-                                <td data-label="KYC">{{ $member['status'] }} • {{ $member['kyc_status'] }}</td>
-                                <td data-label="Self">₹{{ number_format($member['self_business']) }}</td>
-                                <td data-label="Group">₹{{ number_format($member['group_business']) }}</td>
-                                <td data-label="Joined" class="text-xs text-slate-500">{{ $member['joined_at'] }}</td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="9" class="text-center text-slate-500 py-8">No downline associates yet. Share your Associate ID <strong class="font-mono">{{ $associate->associate_code }}</strong> to onboard team members.</td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </x-ui.table>
-            </section>
-        @endif
-
-        {{-- TAB 2C: NETWORK TREE (A16) --}}
-        @if ($activeTab === 'network')
-            <section class="space-y-6">
-                <x-ui.genealogy-canvas
-                    id="associate-genealogy-canvas"
-                    :roots="[$downlineTree]"
-                    title="Visual Team Hierarchy Tree (Canvas)"
-                    subtitle="Drag to pan, zoom, search any downline ID/name, or click a card to view level and business totals (personal contact & KYC docs stay private)."
-                />
-
-                <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
-                    <div class="flex flex-wrap items-center justify-between gap-3">
-                        <div>
-                            <h2 class="text-base font-bold text-slate-900">My Interactive Sponsor Genealogy List</h2>
-                            <p class="text-xs text-slate-600">Expand levels to inspect your direct and multi-level downline team (privacy-protected — personal contact &amp; KYC documents are hidden).</p>
-                        </div>
-                        <button type="button" data-copy-text="{{ $referralStats['team_invite_url'] }}" class="btn-primary btn-sm">
-                            Copy Team Invite Link
-                        </button>
-                    </div>
-
-                    @include('associate.partials.tree-node', ['node' => $downlineTree])
-                </div>
-            </section>
         @endif
 
         {{-- TAB 3: REFERRED CUSTOMERS, MY LEADS & SALES --}}
@@ -612,7 +453,7 @@
                             <tr>
                                 <th scope="row">{{ $entry->booking?->booking_number }} ({{ $entry->booking?->plot?->plot_number }})</th>
                                 <td data-label="Type">{{ $entry->income_type->label() }}</td>
-                                <td data-label="Rate">{{ $entry->rank_snapshot_rate }}% (Diff: {{ $entry->differential_rate }}%)</td>
+                                <td data-label="Rate">{{ number_format((float) $entry->rank_snapshot_rate, 2) }}%</td>
                                 <td data-label="Base">₹{{ number_format((float) $entry->commission_base, 2) }}</td>
                                 <td data-label="Amount" class="font-bold {{ (float) $entry->amount < 0 ? 'text-rose-700' : 'text-emerald-800' }}">₹{{ number_format((float) $entry->amount, 2) }}</td>
                                 <td data-label="Status">{{ $entry->status->label() }}</td>
@@ -625,70 +466,6 @@
                     </tbody>
                 </x-ui.table>
             </div>
-        @endif
-
-        {{-- TAB 5: REWARD MILESTONE TRACKER --}}
-        @if ($activeTab === 'rewards')
-            <section class="space-y-4">
-                @if (($legacySelfBusiness ?? 0) > 0 || ($legacyGroupBusiness ?? 0) > 0 || ! empty($rewardStartingRankLevel))
-                    <div class="rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-xs text-amber-950 flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                            <strong>Reward Qualifying Business:</strong>
-                            Self ₹{{ number_format($rewardSelfBusiness ?? $selfBusiness) }}
-                            <span class="text-slate-600">(Live ₹{{ number_format($selfBusiness) }} + Prior Opening ₹{{ number_format($legacySelfBusiness ?? 0) }})</span>
-                            •
-                            Team ₹{{ number_format($rewardGroupBusiness ?? $groupBusiness) }}
-                            <span class="text-slate-600">(Live ₹{{ number_format($groupBusiness) }} + Prior Opening ₹{{ number_format($legacyGroupBusiness ?? 0) }})</span>
-                        </div>
-                        @if (! empty($rewardStartingRankLevel))
-                            <span class="rounded-full bg-amber-200/70 px-2.5 py-0.5 font-bold text-amber-950">
-                                Rewards Start From Rank {{ $rewardStartingRankLevel }}
-                            </span>
-                        @endif
-                    </div>
-                @endif
-                <x-ui.table id="my-rewards-table" :caption="'Rank Milestone Rewards (Policy v' . ($settings?->policy_version ?? 1) . ')'">
-                    <thead>
-                        <tr>
-                            <th scope="col">Rank</th>
-                            <th scope="col">Reward</th>
-                            <th scope="col">Group Target (₹)</th>
-                            <th scope="col">Self Target (₹)</th>
-                            <th scope="col">Status / Claim</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse ($rewardCatalog as $item)
-                            <tr>
-                                <th scope="row">{{ $item['slab']->name }} ({{ $item['slab']->commission_rate }}%)</th>
-                                <td data-label="Reward" class="font-semibold text-slate-900">{{ $item['slab']->reward_name }}</td>
-                                <td data-label="Group">
-                                    ₹{{ number_format((float) $item['slab']->group_business_min) }}
-                                    <span class="text-[11px] {{ $item['meets_group'] ? 'text-emerald-700 font-bold' : 'text-slate-400' }}">({{ $item['meets_group'] ? 'Met' : 'Pending' }})</span>
-                                </td>
-                                <td data-label="Self">
-                                    ₹{{ number_format((float) $item['slab']->self_business_target) }}
-                                    <span class="text-[11px] {{ $item['meets_self'] ? 'text-emerald-700 font-bold' : 'text-slate-400' }}">({{ $item['meets_self'] ? 'Met' : 'Pending' }})</span>
-                                </td>
-                                <td data-label="Action">
-                                    @if ($item['can_claim'])
-                                        <form method="POST" action="{{ route('associate.rewards.claim', $item['slab']) }}">
-                                            @csrf
-                                            <button type="submit" class="btn-primary btn-sm">Claim Reward</button>
-                                        </form>
-                                    @else
-                                        <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">{{ $item['status_label'] }}</span>
-                                    @endif
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="5" class="text-center text-slate-500 py-6">No reward slabs configured yet.</td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </x-ui.table>
-            </section>
         @endif
 
         {{-- TAB 5B: VIEW / EDIT PROFILE --}}
@@ -714,14 +491,8 @@
 
                     <dl class="space-y-2.5 text-xs">
                         <div class="flex justify-between gap-2">
-                            <dt class="text-slate-500">Current Rank</dt>
-                            <dd class="font-semibold text-indigo-900">{{ $rankEval['name'] ?? ($associate->rankSlab?->name ?? 'Associate') }} ({{ number_format((float) ($rankEval['rate'] ?? ($associate->rankSlab?->commission_rate ?? 0)), 2) }}%)</dd>
-                        </div>
-                        <div class="flex justify-between gap-2">
-                            <dt class="text-slate-500">Sponsor</dt>
-                            <dd class="font-semibold text-slate-900 text-right">
-                                {{ $associate->sponsor?->user?->name ? $associate->sponsor->user->name . ' (' . $associate->sponsor->associate_code . ')' : 'Direct / Root' }}
-                            </dd>
+                            <dt class="text-slate-500">Commission Rate</dt>
+                            <dd class="font-semibold text-indigo-900">{{ number_format($commissionRate ?? 5.0, 2) }}%</dd>
                         </div>
                         <div class="flex justify-between gap-2">
                             <dt class="text-slate-500">Mobile</dt>
@@ -1290,28 +1061,28 @@
             </script>
         @endif
 
-        {{-- TAB: TEAM PURCHASE PLOT --}}
-        @if ($activeTab === 'team-plots')
+        {{-- TAB: MY PLOT BOOKINGS --}}
+        @if ($activeTab === 'my-plots')
             <section class="rounded-2xl border border-emerald-200 bg-white shadow-sm overflow-hidden">
                 <div class="admin-card-header px-6 py-4">
-                    <h2 class="font-display text-base font-bold">My Team Plot Booking Details</h2>
-                    <p class="text-xs">Self and downline team plot bookings with area, price, paid amount, and balance due.</p>
+                    <h2 class="font-display text-base font-bold">My Plot Booking Details</h2>
+                    <p class="text-xs">Your plot bookings with area, price, paid amount, and balance due.</p>
                 </div>
                 <div class="p-4">
                     @include('associate.partials.filter-bar', [
-                        'tab' => 'team-plots',
+                        'tab' => 'my-plots',
                         'fromDate' => $fromDate,
                         'toDate' => $toDate,
                         'search' => $search,
-                        'searchPlaceholder' => 'Search associate ID, name, plot, project...',
+                        'searchPlaceholder' => 'Search booking ID, customer, plot, project...',
                     ])
-                    <x-ui.table id="assoc-team-plots-table" caption="My Team Plot Booking Details">
+                    <x-ui.table id="assoc-team-plots-table" caption="My Plot Booking Details">
                         <thead>
                             <tr>
                                 <th scope="col">S.N.</th>
                                 <th scope="col">Booking Date</th>
                                 <th scope="col">Associate ID</th>
-                                <th scope="col">Name</th>
+                                <th scope="col">Customer</th>
                                 <th scope="col">Project</th>
                                 <th scope="col">Plot No.</th>
                                 <th scope="col">Plot Type</th>
@@ -1335,7 +1106,7 @@
                                 $sumPaid = 0.0;
                                 $sumRest = 0.0;
                             @endphp
-                            @forelse ($teamPlotBookings as $idx => $tb)
+                            @forelse ($myPlotBookings as $idx => $tb)
                                 @php
                                     $tbTerms = is_array($tb->payment_terms) ? $tb->payment_terms : [];
                                     $area = (float) ($tb->plot?->area ?? 0);
@@ -1360,7 +1131,7 @@
                                     <th scope="row">{{ $idx + 1 }}</th>
                                     <td data-label="Date">{{ $tb->created_at?->format('d-m-Y') }}</td>
                                     <td data-label="Associate ID" class="font-mono font-semibold">{{ $tb->seller?->associate_code }}</td>
-                                    <td data-label="Name">{{ $tb->seller?->user?->name }}</td>
+                                    <td data-label="Customer">{{ $tb->lead?->name ?? '—' }}</td>
                                     <td data-label="Project">{{ $tb->plot?->project?->name }}</td>
                                     <td data-label="Plot No" class="font-bold text-[#034F2F]">{{ $tb->plot?->plot_number }}</td>
                                     <td data-label="Plot Type">{{ $plotType }}</td>
@@ -1380,11 +1151,11 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="16" class="text-center text-slate-500 py-8">No team plot bookings recorded yet.</td>
+                                    <td colspan="16" class="text-center text-slate-500 py-8">No plot bookings recorded yet.</td>
                                 </tr>
                             @endforelse
                         </tbody>
-                        @if ($teamPlotBookings->isNotEmpty())
+                        @if ($myPlotBookings->isNotEmpty())
                             <tfoot>
                                 <tr class="bg-[#eaf7f0] font-bold text-[#034F2F]">
                                     <td colspan="8" class="text-right">Total</td>
@@ -1403,7 +1174,7 @@
                 </div>
             </section>
 
-            @foreach ($teamPlotBookings as $tb)
+            @foreach ($myPlotBookings as $tb)
                 @php
                     $tbTotal = $tb->netPayablePrice();
                     $tbPaid = $tb->totalPaidAmount();
@@ -1476,95 +1247,6 @@
                     </div>
                 </x-ui.modal>
             @endforeach
-        @endif
-
-        {{-- TAB: BUSINESS PLAN --}}
-        @if ($activeTab === 'plan')
-            @php
-                $formatIndianCompact = static function (float $amount): string {
-                    if ($amount <= 0) {
-                        return '₹0';
-                    }
-                    if ($amount >= 10000000) {
-                        $cr = rtrim(rtrim(number_format($amount / 10000000, 2, '.', ''), '0'), '.');
-
-                        return $cr . ' Crore';
-                    }
-                    if ($amount >= 100000) {
-                        $lakh = rtrim(rtrim(number_format($amount / 100000, 2, '.', ''), '0'), '.');
-
-                        return $lakh . ' Lakh';
-                    }
-
-                    return '₹' . number_format($amount);
-                };
-
-                $formatIndianRange = static function (float $min, ?float $max) use ($formatIndianCompact): string {
-                    if ($max === null || $max <= $min) {
-                        if (abs($min - 1010000000.0) < 1.0) {
-                            return '101 - 501 Crores';
-                        }
-
-                        return $formatIndianCompact($min) . '+';
-                    }
-
-                    $stripNum = static fn (float $v, float $div): string => rtrim(rtrim(number_format($v / $div, 2, '.', ''), '0'), '.');
-
-                    if ($min < 10000000 && $max < 10000000) {
-                        $minLabel = $min <= 0 ? '0' : $stripNum($min, 100000);
-                        $maxLabel = $stripNum($max, 100000);
-
-                        return $minLabel . ' - ' . $maxLabel . ' Lakhs';
-                    }
-
-                    if ($min >= 10000000 && $max >= 10000000) {
-                        return $stripNum($min, 10000000) . ' - ' . $stripNum($max, 10000000) . ' Crores';
-                    }
-
-                    return $formatIndianCompact($min) . ' - ' . $formatIndianCompact($max);
-                };
-
-                $slabList = $rankSlabs->values();
-            @endphp
-            <section class="rounded-2xl border border-emerald-200 bg-white shadow-sm overflow-hidden">
-                <div class="admin-card-header px-6 py-4">
-                    <h2 class="font-display text-base font-bold">Associate Business Plan &amp; Rank Slabs</h2>
-                    <p class="text-xs">Group business thresholds, differential commission rates (%), and milestone rewards.</p>
-                </div>
-                <div class="p-4">
-                    <x-ui.table id="assoc-business-plan-table" caption="Rank Progression & Commission Plan">
-                        <thead>
-                            <tr>
-                                <th scope="col">Level</th>
-                                <th scope="col">Rank Name</th>
-                                <th scope="col">Group Business Range</th>
-                                <th scope="col">Commission Rate (%)</th>
-                                <th scope="col">Self Business Target</th>
-                                <th scope="col">Milestone Reward</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse ($slabList as $idx => $slab)
-                                @php
-                                    $nextSlab = $slabList->get($idx + 1);
-                                @endphp
-                                <tr class="{{ $rankEval['rank_level'] === $slab->rank_level ? 'bg-[#eaf7f0] font-semibold' : '' }}">
-                                    <th scope="row">Level {{ $slab->rank_level }}</th>
-                                    <td data-label="Rank">{{ $slab->name }}</td>
-                                    <td data-label="Group Business">{{ $formatIndianRange((float) $slab->group_business_min, $nextSlab ? (float) $nextSlab->group_business_min : null) }}</td>
-                                    <td data-label="Rate" class="font-bold text-[#034F2F]">{{ number_format((float) $slab->commission_rate, 1) }}%</td>
-                                    <td data-label="Self Target">{{ $formatIndianCompact((float) $slab->self_business_target) }}</td>
-                                    <td data-label="Reward">{{ $slab->reward_name ?: '—' }}</td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="6" class="text-center text-slate-500 py-8">Business plan slabs are not configured yet.</td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </x-ui.table>
-                </div>
-            </section>
         @endif
 
         {{-- TAB: VIEW BUSINESS DATE WISE --}}

@@ -18,7 +18,7 @@ class AuthAndAdminDashboardTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_a01_associate_registration_with_valid_sponsor_creates_codes_and_zero_joining_bonus(): void
+    public function test_a01_direct_associate_registration_creates_codes_and_zero_joining_bonus(): void
     {
         $this->seed(DatabaseSeeder::class);
 
@@ -26,7 +26,6 @@ class AuthAndAdminDashboardTest extends TestCase
             'name' => 'Rohan Kumar',
             'mobile' => '+91 9876543210',
             'email' => 'rohan@example.com',
-            'sponsor_code' => 'SPON-ROOT',
             'password' => 'Secret1234',
             'password_confirmation' => 'Secret1234',
             'agreement_accepted' => '1',
@@ -41,8 +40,7 @@ class AuthAndAdminDashboardTest extends TestCase
 
         $associate = Associate::query()->where('user_id', $user->id)->firstOrFail();
         $this->assertStringStartsWith('RE-', $associate->associate_code);
-        $this->assertStringStartsWith('SPON-', $associate->referral_code);
-        $this->assertNotNull($associate->sponsor_id);
+        $this->assertNull($associate->sponsor_id);
 
         $audit = AuditLog::query()
             ->where('action', 'ASSOCIATE_REGISTERED')
@@ -52,22 +50,21 @@ class AuthAndAdminDashboardTest extends TestCase
         $this->assertSame(0, $audit->after_state['joining_commission'] ?? null);
     }
 
-    public function test_a02_associate_registration_rejects_unknown_sponsor(): void
+    public function test_a02_associate_registration_rejects_missing_agreement_or_invalid_mobile(): void
     {
         $this->seed(DatabaseSeeder::class);
 
         $response = $this->from('/register')->post('/register', [
             'name' => 'Amit Verma',
-            'mobile' => '9876543211',
+            'mobile' => '12345',
             'email' => 'amit@example.com',
-            'sponsor_code' => 'UNKNOWN-999',
             'password' => 'Secret1234',
             'password_confirmation' => 'Secret1234',
             'agreement_accepted' => '1',
         ]);
 
         $response->assertRedirect('/register');
-        $response->assertSessionHasErrors('business_rule');
+        $response->assertSessionHasErrors('mobile');
         $this->assertGuest();
         $this->assertDatabaseMissing('users', ['email' => 'amit@example.com']);
     }

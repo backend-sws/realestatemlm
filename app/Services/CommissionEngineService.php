@@ -20,14 +20,9 @@ class CommissionEngineService extends BaseService
 {
     use HasStatusTransitions;
 
-    public function __construct(
-        private readonly BusinessVolumeService $volumeService,
-        private readonly RankQualificationService $rankService,
-    ) {}
-
     /**
-     * Build a deterministic differential commission calculation preview for an eligible booking.
-     * Pure calculation (does not persist rows). Enforces 18% V1 hard cap and zero branch leakage.
+     * Build a deterministic direct commission calculation preview for an eligible booking.
+     * Calculates strictly on verified customer payment delta using the resolved plot/project/associate commission rate.
      *
      * @return array{
      *     booking: Booking,
@@ -38,12 +33,13 @@ class CommissionEngineService extends BaseService
      *     total_payout: float,
      *     company_retained: float,
      *     using_draft_slabs: bool,
+     *     resolved_rate: float,
      *     lines: array<int, array<string, mixed>>
      * }
      */
     public function previewDistribution(Booking $booking, bool $simulateVolumeCredit = false): array
     {
-        $booking->loadMissing(['seller.user', 'seller.sponsor', 'plot.project', 'lead']);
+        $booking->loadMissing(['seller.user', 'plot.project', 'lead']);
 
         if (! $booking->isCommissionEligible()) {
             throw new BusinessRuleException(
@@ -70,181 +66,57 @@ class CommissionEngineService extends BaseService
         $commissionBase = $uncommissionedDelta > 0.0 ? $uncommissionedDelta : $totalPaid;
 
         $settings = CompanySettings::query()->latest('policy_version')->firstOrFail();
-        $effectiveCap = min((float) $settings->max_commission_cap, 18.00);
+        $effectiveCap = (float) $settings->max_commission_cap > 0
+            ? min((float) $settings->max_commission_cap, 100.00)
+            : 100.00;
         $maxChainPayout = round(($commissionBase * $effectiveCap) / 100, 2);
 
-        $pendingVolume = $simulateVolumeCredit && $uncommissionedDelta > 0.0 ? $uncommissionedDelta : 0.0;
+        $seller = Associate::query()->with('user')->findOrFail($booking->seller_associate_id);
 
-        $seller = Associate::query()->with(['user', 'sponsor'])->findOrFail($booking->seller_associate_id);
-
-        if ($seller->isLeadershipAccount()) {
-            throw new BusinessRuleException(
-                'Director and Company ID accounts cannot sell plots directly.',
-                'LEADERSHIP_CANNOT_SELL',
-            );
-        }
-
-        $lines = [];
-        $allocatedRateBelow = 0.0;
-        $totalPayout = 0.0;
-        $usingDraft = false;
-
-        // 1. Direct Seller (depth = 0)
-        $sellerEval = $this->rankService->evaluateAssociate(
-            associate: $seller,
-            settings: $settings,
-            allowDraftFallback: true,
-            additionalSelfVolume: $pendingVolume,
-            additionalGroupVolume: 0.0,
-        );
-        $usingDraft = $usingDraft || $sellerEval['using_draft_slabs'];
-
-        $sellerRate = min($sellerEval['rate'], $effectiveCap);
+        $rawRate = $booking->resolvedCommissionRate((float) ($settings->default_commission_rate ?? 5.00));
+        $sellerRate = min(max(0.0, $rawRate), $effectiveCap);
         $sellerAmount = round(($commissionBase * $sellerRate) / 100, 2);
 
-        $lines[] = [
+        $rateSource = match (true) {
+            $booking->commission_rate !== null => 'Booking Rate Snapshot',
+            $booking->plot?->commission_rate !== null => 'Plot Commission Rate',
+            $booking->plot?->project?->commission_rate !== null => 'Project Commission Rate',
+            $seller->commission_rate !== null => 'Associate Base Rate',
+            default => 'Company Default Rate',
+        };
+
+        $lines = [[
             'associate_id' => $seller->id,
             'associate_code' => $seller->associate_code,
             'associate_name' => $seller->user?->name ?? 'Associate',
             'upline_depth' => 0,
             'income_type' => IncomeType::Direct,
-            'rank_level' => $sellerEval['rank_level'],
-            'rank_name' => $sellerEval['name'],
+            'rank_level' => 0,
+            'rank_name' => $rateSource,
             'rank_snapshot_rate' => $sellerRate,
             'allocated_rate_below' => 0.0,
             'differential_rate' => $sellerRate,
             'commission_base' => $commissionBase,
             'amount' => $sellerAmount,
-            'note' => $sellerEval['reason'],
-        ];
-
-        $allocatedRateBelow = $sellerRate;
-        $totalPayout += $sellerAmount;
-
-        // 2. Upline Differential Chain (nearest-to-farthest with cycle guard)
-        $visited = [$seller->id => true];
-        $current = $seller->sponsor_id ? Associate::query()->with('user')->find($seller->sponsor_id) : null;
-        $depth = 1;
-
-        while ($current !== null) {
-            if (isset($visited[$current->id])) {
-                break;
-            }
-            $visited[$current->id] = true;
-
-            if ($current->isLeadershipAccount()) {
-                $current = $current->sponsor_id ? Associate::query()->with('user')->find($current->sponsor_id) : null;
-
-                continue;
-            }
-
-            $eval = $this->rankService->evaluateAssociate(
-                associate: $current,
-                settings: $settings,
-                allowDraftFallback: true,
-                additionalSelfVolume: 0.0,
-                additionalGroupVolume: $pendingVolume,
-            );
-            $usingDraft = $usingDraft || $eval['using_draft_slabs'];
-
-            $uplineRate = min($eval['rate'], $effectiveCap);
-            $diffRate = max(0.0, round($uplineRate - $allocatedRateBelow, 2));
-            $amount = round(($commissionBase * $diffRate) / 100, 2);
-
-            $lines[] = [
-                'associate_id' => $current->id,
-                'associate_code' => $current->associate_code,
-                'associate_name' => $current->user?->name ?? 'Associate',
-                'upline_depth' => $depth,
-                'income_type' => IncomeType::Team,
-                'rank_level' => $eval['rank_level'],
-                'rank_name' => $eval['name'],
-                'rank_snapshot_rate' => $uplineRate,
-                'allocated_rate_below' => $allocatedRateBelow,
-                'differential_rate' => $diffRate,
-                'commission_base' => $commissionBase,
-                'amount' => $amount,
-                'note' => $diffRate > 0 ? 'Differential spread' : '0% differential (equal/lower rank)',
-            ];
-
-            if ($uplineRate > $allocatedRateBelow) {
-                $allocatedRateBelow = $uplineRate;
-            }
-            $totalPayout += $amount;
-
-            $depth++;
-            $current = $current->sponsor_id ? Associate::query()->with('user')->find($current->sponsor_id) : null;
-        }
-
-        $leadershipOrder = [
-            Associate::LEADERSHIP_COMPANY_ID,
-            Associate::LEADERSHIP_DIRECTOR_2,
-            Associate::LEADERSHIP_DIRECTOR_1,
-        ];
-
-        $leadershipAccounts = Associate::query()
-            ->with('user')
-            ->whereIn('leadership_type', $leadershipOrder)
-            ->get()
-            ->keyBy('leadership_type');
-
-        $leadershipCount = 0;
-
-        foreach ($leadershipOrder as $leadershipType) {
-            $leader = $leadershipAccounts->get($leadershipType);
-
-            if ($leader === null || ! $leader->isActive()) {
-                continue;
-            }
-
-            $leaderAmount = round(($commissionBase * 1.0) / 100, 2);
-            $lines[] = [
-                'associate_id' => $leader->id,
-                'associate_code' => $leader->associate_code,
-                'associate_name' => $leader->user?->name ?? ($leader->leadershipLabel() ?? $leadershipType),
-                'upline_depth' => $depth,
-                'income_type' => IncomeType::Team,
-                'rank_level' => 0,
-                'rank_name' => $leader->leadershipLabel() ?? $leadershipType,
-                'rank_snapshot_rate' => 1.0,
-                'allocated_rate_below' => 0.0,
-                'differential_rate' => 1.0,
-                'commission_base' => $commissionBase,
-                'amount' => $leaderAmount,
-                'note' => 'Fixed 1% leadership share',
-            ];
-            $totalPayout += $leaderAmount;
-            $leadershipCount++;
-            $depth++;
-        }
-
-        $totalAllowedCap = $effectiveCap + ($leadershipCount * 1.0);
-        $maxChainPayout = round(($commissionBase * $totalAllowedCap) / 100, 2);
-
-        $totalPayout = round($totalPayout, 2);
-
-        if ($totalPayout > $maxChainPayout + 0.05) {
-            throw new BusinessRuleException(
-                "Calculated total payout (₹{$totalPayout}) exceeds V1 cap ({$totalAllowedCap}% = ₹{$maxChainPayout}).",
-                'COMMISSION_CAP_EXCEEDED',
-            );
-        }
+            'note' => "{$rateSource} ({$sellerRate}%)",
+        ]];
 
         return [
             'booking' => $booking,
             'settings' => $settings,
             'commission_base' => $commissionBase,
-            'effective_cap' => $totalAllowedCap,
+            'effective_cap' => $effectiveCap,
             'max_chain_payout' => $maxChainPayout,
-            'total_payout' => $totalPayout,
-            'company_retained' => max(0.0, round($commissionBase - $totalPayout, 2)),
-            'using_draft_slabs' => $usingDraft,
+            'total_payout' => $sellerAmount,
+            'company_retained' => max(0.0, round($commissionBase - $sellerAmount, 2)),
+            'using_draft_slabs' => false,
+            'resolved_rate' => $sellerRate,
             'lines' => $lines,
         ];
     }
 
     /**
-     * Persist idempotent CommissionLedger entries for an eligible booking inside a transaction.
+     * Persist idempotent Direct CommissionLedger entries for an eligible booking inside a transaction.
      */
     public function generateForBooking(User $actor, Booking $booking): ServiceResult
     {
@@ -274,16 +146,7 @@ class CommissionEngineService extends BaseService
             }
 
             $settings = CompanySettings::query()->latest('policy_version')->firstOrFail();
-
-            if ($settings->rank_snapshot_timing !== 'pre_sale') {
-                $this->volumeService->creditSaleVolume($actor, $lockedBooking);
-            }
-
-            $preview = $this->previewDistribution($lockedBooking, simulateVolumeCredit: false);
-
-            if ($settings->rank_snapshot_timing === 'pre_sale') {
-                $this->volumeService->creditSaleVolume($actor, $lockedBooking);
-            }
+            $preview = $this->previewDistribution($lockedBooking);
 
             $createdCount = 0;
             $initialStatus = $settings->live_payout_enabled ? CommissionStatus::Eligible : CommissionStatus::Pending;
@@ -332,6 +195,7 @@ class CommissionEngineService extends BaseService
                 after: [
                     'booking_number' => $lockedBooking->booking_number,
                     'entries_created' => $createdCount,
+                    'commission_rate' => $preview['resolved_rate'],
                     'total_payout' => $preview['total_payout'],
                     'policy_version' => $settings->policy_version,
                     'status' => $initialStatus->value,
@@ -340,7 +204,7 @@ class CommissionEngineService extends BaseService
             );
 
             return $this->ok(
-                "Generated {$createdCount} commission ledger entries for {$lockedBooking->booking_number} (Total: ₹".number_format($preview['total_payout'], 2).').',
+                "Generated {$createdCount} direct commission entry for {$lockedBooking->booking_number} @ {$preview['resolved_rate']}% (Total: ₹".number_format($preview['total_payout'], 2).').',
                 $lockedBooking->fresh(),
                 201,
             );

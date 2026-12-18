@@ -236,7 +236,7 @@
                             </a>
                             @if ($computedAccess['settings'] ?? false)
                                 <a href="{{ route('admin.settings.index') }}" class="block rounded-lg px-3 py-2 font-medium text-slate-700 hover:bg-slate-100">
-                                    Policy &amp; Rank Slabs
+                                    Company Policy &amp; Settings
                                 </a>
                                 <a href="{{ route('admin.landing-cms.index') }}" class="block rounded-lg px-3 py-2 font-medium text-slate-700 hover:bg-slate-100">
                                     Landing Page CMS

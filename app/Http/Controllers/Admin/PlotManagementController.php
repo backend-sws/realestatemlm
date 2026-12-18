@@ -119,6 +119,7 @@ class PlotManagementController extends Controller
             'city' => ['nullable', 'string', 'max:120'],
             'state' => ['nullable', 'string', 'max:100'],
             'district' => ['nullable', 'string', 'max:100'],
+            'commission_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'layout_image' => ['nullable', 'image', 'max:5120'],
         ]);
 
@@ -140,6 +141,7 @@ class PlotManagementController extends Controller
             'city' => isset($validated['city']) ? trim($validated['city']) : null,
             'state' => isset($validated['state']) && $validated['state'] !== '' ? trim($validated['state']) : null,
             'district' => isset($validated['district']) && $validated['district'] !== '' ? trim($validated['district']) : null,
+            'commission_rate' => isset($validated['commission_rate']) && $validated['commission_rate'] !== '' ? round((float) $validated['commission_rate'], 2) : null,
             'rera_status' => 'EXEMPT_VERIFIED',
             'status' => 'ACTIVE',
             'is_featured_on_landing' => true,
@@ -159,16 +161,18 @@ class PlotManagementController extends Controller
             'city' => ['nullable', 'string', 'max:120'],
             'state' => ['nullable', 'string', 'max:100'],
             'district' => ['nullable', 'string', 'max:100'],
+            'commission_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'layout_image' => ['nullable', 'image', 'max:5120'],
         ]);
 
-        $before = $project->only(['name', 'location', 'city', 'state', 'district']);
+        $before = $project->only(['name', 'location', 'city', 'state', 'district', 'commission_rate']);
         $data = [
             'name' => trim($validated['name']),
             'location' => trim($validated['location']),
             'city' => isset($validated['city']) ? trim($validated['city']) : null,
             'state' => isset($validated['state']) && $validated['state'] !== '' ? trim($validated['state']) : null,
             'district' => isset($validated['district']) && $validated['district'] !== '' ? trim($validated['district']) : null,
+            'commission_rate' => isset($validated['commission_rate']) && $validated['commission_rate'] !== '' ? round((float) $validated['commission_rate'], 2) : null,
         ];
 
         if ($request->hasFile('layout_image')) {
@@ -304,6 +308,7 @@ class PlotManagementController extends Controller
                 'ranges.*.plc_charge_id' => ['nullable', 'integer', 'exists:plc_charges,id'],
                 'ranges.*.suffix' => ['nullable', 'string', 'max:20'],
                 'ranges.*.rate_per_sqft' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
+                'ranges.*.commission_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
             ]);
             $rawRanges = $rangesValidated['ranges'];
         } else {
@@ -318,6 +323,7 @@ class PlotManagementController extends Controller
                 'plc_charge_id' => ['nullable', 'integer', 'exists:plc_charges,id'],
                 'suffix' => ['nullable', 'string', 'max:20'],
                 'rate_per_sqft' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
+                'commission_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
             ]);
             $rawRanges = [$singleValidated];
         }
@@ -387,7 +393,9 @@ class PlotManagementController extends Controller
                 'plc_charge_id' => $range['plc_charge_id'] ?? null,
                 'is_corner' => $isCorner,
                 'base_price' => $basePrice,
+                'premium_discount' => $plcAmount,
                 'plc_amount' => $plcAmount,
+                'commission_rate' => isset($range['commission_rate']) && $range['commission_rate'] !== '' ? round((float) $range['commission_rate'], 2) : null,
             ];
         }
 
@@ -432,6 +440,7 @@ class PlotManagementController extends Controller
                         'is_corner' => $range['is_corner'],
                         'base_price' => $range['base_price'],
                         'premium_discount' => $range['plc_amount'],
+                        'commission_rate' => $range['commission_rate'],
                         'status' => PlotStatus::Available,
                     ]);
                     $createdCount++;
@@ -526,6 +535,7 @@ class PlotManagementController extends Controller
             'property_type' => ['nullable', 'string', 'max:80'],
             'plc_charge_id' => ['nullable', 'integer', 'exists:plc_charges,id'],
             'base_price' => ['required', 'numeric', 'min:0'],
+            'commission_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
         ]);
 
         $duplicateExists = Plot::query()
@@ -539,6 +549,9 @@ class PlotManagementController extends Controller
         }
 
         $validated['plot_number'] = trim($validated['plot_number']);
+        $validated['commission_rate'] = isset($validated['commission_rate']) && $validated['commission_rate'] !== ''
+            ? round((float) $validated['commission_rate'], 2)
+            : null;
         $plot->update($validated);
 
         return back()->with('status', 'Plot '.$plot->plot_number.' updated.');

@@ -29,35 +29,31 @@ class CompanySettingsService extends BaseService
             $before = $settings->toArray();
 
             $maxCap = (float) ($data['max_commission_cap'] ?? $settings->max_commission_cap);
-            if ($maxCap > 18.00) {
+            if ($maxCap <= 0 || $maxCap > 100.00) {
                 throw new BusinessRuleException(
-                    'Rates above 18% cannot be activated in V1 without a separate signed policy migration.',
+                    'Max Commission Cap must be between 1% and 100%.',
+                    'COMMISSION_CAP_EXCEEDED',
+                );
+            }
+
+            $defaultRate = round((float) ($data['default_commission_rate'] ?? $settings->default_commission_rate ?? 5.00), 2);
+            if ($defaultRate < 0 || $defaultRate > $maxCap) {
+                throw new BusinessRuleException(
+                    "Default Associate Commission Rate ({$defaultRate}%) cannot exceed Max Commission Cap ({$maxCap}%).",
                     'COMMISSION_CAP_EXCEEDED',
                 );
             }
 
             $enableLivePayout = (bool) ($data['live_payout_enabled'] ?? false);
-            $qualificationPeriod = $data['qualification_period'] ?? $settings->qualification_period?->value;
-            $selfTargetMode = $data['self_target_mode'] ?? $settings->self_target_mode?->value;
-
-            if ($enableLivePayout && ($qualificationPeriod === null || $selfTargetMode === null)) {
-                throw new BusinessRuleException(
-                    'Select Qualification Period and Self Business Target Mode before enabling live payouts.',
-                    'NEEDS_CONFIGURATION',
-                );
-            }
 
             $settings->update([
                 'company_name' => $data['company_name'],
                 'support_email' => array_key_exists('support_email', $data) ? $data['support_email'] : $settings->support_email,
                 'max_commission_cap' => $maxCap,
-                'qualification_period' => $qualificationPeriod,
-                'self_target_mode' => $selfTargetMode,
-                'entry_rank_enabled' => (bool) ($data['entry_rank_enabled'] ?? false),
+                'default_commission_rate' => $defaultRate,
                 'payout_cycle' => $data['payout_cycle'] ?? $settings->payout_cycle,
                 'min_payout_threshold' => $data['min_payout_threshold'] ?? $settings->min_payout_threshold,
                 'live_payout_enabled' => $enableLivePayout,
-                'show_legacy_business_fields' => (bool) ($data['show_legacy_business_fields'] ?? false),
                 'approved_by' => $enableLivePayout ? $actor->id : $settings->approved_by,
                 'approved_at' => $enableLivePayout ? now() : $settings->approved_at,
             ]);

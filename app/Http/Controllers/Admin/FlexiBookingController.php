@@ -61,18 +61,19 @@ class FlexiBookingController extends Controller
         $associates = Associate::query()
             ->with('user')
             ->where('status', 'ACTIVE')
-            ->whereNull('leadership_type')
             ->orderBy('associate_code')
             ->get();
 
         $plcs = PlcCharge::query()->where('is_active', true)->orderBy('name')->get();
 
-        $companyBanks = CompanySettings::query()->latest('policy_version')->first()?->resolvedBankLabels() ?? [];
+        $settings = CompanySettings::query()->latest('policy_version')->first();
+        $companyBanks = $settings?->resolvedBankLabels() ?? [];
 
         return view('admin.bookings.new', [
             'projects' => $projects,
             'leads' => $leads,
             'associates' => $associates,
+            'defaultCommissionRate' => (float) ($settings?->default_commission_rate ?? 5.0),
             'plcs' => $plcs,
             'plans' => ['Flexi Plan (30/70)', 'Full Payment Plan', '12-Month Installment Plan', '24-Month Installment Plan', 'Down Payment Plan'],
             'paymentModes' => ['BANK_TRANSFER', 'UPI', 'CHEQUE', 'CASH', 'RTGS_NEFT'],
@@ -89,6 +90,7 @@ class FlexiBookingController extends Controller
             'mobile' => ['required', 'string', 'max:25'],
             'email' => ['nullable', 'email', 'max:150'],
             'seller_associate_id' => ['required', 'integer', 'exists:associates,id'],
+            'commission_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'project_id' => ['required', 'integer', 'exists:projects,id'],
             'plot_id' => ['required', 'integer', 'exists:plots,id'],
             'plan_name' => ['nullable', 'string', 'max:120'],
@@ -112,9 +114,6 @@ class FlexiBookingController extends Controller
         ]);
 
         $seller = Associate::query()->findOrFail($validated['seller_associate_id']);
-        if ($seller->isLeadershipAccount()) {
-            return back()->withInput()->withErrors(['seller_associate_id' => 'Director and Company ID accounts cannot sell plots directly.']);
-        }
 
         $leadId = $validated['customer_lead_id'] ?? null;
         $createdCustomerNote = '';
@@ -208,6 +207,7 @@ class FlexiBookingController extends Controller
             'plot_id' => $plot->id,
             'customer_lead_id' => $leadId,
             'seller_associate_id' => $validated['seller_associate_id'],
+            'commission_rate' => $validated['commission_rate'] ?? null,
             'agreed_price' => $grossTotal,
             'discount_amount' => $discountAmount,
             'token_amount' => $paidAmount > 0 ? $paidAmount : 0,
@@ -310,12 +310,12 @@ class FlexiBookingController extends Controller
         $associates = Associate::query()
             ->with('user')
             ->where('status', 'ACTIVE')
-            ->whereNull('leadership_type')
             ->orderBy('associate_code')
             ->get();
 
         $plcs = PlcCharge::query()->where('is_active', true)->orderBy('name')->get();
-        $companyBanks = CompanySettings::query()->latest('policy_version')->first()?->resolvedBankLabels() ?? [];
+        $settings = CompanySettings::query()->latest('policy_version')->first();
+        $companyBanks = $settings?->resolvedBankLabels() ?? [];
         $firstPayment = $booking->payments->first();
 
         return view('admin.bookings.edit', [
@@ -323,6 +323,7 @@ class FlexiBookingController extends Controller
             'projects' => $projects,
             'leads' => $leads,
             'associates' => $associates,
+            'defaultCommissionRate' => (float) ($settings?->default_commission_rate ?? 5.0),
             'plcs' => $plcs,
             'paymentModes' => ['BANK_TRANSFER', 'UPI', 'CHEQUE', 'CASH', 'RTGS_NEFT'],
             'banks' => $companyBanks,
@@ -346,6 +347,7 @@ class FlexiBookingController extends Controller
             'mobile' => ['required', 'string', 'max:25'],
             'email' => ['nullable', 'email', 'max:150'],
             'seller_associate_id' => ['required', 'integer', 'exists:associates,id'],
+            'commission_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'project_id' => ['nullable', 'integer', 'exists:projects,id'],
             'plot_id' => ['nullable', 'integer', 'exists:plots,id'],
             'plan_name' => ['nullable', 'string', 'max:120'],
@@ -370,9 +372,6 @@ class FlexiBookingController extends Controller
         ]);
 
         $seller = Associate::query()->findOrFail($validated['seller_associate_id']);
-        if ($seller->isLeadershipAccount()) {
-            return back()->withInput()->withErrors(['seller_associate_id' => 'Director and Company ID accounts cannot sell plots directly.']);
-        }
 
         $booking->load(['plot', 'lead', 'payments' => fn ($q) => $q->orderBy('installment_no')]);
 
@@ -490,10 +489,14 @@ class FlexiBookingController extends Controller
             }
 
             $leadId = ! empty($validated['customer_lead_id']) ? (int) $validated['customer_lead_id'] : $booking->customer_lead_id;
+            $updatedRate = isset($validated['commission_rate']) && $validated['commission_rate'] !== ''
+                ? round((float) $validated['commission_rate'], 2)
+                : $booking->commission_rate;
 
             $booking->update([
                 'customer_lead_id' => $leadId,
                 'seller_associate_id' => $validated['seller_associate_id'],
+                'commission_rate' => $updatedRate,
                 'agreed_price' => $grossTotal,
                 'discount_amount' => $discountAmount,
                 'token_amount' => $tokenAmount,
@@ -583,7 +586,7 @@ class FlexiBookingController extends Controller
                         ->where('status', '!=', CommissionStatus::Paid->value)
                         ->update([
                             'status' => CommissionStatus::Reversed->value,
-                            'notes' => 'Reversed & recalculated after booking edit: '.$validated['reason'],
+                            'decision_reason' => 'Reversed & recalculated after booking edit: '.$validated['reason'],
                         ]);
                 }
                 app(SaleEligibilityService::class)->evaluate($booking);

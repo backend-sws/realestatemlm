@@ -6,11 +6,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\CommissionStatus;
 use App\Http\Controllers\Controller;
-use App\Models\AssociateBusinessLedger;
 use App\Models\Booking;
 use App\Models\CommissionLedger;
 use App\Models\CompanySettings;
-use App\Services\BusinessVolumeService;
 use App\Services\CommissionEngineService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,12 +18,11 @@ class CommissionController extends Controller
 {
     public function __construct(
         private readonly CommissionEngineService $commissionEngine,
-        private readonly BusinessVolumeService $volumeService,
     ) {}
 
     public function index(Request $request): View
     {
-        $activeTab = in_array($request->string('tab')->toString(), ['preview', 'ledger', 'volume'], true)
+        $activeTab = in_array($request->string('tab')->toString(), ['preview', 'ledger'], true)
             ? $request->string('tab')->toString()
             : 'preview';
 
@@ -47,7 +44,7 @@ class CommissionController extends Controller
         $preview = null;
         if ($selectedBooking !== null) {
             try {
-                $preview = $this->commissionEngine->previewDistribution($selectedBooking, simulateVolumeCredit: true);
+                $preview = $this->commissionEngine->previewDistribution($selectedBooking);
             } catch (\Throwable) {
                 $preview = null;
             }
@@ -67,12 +64,6 @@ class CommissionController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        $volumeLedgers = AssociateBusinessLedger::query()
-            ->with(['associate.user', 'booking.plot'])
-            ->latest()
-            ->paginate(15, ['*'], 'volume_page')
-            ->withQueryString();
-
         return view('admin.commissions.index', [
             'activeTab' => $activeTab,
             'settings' => CompanySettings::query()->latest('policy_version')->first(),
@@ -80,7 +71,6 @@ class CommissionController extends Controller
             'selectedBooking' => $selectedBooking,
             'preview' => $preview,
             'ledgers' => $ledgers,
-            'volumeLedgers' => $volumeLedgers,
             'commissionStatuses' => CommissionStatus::cases(),
             'search' => $search,
             'statusFilter' => $statusFilter,
@@ -104,12 +94,5 @@ class CommissionController extends Controller
         $result = $this->commissionEngine->decideEntry($request->user(), $entry, $validated['decision'], $validated['reason']);
 
         return $this->respondWithResult($request, $result, 'admin.commissions.index', ['tab' => 'ledger']);
-    }
-
-    public function creditVolume(Request $request, Booking $booking): RedirectResponse
-    {
-        $result = $this->volumeService->creditSaleVolume($request->user(), $booking);
-
-        return $this->respondWithResult($request, $result, 'admin.commissions.index', ['tab' => 'volume']);
     }
 }

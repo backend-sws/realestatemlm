@@ -22,6 +22,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'currency',
     'timezone',
     'max_commission_cap',
+    'default_commission_rate',
     'qualification_period',
     'self_target_mode',
     'entry_rank_enabled',
@@ -49,6 +50,7 @@ class CompanySettings extends Model
     {
         return [
             'max_commission_cap' => 'decimal:2',
+            'default_commission_rate' => 'decimal:2',
             'min_payout_threshold' => 'decimal:2',
             'entry_rank_enabled' => 'boolean',
             'processing_charge_enabled' => 'boolean',
@@ -69,9 +71,18 @@ class CompanySettings extends Model
         return $this->belongsTo(User::class, 'approved_by');
     }
 
+    public static function current(): self
+    {
+        return self::query()->latest('policy_version')->first()
+            ?? new self([
+                'default_commission_rate' => 5.00,
+                'max_commission_cap' => 25.00,
+            ]);
+    }
+
     public function configurationStatus(): string
     {
-        if (! $this->live_payout_enabled || $this->qualification_period === null || $this->self_target_mode === null) {
+        if (! $this->live_payout_enabled) {
             return 'NEEDS_CONFIGURATION';
         }
 

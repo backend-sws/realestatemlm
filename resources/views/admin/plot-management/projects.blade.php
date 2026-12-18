@@ -111,6 +111,24 @@
                     </div>
 
                     <div>
+                        <label for="project-commission-rate" class="block text-xs font-semibold text-slate-700 mb-1.5">Project Commission Rate (%) <span class="text-slate-400 font-normal">(Optional)</span></label>
+                        <input
+                            id="project-commission-rate"
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            max="100"
+                            name="commission_rate"
+                            value="{{ old('commission_rate', $editingProject?->commission_rate) }}"
+                            placeholder="Blank = use Plot or Associate rate"
+                            class="form-control"
+                        >
+                        @error('commission_rate')
+                            <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
                         <label for="project-layout-image" class="block text-xs font-semibold text-slate-700 mb-1.5">Upload Layout Image</label>
                         <input
                             id="project-layout-image"
@@ -150,6 +168,7 @@
                             <th scope="col">Project Name</th>
                             <th scope="col">Location</th>
                             <th scope="col">City / State / District</th>
+                            <th scope="col">Comm. %</th>
                             <th scope="col">Blocks / Plots</th>
                             <th scope="col">Action</th>
                         </tr>
@@ -167,6 +186,13 @@
                                     <div>{{ $project->city ?: '—' }}</div>
                                     @if ($project->state || $project->district)
                                         <div class="text-[11px] text-slate-500">{{ collect([$project->district, $project->state])->filter()->implode(', ') }}</div>
+                                    @endif
+                                </td>
+                                <td data-label="Comm. %">
+                                    @if ($project->commission_rate !== null)
+                                        <span class="rounded-full bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-xs font-semibold text-indigo-800">{{ number_format((float) $project->commission_rate, 2) }}%</span>
+                                    @else
+                                        <span class="text-xs text-slate-400">Default</span>
                                     @endif
                                 </td>
                                 <td data-label="Blocks / Plots">

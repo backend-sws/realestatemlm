@@ -14,13 +14,8 @@ use Illuminate\Support\Collection;
 
 class ReportService extends BaseService
 {
-    public function __construct(
-        private readonly BusinessVolumeService $volumeService,
-        private readonly RankQualificationService $rankService,
-    ) {}
-
     /**
-     * Build one of the 7 audit/compliance & operational reports with optional date filters.
+     * Build operational & audit/compliance reports with optional date filters.
      *
      * @return array{title: string, columns: array<int, string>, rows: Collection<int, array<int, string>>}
      */
@@ -28,11 +23,9 @@ class ReportService extends BaseService
     {
         return match ($reportKey) {
             'sales' => $this->salesReport($fromDate, $toDate),
-            'business_volume' => $this->businessVolumeReport(),
-            'genealogy' => $this->genealogyReport(),
+            'associate_directory' => $this->associateDirectoryReport(),
             'commission_detail' => $this->commissionDetailReport($fromDate, $toDate),
             'payout' => $this->payoutReport($fromDate, $toDate),
-            'reward' => $this->rewardReport(),
             'audit' => $this->auditReport($fromDate, $toDate),
             default => $this->salesReport($fromDate, $toDate),
         };
@@ -71,46 +64,19 @@ class ReportService extends BaseService
     /**
      * @return array{title: string, columns: array<int, string>, rows: Collection<int, array<int, string>>}
      */
-    private function businessVolumeReport(): array
+    private function associateDirectoryReport(): array
     {
-        $settings = CompanySettings::query()->latest('policy_version')->first();
-        $associates = Associate::query()->with(['user', 'sponsor'])->orderBy('associate_code')->get();
+        $defaultRate = (float) (CompanySettings::current()->default_commission_rate ?? 5.0);
+        $associates = Associate::query()->with('user')->orderBy('associate_code')->get();
 
         return [
-            'title' => 'Self & Group Business Volume Report',
-            'columns' => ['Associate ID', 'Name', 'Sponsor', 'Self Business (₹)', 'Group Business (₹)', 'Qualified Rank', 'Rate (%)'],
-            'rows' => $associates->map(function (Associate $a) use ($settings): array {
-                $totals = $this->volumeService->totalsForAssociate($a, $settings?->qualification_period);
-                $rank = $this->rankService->evaluateAssociate($a, $settings, allowDraftFallback: true);
-
-                return [
-                    $a->associate_code,
-                    $a->user?->name ?? '—',
-                    $a->sponsor?->associate_code ?? 'Root',
-                    number_format($totals['self_business'], 2),
-                    number_format($totals['group_business'], 2),
-                    $rank['name'],
-                    number_format($rank['rate'], 2).'%',
-                ];
-            }),
-        ];
-    }
-
-    /**
-     * @return array{title: string, columns: array<int, string>, rows: Collection<int, array<int, string>>}
-     */
-    private function genealogyReport(): array
-    {
-        $associates = Associate::query()->with(['user', 'sponsor.user'])->withCount('downlines')->orderBy('associate_code')->get();
-
-        return [
-            'title' => 'Associate Genealogy & KYC Directory Report',
-            'columns' => ['Associate ID', 'Name', 'Sponsor', 'Direct Downlines', 'KYC Status', 'Account Status'],
+            'title' => 'Direct Associate & Commission Rate Directory Report',
+            'columns' => ['Associate ID', 'Name', 'Mobile', 'Commission Rate (%)', 'KYC Status', 'Account Status'],
             'rows' => $associates->map(fn (Associate $a): array => [
                 $a->associate_code,
                 $a->user?->name ?? '—',
-                $a->sponsor ? $a->sponsor->associate_code.' ('.$a->sponsor->user?->name.')' : 'Company Root',
-                (string) $a->downlines_count,
+                $a->user?->mobile ?? '—',
+                number_format($a->effectiveCommissionRate($defaultRate), 2).'%',
                 $a->kyc_status->label(),
                 $a->status,
             ]),
@@ -131,15 +97,13 @@ class ReportService extends BaseService
             ->get();
 
         return [
-            'title' => 'Detailed Commission & Reversal Ledger Report',
-            'columns' => ['Booking', 'Associate', 'Type', 'Rank Rate', 'Below Rate', 'Diff %', 'Brokerage Base (₹)', 'Amount (₹)', 'Status'],
+            'title' => 'Detailed Direct Commission & Reversal Ledger Report',
+            'columns' => ['Booking', 'Associate', 'Type', 'Rate (%)', 'Verified Payment Base (₹)', 'Amount (₹)', 'Status'],
             'rows' => $entries->map(fn (CommissionLedger $e): array => [
                 $e->booking?->booking_number ?? '—',
                 ($e->associate?->associate_code ?? '').' — '.($e->associate?->user?->name ?? ''),
                 $e->income_type->label(),
                 $e->rank_snapshot_rate.'%',
-                $e->allocated_rate_below.'%',
-                $e->differential_rate.'%',
                 number_format((float) $e->commission_base, 2),
                 number_format((float) $e->amount, 2),
                 $e->status->label(),
@@ -162,12 +126,11 @@ class ReportService extends BaseService
 
         return [
             'title' => 'Payout Reconciliation Statement Report',
-            'columns' => ['Batch', 'Associate', 'Direct (₹)', 'Team (₹)', 'Back/Rev (₹)', 'Total (₹)', 'TDS (₹)', 'Proc/Loan (₹)', 'Payable (₹)', 'Carry Fwd (₹)', 'Status / Ref'],
+            'columns' => ['Batch', 'Associate', 'Direct Commission (₹)', 'Back/Rev (₹)', 'Total (₹)', 'TDS (₹)', 'Proc/Loan (₹)', 'Payable (₹)', 'Carry Fwd (₹)', 'Status / Ref'],
             'rows' => $lines->map(fn (PayoutLine $l): array => [
                 $l->batch?->batch_code ?? '—',
                 ($l->associate?->associate_code ?? '').' — '.($l->associate?->user?->name ?? ''),
                 number_format((float) $l->direct_income, 2),
-                number_format((float) $l->team_income, 2),
                 number_format((float) $l->back_forward, 2),
                 number_format((float) $l->total_income, 2),
                 number_format((float) $l->tds_amount, 2),
@@ -176,33 +139,6 @@ class ReportService extends BaseService
                 number_format((float) $l->carry_forward, 2),
                 trim($l->paid_status.' '.($l->bank_reference ?? '')),
             ]),
-        ];
-    }
-
-    /**
-     * @return array{title: string, columns: array<int, string>, rows: Collection<int, array<int, string>>}
-     */
-    private function rewardReport(): array
-    {
-        $settings = CompanySettings::query()->latest('policy_version')->first();
-        $associates = Associate::query()->with('user')->where('status', 'ACTIVE')->get();
-
-        return [
-            'title' => 'Rank Progression & Reward Readiness Report',
-            'columns' => ['Associate ID', 'Name', 'KYC', 'Self Business (₹)', 'Group Business (₹)', 'Current Qualified Rank', 'Notes'],
-            'rows' => $associates->map(function (Associate $a) use ($settings): array {
-                $eval = $this->rankService->evaluateAssociate($a, $settings, allowDraftFallback: true);
-
-                return [
-                    $a->associate_code,
-                    $a->user?->name ?? '—',
-                    $a->kyc_status->label(),
-                    number_format($eval['self_business'], 2),
-                    number_format($eval['group_business'], 2),
-                    $eval['name'].' ('.$eval['rate'].'%)',
-                    $eval['reason'],
-                ];
-            }),
         ];
     }
 

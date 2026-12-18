@@ -41,10 +41,9 @@
                         <tr>
                             <th scope="col">Associate ID</th>
                             <th scope="col">Name</th>
-                            <th scope="col">Sponsor</th>
-                            <th scope="col">Rank / Level</th>
+                            <th scope="col">Commission Rate</th>
                             <th scope="col">Bookings</th>
-                            <th scope="col">Self Business (₹)</th>
+                            <th scope="col">Verified Sales (₹)</th>
                             <th scope="col">Commission Earned (₹)</th>
                             <th scope="col">Profile</th>
                         </tr>
@@ -58,10 +57,9 @@
                             <tr>
                                 <th scope="row">{{ $assoc->associate_code }}</th>
                                 <td data-label="Name" class="font-semibold text-[#001935]">{{ $assoc->user?->name }}</td>
-                                <td data-label="Sponsor">{{ $assoc->sponsor?->associate_code ?? 'Root' }}</td>
-                                <td data-label="Rank">{{ $assoc->isLeadershipAccount() ? $assoc->leadershipLabel() : ($assoc->rankSlab?->name ?? 'Standard') }}</td>
+                                <td data-label="Commission Rate" class="font-semibold text-indigo-700">{{ number_format($assoc->effectiveCommissionRate($defaultCommissionRate ?? 5.0), 2) }}%</td>
                                 <td data-label="Bookings">{{ (int) ($biz->booking_count ?? 0) }}</td>
-                                <td data-label="Self Business" class="font-bold text-[#034F2F]">₹{{ number_format((float) ($biz->total_business ?? 0), 2) }}</td>
+                                <td data-label="Verified Sales" class="font-bold text-[#034F2F]">₹{{ number_format((float) ($biz->total_business ?? 0), 2) }}</td>
                                 <td data-label="Commission" class="font-bold text-[#c25500]">₹{{ number_format((float) ($comm->total_commission ?? 0), 2) }}</td>
                                 <td data-label="Profile">
                                     <a href="{{ route('admin.associates.show', $assoc) }}" class="text-xs font-semibold text-[#EC7308] hover:underline">View →</a>
@@ -69,7 +67,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="8" class="text-center text-slate-500 py-8">No associate business records found.</td>
+                                <td colspan="7" class="text-center text-slate-500 py-8">No associate business records found.</td>
                             </tr>
                         @endforelse
                     </tbody>

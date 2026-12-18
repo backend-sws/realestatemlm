@@ -28,7 +28,7 @@ class DocumentController extends Controller
     {
         $viewer = $request->user();
         $isOwner = $viewer->id === $associate->user_id;
-        $canViewAssociateDocs = $viewer->canAccessAdminPanel() && $viewer->canAccess('module.associates');
+        $canViewAssociateDocs = $viewer->hasRole(UserRole::SuperAdmin, UserRole::FinanceAdmin);
 
         if (! $isOwner && ! $canViewAssociateDocs) {
             throw new UnauthorizedActionException('You do not have permission to access another member\'s KYC documents.');

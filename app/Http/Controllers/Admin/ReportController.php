@@ -31,12 +31,10 @@ class ReportController extends Controller
             'reportData' => $reportData,
             'availableReports' => [
                 'sales' => '1. Sales & Brokerage Report',
-                'business_volume' => '2. Self & Group Business',
-                'genealogy' => '3. Genealogy & KYC Tree',
-                'commission_detail' => '4. Commission & Reversals',
-                'payout' => '5. Payout Reconciliation',
-                'reward' => '6. Rank & Reward Readiness',
-                'audit' => '7. Audit & Compliance Trail',
+                'associate_directory' => '2. Associate Commission Directory',
+                'commission_detail' => '3. Commission & Reversals',
+                'payout' => '4. Payout Reconciliation',
+                'audit' => '5. Audit & Compliance Trail',
             ],
         ]);
     }

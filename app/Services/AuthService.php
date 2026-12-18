@@ -8,17 +8,15 @@ use App\Enums\KycStatus;
 use App\Enums\UserRole;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Associate;
-use App\Models\AssociateSponsorHistory;
+use App\Models\CompanySettings;
 use App\Models\User;
 use App\Support\ServiceResult;
 use App\Traits\NormalizesContact;
-use App\Traits\PreventsCircularHierarchy;
 use Illuminate\Support\Facades\Auth;
 
 class AuthService extends BaseService
 {
     use NormalizesContact;
-    use PreventsCircularHierarchy;
 
     /**
      * Authenticate an existing user and return their target dashboard route.
@@ -96,9 +94,9 @@ class AuthService extends BaseService
     }
 
     /**
-     * Register a new Associate under a verified active sponsor (no joining bonus created).
+     * Register a new direct Associate (no joining bonus created).
      *
-     * @param  array{name: string, email: string, mobile: string, sponsor_code: string, password: string}  $data
+     * @param  array{name: string, email: string, mobile: string, password: string}  $data
      */
     public function registerAssociate(array $data): ServiceResult
     {
@@ -120,22 +118,7 @@ class AuthService extends BaseService
                 );
             }
 
-            $sponsorCode = strtoupper(trim($data['sponsor_code']));
-
-            $sponsor = Associate::query()
-                ->with('user')
-                ->where(function ($query) use ($sponsorCode): void {
-                    $query->where('referral_code', $sponsorCode)
-                        ->orWhere('associate_code', $sponsorCode);
-                })
-                ->first();
-
-            if ($sponsor === null || ! $sponsor->isActive() || $sponsor->user === null || ! $sponsor->user->isActive()) {
-                throw new BusinessRuleException(
-                    'The provided Sponsor Code is unknown or inactive. Registration requires an active sponsor.',
-                    'INVALID_SPONSOR',
-                );
-            }
+            $defaultRate = (float) (CompanySettings::current()->default_commission_rate ?? 5.0);
 
             $user = User::query()->create([
                 'name' => trim($data['name']),
@@ -154,26 +137,12 @@ class AuthService extends BaseService
                 'user_id' => $user->id,
                 'associate_code' => $associateCode,
                 'referral_code' => $referralCode,
-                'sponsor_id' => $sponsor->id,
+                'sponsor_id' => null,
+                'commission_rate' => round($defaultRate, 2),
                 'kyc_status' => KycStatus::Pending,
                 'contract_accepted_at' => now(),
                 'status' => 'ACTIVE',
                 'activated_at' => now(),
-            ]);
-
-            $this->assertNoCircularHierarchy(
-                $associate->id,
-                $sponsor->id,
-                static fn (int $id): ?int => Associate::query()->whereKey($id)->value('sponsor_id'),
-            );
-
-            AssociateSponsorHistory::query()->create([
-                'associate_id' => $associate->id,
-                'previous_sponsor_id' => null,
-                'new_sponsor_id' => $sponsor->id,
-                'changed_by' => $user->id,
-                'approved_by' => null,
-                'reason' => 'Initial associate registration via sponsor code '.$sponsorCode,
             ]);
 
             $this->recordAudit(
@@ -182,11 +151,10 @@ class AuthService extends BaseService
                 entityId: $associate->id,
                 after: [
                     'associate_code' => $associateCode,
-                    'referral_code' => $referralCode,
-                    'sponsor_id' => $sponsor->id,
+                    'commission_rate' => $associate->commission_rate,
                     'joining_commission' => 0,
                 ],
-                reason: 'Self-registration with active sponsor; zero joining income generated.',
+                reason: 'Direct associate self-registration; zero joining income generated.',
             );
 
             Auth::login($user);

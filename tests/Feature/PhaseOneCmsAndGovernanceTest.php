@@ -7,10 +7,11 @@ namespace Tests\Feature;
 use App\Enums\KycStatus;
 use App\Models\Associate;
 use App\Models\CompanySettings;
-use App\Models\RankSlab;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class PhaseOneCmsAndGovernanceTest extends TestCase
@@ -58,34 +59,39 @@ class PhaseOneCmsAndGovernanceTest extends TestCase
         ])->assertSessionHasErrors('preferred_area');
     }
 
-    public function test_a03_genealogy_blocks_circular_sponsor_and_logs_valid_override(): void
+    public function test_admin_can_onboard_direct_associate_and_update_commission_rate(): void
     {
         $this->seed(DatabaseSeeder::class);
         $superAdmin = User::query()->where('email', 'superadmin@realestatemlm.test')->firstOrFail();
-        $root = Associate::query()->where('associate_code', 'RE-1001')->firstOrFail();
 
         $this->actingAs($superAdmin)->post('/admin/associates', [
-            'name' => 'Child Associate',
+            'name' => 'Direct Associate',
             'mobile' => '9811111111',
-            'email' => 'child@example.com',
+            'email' => 'direct@example.com',
             'pan_number' => 'ABCDE1234F',
-            'sponsor_code' => 'SPON-ROOT',
+            'commission_rate' => 6.50,
             'password' => 'Secret1234',
         ])->assertRedirect(route('admin.associates.index'));
 
-        $child = Associate::query()->where('sponsor_id', $root->id)->firstOrFail();
+        $created = User::query()->where('email', 'direct@example.com')->firstOrFail()->associate;
+        $this->assertNull($created->sponsor_id);
+        $this->assertSame(6.5, (float) $created->commission_rate);
 
-        $this->actingAs($superAdmin)->from('/admin/genealogy')->post('/admin/genealogy/change-sponsor', [
-            'associate_id' => $root->id,
-            'new_sponsor_id' => $child->id,
-            'reason' => 'Testing circular protection',
-        ])->assertSessionHasErrors('business_rule');
+        $this->actingAs($superAdmin)->put("/admin/associates/{$created->id}", [
+            'name' => 'Direct Associate',
+            'mobile' => '9811111111',
+            'email' => 'direct@example.com',
+            'status' => 'ACTIVE',
+            'commission_rate' => 8.00,
+            'reason' => 'Annual commission rate increment',
+        ])->assertRedirect(route('admin.associates.index'));
 
-        $this->assertNull($root->fresh()->sponsor_id);
+        $this->assertSame(8.0, (float) $created->fresh()->commission_rate);
     }
 
     public function test_a16_kyc_pan_and_bank_are_masked_and_access_is_audited(): void
     {
+        Storage::fake('local');
         $this->seed(DatabaseSeeder::class);
         $superAdmin = User::query()->where('email', 'superadmin@realestatemlm.test')->firstOrFail();
         $associate = Associate::query()->where('associate_code', 'RE-1001')->firstOrFail();
@@ -93,6 +99,9 @@ class PhaseOneCmsAndGovernanceTest extends TestCase
         $this->actingAs($superAdmin)->put("/admin/associates/{$associate->id}/kyc", [
             'kyc_status' => KycStatus::Verified->value,
             'pan_number' => 'PQRSX7890K',
+            'aadhar_number' => '123456789012',
+            'pan_document' => UploadedFile::fake()->image('pan.jpg'),
+            'aadhar_document' => UploadedFile::fake()->image('aadhar.jpg'),
             'bank_account_number' => '123456789012',
             'ifsc_code' => 'SBIN0001234',
             'bank_name' => 'State Bank of India',
@@ -102,10 +111,14 @@ class PhaseOneCmsAndGovernanceTest extends TestCase
 
         $profile = $this->actingAs($superAdmin)->get("/admin/associates/{$associate->id}");
         $profile->assertStatus(200);
-        $profile->assertSee('******890K');
-        $profile->assertSee('********9012');
-        $profile->assertDontSee('PQRSX7890K');
-        $profile->assertDontSee('123456789012');
+        $profile->assertSee('PQRSX7890K');
+        $profile->assertSee('123456789012');
+
+        $auditor = User::query()->where('email', 'auditor@realestatemlm.test')->firstOrFail();
+        $restrictedProfile = $this->actingAs($auditor)->get("/admin/associates/{$associate->id}");
+        $restrictedProfile->assertStatus(200);
+        $restrictedProfile->assertSee('RESTRICTED');
+        $restrictedProfile->assertDontSee('PQRSX7890K');
 
         $this->assertDatabaseHas('audit_logs', [
             'action' => 'ASSOCIATE_KYC_VIEWED',
@@ -116,30 +129,25 @@ class PhaseOneCmsAndGovernanceTest extends TestCase
         $this->actingAs($associateUser)->get("/admin/associates/{$associate->id}")->assertStatus(403);
     }
 
-    public function test_a17_policy_version_clones_slabs_and_live_payout_requires_owner_config(): void
+    public function test_a17_owner_can_update_default_commission_rate_and_live_payout_switch(): void
     {
         $this->seed(DatabaseSeeder::class);
         $superAdmin = User::query()->where('email', 'superadmin@realestatemlm.test')->firstOrFail();
 
         $this->actingAs($superAdmin)->from('/admin/settings')->put('/admin/settings/policy', [
             'company_name' => 'Test Realty',
-            'max_commission_cap' => 18,
-            'qualification_period' => '',
-            'self_target_mode' => '',
+            'default_commission_rate' => 7.50,
+            'max_commission_cap' => 25,
             'payout_cycle' => 'MONTHLY',
             'min_payout_threshold' => 500,
             'live_payout_enabled' => '1',
-            'reason' => 'Attempting to enable without period',
-        ])->assertSessionHasErrors('business_rule');
-
-        $this->actingAs($superAdmin)->post('/admin/settings/publish-version', [
-            'reason' => 'Owner approved v2 slab rates',
+            'reason' => 'Configure direct commission defaults and live payout gate',
         ])->assertRedirect(route('admin.settings.index'));
 
         $settings = CompanySettings::query()->latest('policy_version')->firstOrFail();
-        $this->assertSame(2, $settings->policy_version);
-        $this->assertSame(10, RankSlab::query()->where('policy_version', 1)->where('is_draft', true)->count());
-        $this->assertSame(10, RankSlab::query()->where('policy_version', 2)->where('is_draft', false)->count());
+        $this->assertSame(7.5, (float) $settings->default_commission_rate);
+        $this->assertSame(25.0, (float) $settings->max_commission_cap);
+        $this->assertTrue((bool) $settings->live_payout_enabled);
     }
 
     public function test_super_admin_can_configure_id_prefixes_and_sequential_generation(): void
@@ -171,7 +179,6 @@ class PhaseOneCmsAndGovernanceTest extends TestCase
             'name' => 'First Sequential Member',
             'email' => 'seq1@realestatemlm.test',
             'mobile' => '9811112233',
-            'sponsor_code' => 'SPON-ROOT',
             'password' => 'Secret@1234',
             'password_confirmation' => 'Secret@1234',
             'agreement_accepted' => '1',
@@ -183,7 +190,6 @@ class PhaseOneCmsAndGovernanceTest extends TestCase
             'name' => 'Second Sequential Member',
             'email' => 'seq2@realestatemlm.test',
             'mobile' => '9811112244',
-            'sponsor_code' => 'SPON-ROOT',
             'password' => 'Secret@1234',
             'password_confirmation' => 'Secret@1234',
             'agreement_accepted' => '1',

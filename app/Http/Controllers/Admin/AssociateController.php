@@ -9,10 +9,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreAdminAssociateRequest;
 use App\Http\Requests\Admin\UpdateAssociateKycRequest;
 use App\Models\Associate;
+use App\Models\Booking;
 use App\Models\CompanySettings;
-use App\Models\RankSlab;
 use App\Services\AssociateService;
-use App\Services\GenealogyService;
 use App\Traits\NormalizesContact;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,7 +24,6 @@ class AssociateController extends Controller
 
     public function __construct(
         private readonly AssociateService $associateService,
-        private readonly GenealogyService $genealogyService,
     ) {}
 
     public function index(Request $request): View
@@ -33,16 +31,15 @@ class AssociateController extends Controller
         $search = $request->string('search')->toString();
         $kycFilter = $request->string('kyc_status')->toString();
         $statusFilter = $request->string('status')->toString();
+        $defaultRate = (float) (CompanySettings::current()->default_commission_rate ?? 5.0);
 
         return view('admin.associates.index', [
             'associates' => $this->associateService->listAssociates($search, $kycFilter, $statusFilter),
-            'sponsors' => Associate::query()->with('user')->where('status', 'ACTIVE')->orderBy('associate_code')->get(),
-            'rankSlabs' => RankSlab::query()->orderBy('rank_level')->get(),
+            'defaultCommissionRate' => $defaultRate,
             'search' => $search,
             'kycFilter' => $kycFilter,
             'statusFilter' => $statusFilter,
             'kycStatuses' => KycStatus::cases(),
-            'showLegacyBusinessFields' => (bool) (CompanySettings::query()->latest('policy_version')->value('show_legacy_business_fields') ?? true),
         ]);
     }
 
@@ -81,8 +78,7 @@ class AssociateController extends Controller
             'mobile' => ['required', 'string', 'regex:/^[6-9]\d{9}$/', Rule::unique('users', 'mobile')->ignore($associate->user_id)],
             'email' => ['nullable', 'email', 'max:255', Rule::unique('users', 'email')->ignore($associate->user_id)],
             'status' => ['required', 'string', 'in:ACTIVE,INACTIVE,SUSPENDED'],
-            'sponsor_id' => ['nullable', 'integer', 'exists:associates,id'],
-            'rank_slab_id' => ['nullable', 'integer', 'exists:rank_slabs,id'],
+            'commission_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'father_husband_name' => ['nullable', 'string', 'max:120'],
             'gender' => ['nullable', 'string', 'in:Male,Female,Other'],
             'religion' => ['nullable', 'string', 'max:60'],
@@ -105,9 +101,6 @@ class AssociateController extends Controller
             'bank_name' => ['nullable', 'string', 'max:100'],
             'branch_name' => ['nullable', 'string', 'max:120'],
             'account_type' => ['nullable', 'string', 'in:Savings,Current'],
-            'legacy_self_business' => ['nullable', 'numeric', 'min:0', 'max:9999999999'],
-            'legacy_group_business' => ['nullable', 'numeric', 'min:0', 'max:9999999999'],
-            'reward_starting_rank_level' => ['nullable', 'integer', 'min:1', 'max:50'],
             'reason' => ['required', 'string', 'min:3', 'max:255'],
         ]);
 
@@ -118,19 +111,6 @@ class AssociateController extends Controller
         $result = $this->associateService->updateBasicInfo($request->user(), $associate, $validated);
 
         return $this->respondWithResult($request, $result, 'admin.associates.index');
-    }
-
-    public function toggleLegacyFields(Request $request): RedirectResponse
-    {
-        $settings = CompanySettings::query()->latest('policy_version')->firstOrFail();
-        $nextState = ! (bool) $settings->show_legacy_business_fields;
-        $settings->update(['show_legacy_business_fields' => $nextState]);
-
-        $msg = $nextState
-            ? 'Prior Company Opening Business fields are now visible on Add/Edit Associate.'
-            : 'Prior Company Opening Business fields are now hidden & locked on Add/Edit Associate.';
-
-        return back()->with('status', $msg);
     }
 
     public function destroy(Request $request, Associate $associate): RedirectResponse
@@ -163,35 +143,16 @@ class AssociateController extends Controller
 
     public function show(Request $request, Associate $associate): View
     {
-        $associate->load(['user', 'sponsor.user', 'rankSlab', 'downlines.user', 'sponsorHistories.previousSponsor', 'sponsorHistories.newSponsor']);
+        $associate->load(['user']);
         $payload = $this->associateService->getMaskedProfileForViewer($request->user(), $associate);
         $payload['kycStatuses'] = KycStatus::cases();
-
-        $uplineChain = [];
-        $visited = [$associate->id => true];
-        $cursor = $associate->sponsor;
-        while ($cursor !== null && ! isset($visited[$cursor->id]) && count($uplineChain) < 20) {
-            $visited[$cursor->id] = true;
-            $uplineChain[] = $cursor;
-            $cursor = $cursor->sponsor;
-        }
-        $payload['uplineChain'] = $uplineChain;
-
-        $treePayload = $this->genealogyService->getTreePayload(null, null, $associate->id);
-        $payload['downlineTree'] = $treePayload['canvasRoots'][0] ?? [
-            'id' => $associate->id,
-            'associate_code' => $associate->associate_code,
-            'name' => $associate->user?->name ?? 'Associate',
-            'sponsor_code' => $associate->sponsor?->associate_code ?? 'Root',
-            'depth' => 0,
-            'kyc_status' => $associate->kyc_status->label(),
-            'status' => $associate->status,
-            'direct_count' => 0,
-            'total_team_count' => 0,
-            'joined_at' => $associate->created_at?->format('d M Y') ?? '—',
-            'profile_url' => route('admin.associates.show', $associate),
-            'children' => [],
-        ];
+        $payload['defaultCommissionRate'] = (float) (CompanySettings::current()->default_commission_rate ?? 5.0);
+        $payload['recentBookings'] = Booking::query()
+            ->with(['lead', 'plot.project', 'payments'])
+            ->where('seller_associate_id', $associate->id)
+            ->latest()
+            ->limit(25)
+            ->get();
 
         return view('admin.associates.show', $payload);
     }

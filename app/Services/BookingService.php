@@ -10,6 +10,7 @@ use App\Exceptions\BusinessRuleException;
 use App\Exceptions\UnauthorizedActionException;
 use App\Models\Associate;
 use App\Models\Booking;
+use App\Models\CompanySettings;
 use App\Models\Lead;
 use App\Models\Plot;
 use App\Models\SalePayment;
@@ -42,16 +43,12 @@ class BookingService extends BaseService
 
         try {
             return $this->runInTransaction(function () use ($actor, $data): ServiceResult {
-                $plot = Plot::query()->lockForUpdate()->findOrFail($data['plot_id']);
+                $plot = Plot::query()->with('project')->lockForUpdate()->findOrFail($data['plot_id']);
                 $lead = Lead::query()->findOrFail($data['customer_lead_id']);
                 $seller = Associate::query()->with('user')->findOrFail($data['seller_associate_id']);
 
                 if (! $seller->isActive() || $seller->user === null || ! $seller->user->isActive()) {
                     throw new BusinessRuleException('Primary closing Associate must be active.', 'INACTIVE_SELLER');
-                }
-
-                if ($seller->isLeadershipAccount()) {
-                    throw new BusinessRuleException('Director and Company ID accounts cannot sell plots directly.', 'LEADERSHIP_CANNOT_SELL');
                 }
 
                 if ($plot->isHoldExpired()) {
@@ -80,6 +77,17 @@ class BookingService extends BaseService
                     throw new BusinessRuleException('Discount requires Booking Create or Edit permission.', 'DISCOUNT_APPROVAL_REQUIRED');
                 }
 
+                $settings = CompanySettings::query()->latest('policy_version')->first();
+                $defaultRate = (float) ($settings?->default_commission_rate ?? 5.00);
+                $explicitRate = array_key_exists('commission_rate', $data) && $data['commission_rate'] !== null && $data['commission_rate'] !== ''
+                    ? round((float) $data['commission_rate'], 2)
+                    : null;
+                $resolvedRate = $explicitRate
+                    ?? ($plot->commission_rate !== null ? round((float) $plot->commission_rate, 2) : null)
+                    ?? ($plot->project?->commission_rate !== null ? round((float) $plot->project->commission_rate, 2) : null)
+                    ?? ($seller->commission_rate !== null ? round((float) $seller->commission_rate, 2) : null)
+                    ?? $defaultRate;
+
                 $tokenAmount = (float) ($data['token_amount'] ?? 0);
                 $requireVerification = (bool) ($data['require_verification'] ?? false);
                 $bookingNumber = app(IdFormatService::class)->generate(
@@ -95,6 +103,7 @@ class BookingService extends BaseService
                     'seller_associate_id' => $seller->id,
                     'agreed_price' => $agreedPrice,
                     'discount_amount' => $discount,
+                    'commission_rate' => $resolvedRate,
                     'discount_approved_by' => $discount > 0 ? $actor->id : null,
                     'token_amount' => $tokenAmount,
                     'payment_terms' => ['notes' => $data['payment_terms'] ?? 'Standard installment plan'],

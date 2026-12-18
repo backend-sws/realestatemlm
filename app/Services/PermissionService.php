@@ -61,7 +61,7 @@ class PermissionService
             'modules' => [
                 'module.settings' => [
                     'label' => 'Master & Policy Settings',
-                    'description' => 'Company Policy, Rank Slabs, ID & Code Series, Sidebar Theme, Branding & Roles.',
+                    'description' => 'Company Policy, Default Commission Rate, ID & Code Series, Branding & Roles.',
                 ],
                 'module.leads' => [
                     'label' => 'Lead Management',
@@ -69,7 +69,7 @@ class PermissionService
                 ],
                 'module.associates' => [
                     'label' => 'Associate Management',
-                    'description' => 'Add Associate, Reports, KYC Review, Direct/Downline, Treeview, Login & Rank.',
+                    'description' => 'Add Direct Associate, Reports, Commission Rate, KYC Review, Business & Login Report.',
                 ],
                 'module.advance' => [
                     'label' => 'Advance Management',
@@ -89,11 +89,11 @@ class PermissionService
                 ],
                 'module.accounts' => [
                     'label' => 'Accounts, Commissions & Payouts',
-                    'description' => 'Generate/Reverse Closing, Expenses, Direct/Level Income, Payout Batches & Reports.',
+                    'description' => 'Generate/Reverse Closing, Expenses, Direct Income, Payout Batches & Reports.',
                 ],
                 'module.engagement' => [
-                    'label' => 'Rewards & Support Hub',
-                    'description' => 'Reward Claims, Announcements & Associate/Customer Support Tickets.',
+                    'label' => 'Announcements & Support Hub',
+                    'description' => 'Announcements & Associate/Customer Support Tickets.',
                 ],
                 'module.cms' => [
                     'label' => 'Website CMS',
@@ -145,11 +145,6 @@ class PermissionService
                         'description' => 'Company name, logo, address, bank accounts, TDS/commission rules & sidebar theme.',
                         'actions' => ['view', 'edit'],
                     ],
-                    'sub.settings.slabs' => [
-                        'label' => 'Rank Slabs (5%–18%)',
-                        'description' => 'Configure associate rank levels, commission percentages & target business.',
-                        'actions' => ['view', 'create', 'edit', 'delete'],
-                    ],
                     'sub.settings.logs' => [
                         'label' => 'Activity Logs',
                         'description' => 'View system-wide audit trail of edits, logins, approvals & reversals.',
@@ -191,33 +186,18 @@ class PermissionService
                 'module.associates' => [
                     'sub.associates.add' => [
                         'label' => 'Add Associate',
-                        'description' => 'Onboard a new associate under a sponsor.',
+                        'description' => 'Onboard a new direct associate with custom or default commission rate.',
                         'actions' => ['view', 'create'],
                     ],
                     'sub.associates.report' => [
                         'label' => 'Associate Report',
-                        'description' => 'View associate list, edit profile, delete mistake entries, change password & export.',
+                        'description' => 'View associate list, edit profile & commission rate, delete mistake entries, change password & export.',
                         'actions' => ['view', 'edit', 'delete', 'export'],
                     ],
                     'sub.associates.kyc' => [
                         'label' => 'Associate KYC Report',
                         'description' => 'View KYC documents and approve or reject associate KYC.',
                         'actions' => ['view', 'approve'],
-                    ],
-                    'sub.associates.direct_downline' => [
-                        'label' => 'Direct Downline',
-                        'description' => 'View Level-1 direct team members of any associate.',
-                        'actions' => ['view', 'export'],
-                    ],
-                    'sub.associates.downline' => [
-                        'label' => 'Downline Report',
-                        'description' => 'View multi-level downline team report.',
-                        'actions' => ['view', 'export'],
-                    ],
-                    'sub.associates.treeview' => [
-                        'label' => 'Treeview Report (Genealogy)',
-                        'description' => 'View visual sponsor hierarchy tree & override sponsor.',
-                        'actions' => ['view', 'edit'],
                     ],
                     'sub.associates.login_report' => [
                         'label' => 'Associate Login Report',
@@ -226,13 +206,8 @@ class PermissionService
                     ],
                     'sub.associates.business_report' => [
                         'label' => 'Business Report',
-                        'description' => 'View associate self & team business volume report.',
+                        'description' => 'View associate direct plot sales & verified business report.',
                         'actions' => ['view', 'export'],
-                    ],
-                    'sub.associates.edit_rank' => [
-                        'label' => 'Edit Associate Rank',
-                        'description' => 'Manually promote or update an associate’s rank slab.',
-                        'actions' => ['view', 'edit'],
                     ],
                 ],
                 'module.advance' => [
@@ -379,11 +354,6 @@ class PermissionService
                         'description' => 'View & export direct commission income report.',
                         'actions' => ['view', 'export'],
                     ],
-                    'sub.accounts.level_income' => [
-                        'label' => 'Level Income Report',
-                        'description' => 'View & export differential level income report.',
-                        'actions' => ['view', 'export'],
-                    ],
                     'sub.accounts.transaction_report' => [
                         'label' => 'Transaction Report',
                         'description' => 'View company cashflow & balance passbook.',
@@ -391,17 +361,12 @@ class PermissionService
                     ],
                     'sub.accounts.business_report' => [
                         'label' => 'Business Report (Accounts)',
-                        'description' => 'View & export overall business volume & sales report.',
+                        'description' => 'View & export overall verified sales & business report.',
                         'actions' => ['view', 'export'],
                     ],
                     'sub.accounts.commissions' => [
                         'label' => 'Commission Preview & Ledger',
                         'description' => 'Preview commission distribution & view commission ledger.',
-                        'actions' => ['view', 'export'],
-                    ],
-                    'sub.accounts.bv' => [
-                        'label' => 'Business Volume',
-                        'description' => 'View associate BV tracking.',
                         'actions' => ['view', 'export'],
                     ],
                     'sub.accounts.payout_batches' => [
@@ -421,11 +386,6 @@ class PermissionService
                     ],
                 ],
                 'module.engagement' => [
-                    'sub.engagement.rewards' => [
-                        'label' => 'Rewards & Claims',
-                        'description' => 'Create reward tiers and approve/reject associate reward claims.',
-                        'actions' => ['view', 'create', 'approve'],
-                    ],
                     'sub.engagement.announcements' => [
                         'label' => 'Announcements',
                         'description' => 'Publish, edit or remove portal announcements.',
@@ -764,13 +724,13 @@ class PermissionService
         return match (true) {
             str_starts_with($path, 'admin/settings'), str_starts_with($path, 'admin/roles-permissions') => 'module.settings',
             str_starts_with($path, 'admin/leads') => 'module.leads',
-            str_starts_with($path, 'admin/associates'), str_starts_with($path, 'admin/genealogy'), str_starts_with($path, 'admin/rank-slabs') => 'module.associates',
+            str_starts_with($path, 'admin/associates') => 'module.associates',
             str_starts_with($path, 'admin/advances') => 'module.advance',
             str_starts_with($path, 'admin/customers') => 'module.customers',
             str_starts_with($path, 'admin/projects'), str_starts_with($path, 'admin/plots'), str_starts_with($path, 'admin/plot-management'), str_starts_with($path, 'admin/plc-charges') => 'module.plots',
             str_starts_with($path, 'admin/bookings') => 'module.bookings',
             str_starts_with($path, 'admin/accounts'), str_starts_with($path, 'admin/commissions'), str_starts_with($path, 'admin/payouts'), str_starts_with($path, 'admin/expenses'), str_starts_with($path, 'admin/tds'), str_starts_with($path, 'admin/reports') => 'module.accounts',
-            str_starts_with($path, 'admin/rewards'), str_starts_with($path, 'admin/announcements'), str_starts_with($path, 'admin/support') => 'module.engagement',
+            str_starts_with($path, 'admin/announcements'), str_starts_with($path, 'admin/support') => 'module.engagement',
             str_starts_with($path, 'admin/cms') => 'module.cms',
             str_starts_with($path, 'admin/users') => 'module.users',
             default => null,
@@ -783,7 +743,6 @@ class PermissionService
 
         return match (true) {
             $routeName === 'admin.roles-permissions.index' || str_starts_with($routeName, 'admin.roles-permissions.') => 'sub.settings.roles',
-            str_starts_with($routeName, 'admin.settings.') && $request->string('tab')->toString() === 'slabs' => 'sub.settings.slabs',
             str_starts_with($routeName, 'admin.settings.') && $request->string('tab')->toString() === 'logs' => 'sub.settings.logs',
             str_starts_with($routeName, 'admin.settings.') => 'sub.settings.policy',
 
@@ -795,12 +754,8 @@ class PermissionService
 
             $routeName === 'admin.associates.create' => 'sub.associates.add',
             $routeName === 'admin.associates.kyc-report' || str_starts_with($routeName, 'admin.associates.kyc') => 'sub.associates.kyc',
-            $routeName === 'admin.associates.direct-downline' => 'sub.associates.direct_downline',
-            $routeName === 'admin.associates.downline-report' => 'sub.associates.downline',
-            str_starts_with($routeName, 'admin.genealogy.') => 'sub.associates.treeview',
             $routeName === 'admin.associates.login-report' => 'sub.associates.login_report',
             $routeName === 'admin.associates.business-report' => 'sub.associates.business_report',
-            str_starts_with($routeName, 'admin.associates.edit-rank') => 'sub.associates.edit_rank',
             str_starts_with($routeName, 'admin.associates.') => 'sub.associates.report',
 
             str_starts_with($routeName, 'admin.advances.repayment') => 'sub.advance.repayment',
@@ -834,16 +789,13 @@ class PermissionService
             $routeName === 'admin.accounts.expenses.create' || $routeName === 'admin.accounts.expenses.store' => 'sub.accounts.expenses',
             str_starts_with($routeName, 'admin.accounts.expenses') => 'sub.accounts.expense_report',
             $routeName === 'admin.accounts.direct-income' => 'sub.accounts.direct_income',
-            $routeName === 'admin.accounts.level-income' => 'sub.accounts.level_income',
             $routeName === 'admin.accounts.transaction-report' => 'sub.accounts.transaction_report',
             $routeName === 'admin.accounts.business-report' => 'sub.accounts.business_report',
             str_starts_with($routeName, 'admin.commissions.') => 'sub.accounts.commissions',
-            str_starts_with($routeName, 'admin.bv.') => 'sub.accounts.bv',
             str_starts_with($routeName, 'admin.payouts.') => 'sub.accounts.payout_batches',
             str_starts_with($routeName, 'admin.reversals.') => 'sub.accounts.reversals',
             str_starts_with($routeName, 'admin.reports.') => 'sub.accounts.reports',
 
-            str_starts_with($routeName, 'admin.rewards.') => 'sub.engagement.rewards',
             str_starts_with($routeName, 'admin.announcements.') => 'sub.engagement.announcements',
             str_starts_with($routeName, 'admin.support.') => 'sub.engagement.support',
             str_starts_with($routeName, 'admin.landing-cms.') => 'sub.cms.manage',
@@ -932,6 +884,14 @@ class PermissionService
             return [];
         }
 
+        if (app()->runningUnitTests()) {
+            return RolePermission::query()
+                ->where('role', $role->value)
+                ->pluck('allowed', 'permission_key')
+                ->map(static fn (mixed $v): bool => (bool) $v)
+                ->all();
+        }
+
         $roleValue = $role->value;
         if (! isset(self::$roleCache[$roleValue])) {
             self::$roleCache[$roleValue] = RolePermission::query()
@@ -951,6 +911,14 @@ class PermissionService
     {
         if (! self::tablesExist()) {
             return [];
+        }
+
+        if (app()->runningUnitTests()) {
+            return UserPermissionOverride::query()
+                ->where('user_id', $userId)
+                ->pluck('allowed', 'permission_key')
+                ->map(static fn (mixed $v): bool => (bool) $v)
+                ->all();
         }
 
         if (! isset(self::$userOverrideCache[$userId])) {

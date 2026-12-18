@@ -51,12 +51,6 @@ class AccountsController extends Controller
             ->where('income_type', IncomeType::Direct->value)
             ->sum('amount');
 
-        $pendingLevel = (float) CommissionLedger::query()
-            ->whereNull('payout_batch_id')
-            ->where('status', CommissionStatus::Approved->value)
-            ->where('income_type', IncomeType::Team->value)
-            ->sum('amount');
-
         $eligibleAssociates = (int) CommissionLedger::query()
             ->whereNull('payout_batch_id')
             ->where('status', CommissionStatus::Approved->value)
@@ -76,7 +70,6 @@ class AccountsController extends Controller
             'defaultFromDate' => $defaultFromDate,
             'defaultToDate' => now()->format('Y-m-d'),
             'pendingDirect' => $pendingDirect,
-            'pendingLevel' => $pendingLevel,
             'eligibleAssociates' => $eligibleAssociates,
             'recentClosings' => $recentClosings,
             'livePayoutEnabled' => (bool) ($settings?->live_payout_enabled ?? false),
@@ -309,11 +302,6 @@ class AccountsController extends Controller
     public function directIncomeReport(Request $request): View|StreamedResponse
     {
         return $this->renderIncomeReport($request, IncomeType::Direct, 'admin.accounts.direct-income-report', 'direct-income-report');
-    }
-
-    public function levelIncomeReport(Request $request): View|StreamedResponse
-    {
-        return $this->renderIncomeReport($request, IncomeType::Team, 'admin.accounts.level-income-report', 'level-income-report');
     }
 
     public function transactionReport(Request $request): View|StreamedResponse

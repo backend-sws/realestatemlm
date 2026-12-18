@@ -118,12 +118,12 @@
                                 <div class="mt-1 font-bold text-sm text-[#001935]">
                                     {{ $booking->isCommissionEligible() ? 'Eligible (Active)' : 'Pending Payment' }}
                                 </div>
-                                <div class="text-xs text-slate-600">Sponsor: {{ $booking->seller?->associate_code ?? '—' }}</div>
+                                <div class="text-xs text-slate-600">Associate: {{ $booking->seller?->associate_code ?? '—' }} ({{ number_format($booking->resolvedCommissionRate(), 2) }}%)</div>
                             </div>
                         @endif
                     </div>
 
-                    {{-- Full Customer, Sponsor & Plot Specification Grid --}}
+                    {{-- Full Customer, Associate & Plot Specification Grid --}}
                     <div class="grid gap-4 md:grid-cols-3">
                         <div class="rounded-xl border border-slate-200 bg-slate-50/50 p-4 space-y-1.5 text-xs">
                             <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Customer &amp; Nominee</div>
@@ -143,7 +143,8 @@
 
                         <div class="rounded-xl border border-slate-200 bg-slate-50/50 p-4 space-y-1.5 text-xs">
                             <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Pricing &amp; Advisor Breakup</div>
-                            <div><strong>Sponsor:</strong> {{ $booking->seller?->associate_code ?? '—' }} — {{ $booking->seller?->user?->name ?? '—' }}</div>
+                            <div><strong>Associate:</strong> {{ $booking->seller?->associate_code ?? '—' }} — {{ $booking->seller?->user?->name ?? '—' }}</div>
+                            <div><strong>Commission Rate:</strong> {{ number_format($booking->resolvedCommissionRate(), 2) }}%</div>
                             <div><strong>Rate / Sqft:</strong> {{ isset($terms['rate_per_sqft']) ? '₹' . number_format((float) $terms['rate_per_sqft'], 2) : '—' }}</div>
                             <div><strong>PLC / Other:</strong> ₹{{ number_format((float) ($terms['plc_charges'] ?? 0), 2) }} / ₹{{ number_format((float) ($terms['other_charges'] ?? 0), 2) }}</div>
                             <div><strong>Payment Plan:</strong> {{ $planName }}</div>
@@ -270,7 +271,7 @@
                                 <tr>
                                     <th scope="col">Associate</th>
                                     <th scope="col">Type</th>
-                                    <th scope="col">Rank &amp; Diff %</th>
+                                    <th scope="col">Commission Rate (%)</th>
                                     <th scope="col">Base Amount</th>
                                     <th scope="col">Commission</th>
                                     <th scope="col">Status</th>
@@ -282,7 +283,7 @@
                                     <tr class="{{ $isRev ? 'bg-rose-50/50' : '' }}">
                                         <th scope="row">{{ $comm->associate?->associate_code }} — {{ $comm->associate?->user?->name }}</th>
                                         <td data-label="Type" class="text-xs font-semibold">{{ $comm->income_type->label() }}</td>
-                                        <td data-label="Rank" class="text-xs">{{ $comm->rank_name }} ({{ number_format((float) $comm->differential_rate, 2) }}%)</td>
+                                        <td data-label="Rate" class="text-xs font-semibold text-indigo-700">{{ number_format((float) $comm->rank_snapshot_rate, 2) }}%</td>
                                         <td data-label="Base" class="text-xs">₹{{ number_format((float) $comm->commission_base, 2) }}</td>
                                         <td data-label="Commission" class="font-bold {{ $isRev ? 'text-rose-700' : 'text-[#034F2F]' }}">₹{{ number_format((float) $comm->amount, 2) }}</td>
                                         <td data-label="Status">

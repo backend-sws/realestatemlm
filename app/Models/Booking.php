@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'seller_associate_id',
     'agreed_price',
     'discount_amount',
+    'commission_rate',
     'discount_approved_by',
     'token_amount',
     'payment_terms',
@@ -43,6 +44,7 @@ class Booking extends Model
         return [
             'agreed_price' => 'decimal:2',
             'discount_amount' => 'decimal:2',
+            'commission_rate' => 'decimal:2',
             'token_amount' => 'decimal:2',
             'refund_amount' => 'decimal:2',
             'payment_terms' => 'array',
@@ -87,6 +89,27 @@ class Booking extends Model
     public function commissionLedgers(): HasMany
     {
         return $this->hasMany(CommissionLedger::class)->orderBy('upline_depth');
+    }
+
+    public function resolvedCommissionRate(?float $companyDefault = null): float
+    {
+        if ($this->commission_rate !== null) {
+            return round((float) $this->commission_rate, 2);
+        }
+
+        if ($this->plot?->commission_rate !== null) {
+            return round((float) $this->plot->commission_rate, 2);
+        }
+
+        if ($this->plot?->project?->commission_rate !== null) {
+            return round((float) $this->plot->project->commission_rate, 2);
+        }
+
+        if ($this->seller?->commission_rate !== null) {
+            return round((float) $this->seller->commission_rate, 2);
+        }
+
+        return round($companyDefault ?? 5.00, 2);
     }
 
     public function netPayablePrice(): float

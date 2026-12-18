@@ -7,18 +7,11 @@
     <div class="space-y-5 w-full">
         @include('admin.associates._nav')
 
-        @php
-            $sponsorMap = $sponsors->mapWithKeys(fn ($sp) => [
-                strtoupper($sp->associate_code) => $sp->user?->name ?? $sp->associate_code,
-                strtoupper((string) $sp->referral_code) => $sp->user?->name ?? $sp->associate_code,
-            ]);
-        @endphp
-
         <section class="rounded-2xl border border-emerald-200 bg-white shadow-xs overflow-hidden">
             <div class="admin-card-header px-5 py-3.5 flex items-center justify-between gap-3">
                 <div>
                     <h2 class="font-display text-sm font-bold tracking-wide uppercase">Add Associate</h2>
-                    <p class="text-[11px] mt-0.5">Onboard a new associate under a sponsor with complete personal, KYC &amp; nominee details</p>
+                    <p class="text-[11px] mt-0.5">Onboard a new direct associate with custom commission rate, personal, KYC &amp; nominee details</p>
                 </div>
                 <a href="{{ route('admin.associates.index') }}" class="rounded-lg px-3 py-1.5 text-xs font-semibold transition">
                     Associate Report →
@@ -30,37 +23,12 @@
 
                 <div class="grid gap-4 md:grid-cols-2">
                     <div>
-                        <label for="add-assoc-sponsor" class="block text-xs font-semibold text-slate-700 mb-1.5">Sponsor Id <span class="text-rose-600">*</span></label>
-                        <select id="add-assoc-sponsor" name="sponsor_code" required class="form-control" data-searchable="true">
-                            <option value="">Select Sponsor</option>
-                            @foreach ($sponsors as $sp)
-                                @php
-                                    $oldSp = strtoupper((string) old('sponsor_code'));
-                                    $isSelSp = $oldSp !== '' && ($oldSp === strtoupper($sp->associate_code) || ($sp->referral_code && $oldSp === strtoupper($sp->referral_code)));
-                                @endphp
-                                <option value="{{ $sp->associate_code }}" @selected($isSelSp)>{{ $sp->associate_code }} — {{ $sp->user?->name }}</option>
-                            @endforeach
-                        </select>
-                        @error('sponsor_code')
+                        <label for="add-assoc-rate" class="block text-xs font-semibold text-slate-700 mb-1.5">Default Commission Rate (%)</label>
+                        <input id="add-assoc-rate" type="number" step="0.01" min="0" max="100" name="commission_rate" value="{{ old('commission_rate', number_format((float) ($defaultCommissionRate ?? 5), 2, '.', '')) }}" class="form-control font-semibold">
+                        <p class="mt-1 text-[11px] text-slate-500">Applied to verified plot payments unless overridden at Project, Plot, or Booking level (can be increased anytime later).</p>
+                        @error('commission_rate')
                             <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
                         @enderror
-                    </div>
-
-                    <div>
-                        <label for="add-assoc-sponsor-name" class="block text-xs font-semibold text-slate-700 mb-1.5">Sponsor Name</label>
-                        <input id="add-assoc-sponsor-name" type="text" readonly class="form-control bg-slate-100 text-slate-600" placeholder="Auto-filled from Sponsor Id">
-                    </div>
-
-                    <div>
-                        <label for="add-assoc-level" class="block text-xs font-semibold text-slate-700 mb-1.5">Select Level</label>
-                        <select id="add-assoc-level" name="rank_slab_id" class="form-control">
-                            <option value="">Select Level</option>
-                            @foreach ($rankSlabs as $slab)
-                                <option value="{{ $slab->id }}" @selected((int) old('rank_slab_id') === $slab->id)>
-                                    {{ $slab->name }} ({{ number_format((float) $slab->commission_rate, 1) }}%)
-                                </option>
-                            @endforeach
-                        </select>
                     </div>
 
                     <div>
@@ -218,38 +186,6 @@
                     </div>
                 </div>
 
-                @if ($showLegacyBusinessFields)
-                <div class="pt-4 border-t border-slate-200 space-y-3">
-                    <div>
-                        <h3 class="font-display text-sm font-bold text-[#001935]">Prior Company Opening Business (Rewards Only)</h3>
-                        <p class="text-[11px] text-slate-500">Optional: For associates joining from a previous company. Used strictly to unlock milestone rewards (no commission or rank promotion is calculated on this amount).</p>
-                    </div>
-                    <div class="grid gap-4 md:grid-cols-3">
-                        <div>
-                            <label for="add-assoc-legacy-self" class="block text-xs font-semibold text-slate-700 mb-1.5">Prior Self Business (₹)</label>
-                            <input id="add-assoc-legacy-self" type="number" step="0.01" min="0" name="legacy_self_business" value="{{ old('legacy_self_business', '0') }}" class="form-control">
-                        </div>
-
-                        <div>
-                            <label for="add-assoc-legacy-group" class="block text-xs font-semibold text-slate-700 mb-1.5">Prior Team / Group Business (₹)</label>
-                            <input id="add-assoc-legacy-group" type="number" step="0.01" min="0" name="legacy_group_business" value="{{ old('legacy_group_business', '0') }}" class="form-control">
-                        </div>
-
-                        <div>
-                            <label for="add-assoc-reward-rank" class="block text-xs font-semibold text-slate-700 mb-1.5">Rewards Unlock Starting Rank</label>
-                            <select id="add-assoc-reward-rank" name="reward_starting_rank_level" class="form-control">
-                                <option value="">Default (All Ranks from Rank 1)</option>
-                                @foreach ($rankSlabs as $slab)
-                                    <option value="{{ $slab->rank_level }}" @selected((int) old('reward_starting_rank_level') === (int) $slab->rank_level)>
-                                        Rank {{ $slab->rank_level }} — {{ $slab->name }} ({{ $slab->reward_name ?: 'No Reward' }})
-                                    </option>
-                                @endforeach
-                            </select>
-                        </div>
-                    </div>
-                </div>
-                @endif
-
                 <div class="flex flex-wrap items-center gap-2.5 pt-2 border-t border-slate-100">
                     <button type="submit" class="btn-primary">Submit</button>
                     <a href="{{ route('admin.associates.create') }}" class="btn-danger">Cancel</a>
@@ -260,18 +196,6 @@
 
     <script>
         (function () {
-            const sponsorMap = @json($sponsorMap);
-            const input = document.getElementById('add-assoc-sponsor');
-            const nameOut = document.getElementById('add-assoc-sponsor-name');
-            if (input && nameOut) {
-                const sync = () => {
-                    nameOut.value = sponsorMap[(input.value || '').trim().toUpperCase()] || '';
-                };
-                input.addEventListener('input', sync);
-                input.addEventListener('change', sync);
-                sync();
-            }
-
             const indiaStates = @json($indiaStates);
             const stateSelect = document.getElementById('add-assoc-state');
             const districtSelect = document.getElementById('add-assoc-district');

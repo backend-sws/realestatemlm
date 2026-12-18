@@ -15,7 +15,6 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             CompanySettingsSeeder::class,
-            RankSlabSeeder::class,
             UserAndAssociateSeeder::class,
             LandingCmsSeeder::class,
         ]);

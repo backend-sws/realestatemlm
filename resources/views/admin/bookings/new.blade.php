@@ -10,6 +10,7 @@
         @php
             $projectData = $projects->mapWithKeys(fn ($p) => [
                 $p->id => [
+                    'commission_rate' => $p->commission_rate !== null ? (float) $p->commission_rate : null,
                     'blocks' => $p->blocks->map(fn ($b) => ['id' => $b->id, 'name' => $b->name])->values(),
                     'plots' => $p->plots->map(fn ($pl) => [
                         'id' => $pl->id,
@@ -17,6 +18,7 @@
                         'label' => $pl->plot_number . ' (' . number_format((float) $pl->area, 0) . ' sqft)',
                         'area' => (float) $pl->area,
                         'rate' => (float) $pl->area > 0 ? round((float) $pl->base_price / (float) $pl->area, 2) : 1200,
+                        'commission_rate' => $pl->commission_rate !== null ? (float) $pl->commission_rate : null,
                         'plc_name' => $pl->plcCharge?->name ?? '',
                         'plc_rate' => (float) ($pl->plcCharge?->amount ?? 0),
                         'plc_charge_type' => $pl->plcCharge?->charge_type ?? 'PER_SQFT',
@@ -29,13 +31,16 @@
             $assocMap = $associates->mapWithKeys(fn ($a) => [
                 $a->id => $a->user?->name ?? $a->associate_code,
             ]);
+            $assocRateMap = $associates->mapWithKeys(fn ($a) => [
+                $a->id => $a->effectiveCommissionRate($defaultCommissionRate ?? 5.0),
+            ]);
         @endphp
 
         <section class="rounded-2xl border border-emerald-200 bg-white shadow-xs overflow-hidden">
             <div class="admin-card-header px-5 py-3.5 flex items-center justify-between gap-3">
                 <div>
                     <h2 class="font-display text-sm font-bold tracking-wide uppercase">Flexi Plan Booking</h2>
-                    <p class="text-[11px] mt-0.5">Select project, plot &amp; pricing details first, then customer, sponsor &amp; payment details</p>
+                    <p class="text-[11px] mt-0.5">Select project, plot &amp; pricing details first, then customer, associate &amp; payment details</p>
                 </div>
                 <a href="{{ route('admin.bookings.report') }}" class="rounded-lg px-3 py-1.5 text-xs font-semibold transition">
                     Booking Report →
@@ -233,20 +238,26 @@
                         </div>
 
                         <div>
-                            <label for="booking-sponsor-id" class="block text-xs font-semibold text-slate-700 mb-1.5">Sponsor / Associate Id <span class="text-rose-600">*</span></label>
+                            <label for="booking-sponsor-id" class="block text-xs font-semibold text-slate-700 mb-1.5">Associate ID <span class="text-rose-600">*</span></label>
                             <select id="booking-sponsor-id" name="seller_associate_id" required class="form-control">
-                                <option value="">Select Sponsor</option>
+                                <option value="">Select Associate</option>
                                 @foreach ($associates as $assoc)
                                     <option value="{{ $assoc->id }}" @selected((int) old('seller_associate_id') === $assoc->id)>
-                                        {{ $assoc->associate_code }} — {{ $assoc->user?->name }}
+                                        {{ $assoc->associate_code }} — {{ $assoc->user?->name }} ({{ number_format($assoc->effectiveCommissionRate($defaultCommissionRate ?? 5.0), 2) }}%)
                                     </option>
                                 @endforeach
                             </select>
                         </div>
 
                         <div>
-                            <label for="booking-sponsor-name" class="block text-xs font-semibold text-slate-700 mb-1.5">Sponsor Name</label>
-                            <input id="booking-sponsor-name" type="text" readonly class="form-control bg-slate-100 text-slate-600" placeholder="Auto-filled from Sponsor">
+                            <label for="booking-sponsor-name" class="block text-xs font-semibold text-slate-700 mb-1.5">Associate Name</label>
+                            <input id="booking-sponsor-name" type="text" readonly class="form-control bg-slate-100 text-slate-600" placeholder="Auto-filled from Associate">
+                        </div>
+
+                        <div>
+                            <label for="booking-commission-rate" class="block text-xs font-semibold text-slate-700 mb-1.5">Commission Rate (%)</label>
+                            <input id="booking-commission-rate" type="number" step="0.01" min="0" max="100" name="commission_rate" value="{{ old('commission_rate') }}" placeholder="Auto-resolved from Plot / Project / Associate" class="form-control font-semibold text-indigo-700">
+                            <p class="mt-0.5 text-[10px] text-slate-500">Snapshot % locked onto this booking (Priority: Plot → Project → Associate → Default).</p>
                         </div>
 
                         <div>
@@ -316,6 +327,8 @@
             const projectData = @json($projectData);
             const leadMap = @json($leadMap);
             const assocMap = @json($assocMap);
+            const assocRateMap = @json($assocRateMap);
+            const defaultCommissionRate = @json((float) ($defaultCommissionRate ?? 5.0));
 
             const leadSelect = document.getElementById('booking-lead-id');
             const customerName = document.getElementById('booking-customer-name');
@@ -324,6 +337,30 @@
 
             const sponsorSelect = document.getElementById('booking-sponsor-id');
             const sponsorName = document.getElementById('booking-sponsor-name');
+            const commRateInput = document.getElementById('booking-commission-rate');
+            let commRateManual = commRateInput && commRateInput.value.trim() !== '';
+            if (commRateInput) {
+                commRateInput.addEventListener('input', function () {
+                    commRateManual = commRateInput.value.trim() !== '';
+                });
+            }
+
+            function syncResolvedCommissionRate() {
+                if (!commRateInput || commRateManual) return;
+                const selectedPlot = plotSelect.options[plotSelect.selectedIndex];
+                const plotRate = selectedPlot && selectedPlot.dataset.commissionRate !== '' && selectedPlot.dataset.commissionRate !== undefined
+                    ? parseFloat(selectedPlot.dataset.commissionRate)
+                    : null;
+                const projEntry = projectData[projectSelect.value];
+                const projRate = projEntry && projEntry.commission_rate !== null && projEntry.commission_rate !== undefined
+                    ? parseFloat(projEntry.commission_rate)
+                    : null;
+                const assocRate = assocRateMap[sponsorSelect.value] !== undefined
+                    ? parseFloat(assocRateMap[sponsorSelect.value])
+                    : null;
+                const resolved = plotRate ?? projRate ?? assocRate ?? defaultCommissionRate;
+                commRateInput.value = Number(resolved).toFixed(2);
+            }
 
             const projectSelect = document.getElementById('booking-project');
             const blockSelect = document.getElementById('booking-block');
@@ -456,6 +493,7 @@
 
             sponsorSelect.addEventListener('change', function () {
                 sponsorName.value = assocMap[sponsorSelect.value] || '';
+                syncResolvedCommissionRate();
             });
             sponsorName.value = assocMap[sponsorSelect.value] || '';
 
@@ -472,6 +510,7 @@
                         opt.textContent = pl.label;
                         opt.dataset.area = pl.area;
                         opt.dataset.rate = pl.rate;
+                        opt.dataset.commissionRate = pl.commission_rate ?? '';
                         opt.dataset.plcName = pl.plc_name;
                         opt.dataset.plcRate = pl.plc_rate;
                         opt.dataset.plcChargeType = pl.plc_charge_type;
@@ -497,6 +536,7 @@
                 if (!selected || !selected.value) return;
                 areaInput.value = selected.dataset.area || '0';
                 rateInput.value = selected.dataset.rate || '1200';
+                syncResolvedCommissionRate();
                 const targetPlcName = (selected.dataset.plcName || '').trim().toLowerCase();
                 if (targetPlcName !== '') {
                     const matchedOpt = Array.from(plcSelect.options).find(

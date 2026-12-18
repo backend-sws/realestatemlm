@@ -1,16 +1,13 @@
 @extends('layouts.admin')
 
-@section('title', 'Rewards, Support & Announcements — ' . config('app.name'))
-@section('page-title', 'Associate Rewards, Support Desk & Announcements')
-@section('page-subtitle', 'Approve milestone reward claims, resolve associate tickets, and publish portal bulletins')
+@section('title', 'Support Desk & Announcements — ' . config('app.name'))
+@section('page-title', 'Support Desk & Portal Announcements')
+@section('page-subtitle', 'Resolve associate/customer tickets and publish portal bulletins')
 
 @section('content')
     <div class="space-y-5 w-full">
         <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-2xs">
             <nav class="flex flex-wrap items-center gap-2" aria-label="Engagement Sections">
-                <a href="{{ route('admin.engagement.index', ['tab' => 'rewards']) }}" class="rounded-xl px-3.5 py-2 text-xs font-semibold transition {{ $activeTab === 'rewards' ? 'bg-rose-100 text-rose-950 border border-rose-200' : 'text-slate-600 hover:bg-slate-100' }}">
-                    Reward Claims ({{ $rewardClaims->total() }})
-                </a>
                 <a href="{{ route('admin.engagement.index', ['tab' => 'tickets']) }}" class="rounded-xl px-3.5 py-2 text-xs font-semibold transition {{ $activeTab === 'tickets' ? 'bg-rose-100 text-rose-950 border border-rose-200' : 'text-slate-600 hover:bg-slate-100' }}">
                     Support Tickets ({{ $tickets->total() }})
                 </a>
@@ -26,61 +23,7 @@
             @endif
         </div>
 
-        {{-- TAB 1: REWARD CLAIMS --}}
-        @if ($activeTab === 'rewards')
-            <section class="space-y-4">
-                <x-ui.table id="admin-rewards-table" :caption="'Associate Reward Claims (' . $rewardClaims->total() . ')'">
-                    <thead>
-                        <tr>
-                            <th scope="col">ID</th>
-                            <th scope="col">Associate</th>
-                            <th scope="col">Rank &amp; Reward</th>
-                            <th scope="col">Snapshot Volume</th>
-                            <th scope="col">Status</th>
-                            <th scope="col">Review / Fulfillment</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse ($rewardClaims as $claim)
-                            <tr>
-                                <th scope="row">#{{ $claim->id }}</th>
-                                <td data-label="Associate">{{ $claim->associate?->associate_code }} — {{ $claim->associate?->user?->name }}</td>
-                                <td data-label="Reward">
-                                    <div class="font-semibold text-slate-900">{{ $claim->rankSlab?->reward_name }}</div>
-                                    <div class="text-xs text-slate-500">{{ $claim->rankSlab?->name }}</div>
-                                </td>
-                                <td data-label="Snapshot" class="text-xs">Group: ₹{{ number_format((float) $claim->group_business_snapshot) }} • Self: ₹{{ number_format((float) $claim->self_business_snapshot) }}</td>
-                                <td data-label="Status">{{ $claim->status->label() }}</td>
-                                <td data-label="Action">
-                                    @if (auth()->user()->canAccess('module.engagement.approve') && $claim->status !== \App\Enums\RewardClaimStatus::Delivered)
-                                        <form method="POST" action="{{ route('admin.engagement.rewards.decide', $claim) }}" class="flex flex-wrap items-center gap-1.5">
-                                            @csrf
-                                            @method('PATCH')
-                                            <select name="status" class="rounded-lg border border-slate-300 px-2 py-1 text-xs bg-white">
-                                                @foreach ($rewardStatuses as $rs)
-                                                    <option value="{{ $rs->value }}">{{ $rs->label() }}</option>
-                                                @endforeach
-                                            </select>
-                                            <input name="delivery_proof" type="text" placeholder="Voucher / Dispatch Ref" class="rounded-lg border border-slate-300 px-2 py-1 text-xs w-32">
-                                            <input name="reason" type="text" required placeholder="Audit note" class="rounded-lg border border-slate-300 px-2 py-1 text-xs w-28">
-                                            <button type="submit" class="btn-primary btn-sm">Update</button>
-                                        </form>
-                                    @else
-                                        <span class="text-xs text-slate-500">{{ $claim->delivery_proof ?? $claim->remarks ?? '—' }}</span>
-                                    @endif
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="6" class="text-center text-slate-500 py-8">No reward milestone claims submitted yet.</td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </x-ui.table>
-            </section>
-        @endif
-
-        {{-- TAB 2: SUPPORT TICKETS --}}
+        {{-- TAB 1: SUPPORT TICKETS --}}
         @if ($activeTab === 'tickets')
             <section class="space-y-4">
                 <x-ui.table id="admin-tickets-table" :caption="'Support Tickets — Associates & Customers (' . $tickets->total() . ')'">

@@ -264,6 +264,7 @@ class ProjectController extends Controller
             'side_road_width_ft' => ['nullable', 'numeric', 'min:1'],
             'base_price' => ['required', 'numeric', 'min:1'],
             'premium_discount' => ['nullable', 'numeric'],
+            'commission_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'reason' => ['required', 'string', 'min:3', 'max:255'],
         ]);
 

@@ -22,6 +22,7 @@
                     'width_ft' => '30',
                     'length_ft' => '50',
                     'plc_charge_id' => '',
+                    'commission_rate' => '',
                     'suffix' => '',
                 ],
             ]);
@@ -150,6 +151,11 @@
                                     <label class="block text-xs font-semibold text-slate-700 mb-1">Depth (ft)</label>
                                     <input type="number" step="0.01" min="1" name="ranges[{{ $idx }}][length_ft]" value="{{ $range['length_ft'] ?? '50' }}" class="form-control range-depth">
                                 </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Commission Rate (%) <span class="text-slate-400 font-normal">(optional)</span></label>
+                                    <input type="number" step="0.01" min="0" max="100" name="ranges[{{ $idx }}][commission_rate]" value="{{ $range['commission_rate'] ?? '' }}" placeholder="Blank = Project / Associate %" class="form-control range-comm-rate">
+                                </div>
                             </div>
                         </div>
                     @endforeach
@@ -231,6 +237,11 @@
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Depth (ft)</label>
                     <input type="number" step="0.01" min="1" name="ranges[__INDEX__][length_ft]" value="50" class="form-control range-depth">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Commission Rate (%) <span class="text-slate-400 font-normal">(optional)</span></label>
+                    <input type="number" step="0.01" min="0" max="100" name="ranges[__INDEX__][commission_rate]" value="" placeholder="Blank = Project / Associate %" class="form-control range-comm-rate">
                 </div>
             </div>
         </div>

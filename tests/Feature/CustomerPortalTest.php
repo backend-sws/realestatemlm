@@ -187,7 +187,7 @@ class CustomerPortalTest extends TestCase
         $invoiceView = $this->actingAs($customer)->get("/customer/bookings/{$booking->id}/invoice");
         $invoiceView->assertStatus(200);
         $invoiceView->assertSee('INV-BK-CUST-101');
-        $invoiceView->assertSee('BRERAP00123-4');
+        $invoiceView->assertSee('Emerald Enclave');
         $invoiceView->assertSee('UTR-CUST-01');
 
         $this->actingAs($customer)

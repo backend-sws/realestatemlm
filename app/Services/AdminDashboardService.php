@@ -163,7 +163,7 @@ class AdminDashboardService extends BaseService
         }
 
         $recentAssociates = Associate::query()
-            ->with(['user', 'sponsor.user'])
+            ->with(['user'])
             ->latest()
             ->limit(6)
             ->get();

@@ -16,13 +16,13 @@
                             Register Your Associate Account
                         </h1>
                         <p class="text-sm text-emerald-50/90 leading-relaxed">
-                            Every partner receives a dedicated Associate ID connected to an active primary Sponsor.
+                            Every partner receives a dedicated Associate ID and earns direct commission on every verified plot payment.
                         </p>
 
                         <ul class="space-y-2.5 pt-2 text-xs text-emerald-50">
                             <li class="flex items-start gap-2">
                                 <span class="font-bold text-[#6EE7B7]">✓</span>
-                                <span>Active Sponsor Code is required for onboarding.</span>
+                                <span>Direct onboarding — no sponsor or chain required.</span>
                             </li>
                             <li class="flex items-start gap-2">
                                 <span class="font-bold text-[#6EE7B7]">✓</span>
@@ -42,7 +42,7 @@
                     <div class="mb-6">
                         <p class="eyebrow">New Partner Form</p>
                         <h2 class="mt-1 font-display text-2xl font-bold text-[#001935]">Create Associate Account</h2>
-                        <p class="text-sm text-[#52606D] mt-1">Fill in your details and your sponsor's Associate ID below.</p>
+                        <p class="text-sm text-[#52606D] mt-1">Fill in your details below to get your Associate ID immediately.</p>
                     </div>
 
                     @if ($errors->has('general') || $errors->has('business_rule'))
@@ -87,19 +87,6 @@
                                 required
                             />
                         </div>
-
-                        <x-ui.form-field
-                            name="sponsor_code"
-                            label="Sponsor Associate ID"
-                            type="text"
-                            :value="$prefilledSponsor"
-                            autocorrect="off"
-                            autocapitalize="characters"
-                            spellcheck="false"
-                            hint="Enter an active Associate ID (e.g. RE-1001)"
-                            enterkeyhint="next"
-                            required
-                        />
 
                         <div class="grid sm:grid-cols-2 gap-x-4">
                             <div class="form-field">

@@ -9,7 +9,6 @@ use App\Models\Plot;
 use App\Models\Project;
 use Database\Seeders\CompanySettingsSeeder;
 use Database\Seeders\LandingCmsSeeder;
-use Database\Seeders\RankSlabSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -21,7 +20,6 @@ class SetupOverviewTest extends TestCase
     {
         $this->seed([
             CompanySettingsSeeder::class,
-            RankSlabSeeder::class,
             LandingCmsSeeder::class,
         ]);
 

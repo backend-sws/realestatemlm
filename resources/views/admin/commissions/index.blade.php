@@ -1,8 +1,8 @@
 @extends('layouts.admin')
 
-@section('title', 'Commissions & Volume — ' . config('app.name'))
-@section('page-title', 'Differential Commission Engine & Business Volume')
-@section('page-subtitle', 'Paid-amount chain calculation (max 18% cap), approvals, and Self vs Group Business ledgers')
+@section('title', 'Direct Commissions — ' . config('app.name'))
+@section('page-title', 'Direct Associate Commission Engine')
+@section('page-subtitle', 'Commission on verified customer payments per Associate / Plot / Project rate and ledger approvals')
 
 @section('content')
     <div class="space-y-5 w-full">
@@ -10,13 +10,10 @@
         <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-2xs">
             <nav class="flex flex-wrap items-center gap-2" aria-label="Commission Sections">
                 <a href="{{ route('admin.commissions.index', ['tab' => 'preview']) }}" class="rounded-xl px-3.5 py-2 text-xs font-semibold transition {{ $activeTab === 'preview' ? 'bg-amber-100 text-amber-950 border border-amber-200' : 'text-slate-600 hover:bg-slate-100' }}">
-                    Chain Preview ({{ $eligibleBookings->count() }} Eligible)
+                    Commission Preview ({{ $eligibleBookings->count() }} Eligible)
                 </a>
                 <a href="{{ route('admin.commissions.index', ['tab' => 'ledger']) }}" class="rounded-xl px-3.5 py-2 text-xs font-semibold transition {{ $activeTab === 'ledger' ? 'bg-amber-100 text-amber-950 border border-amber-200' : 'text-slate-600 hover:bg-slate-100' }}">
                     Commission Ledger ({{ $ledgers->total() }})
-                </a>
-                <a href="{{ route('admin.commissions.index', ['tab' => 'volume']) }}" class="rounded-xl px-3.5 py-2 text-xs font-semibold transition {{ $activeTab === 'volume' ? 'bg-amber-100 text-amber-950 border border-amber-200' : 'text-slate-600 hover:bg-slate-100' }}">
-                    Self &amp; Group Volume ({{ $volumeLedgers->total() }})
                 </a>
             </nav>
 
@@ -38,8 +35,8 @@
             <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
                 <div class="flex flex-wrap items-end justify-between gap-4 border-b border-slate-100 pb-4">
                     <div>
-                        <h2 class="text-base font-bold text-slate-900">Differential Payout Preview</h2>
-                        <p class="text-xs text-slate-600">Select an eligible booking to inspect direct + upline chain spread on customer paid amount (capped at {{ number_format((float) ($settings?->max_commission_cap ?? 18), 0) }}%).</p>
+                        <h2 class="text-base font-bold text-slate-900">Direct Commission Payout Preview</h2>
+                        <p class="text-xs text-slate-600">Select an eligible booking to inspect direct associate commission on verified customer payment (capped at {{ number_format((float) ($settings?->max_commission_cap ?? 25), 0) }}%).</p>
                     </div>
 
                     <form method="GET" action="{{ route('admin.commissions.index') }}" class="flex flex-wrap items-end gap-2">
@@ -67,7 +64,7 @@
                             <div class="mt-1 text-xl font-bold text-slate-900">₹{{ number_format($preview['commission_base'], 2) }}</div>
                         </div>
                         <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4">
-                            <div class="text-[11px] font-semibold uppercase tracking-wider text-emerald-800">Total Chain Payout</div>
+                            <div class="text-[11px] font-semibold uppercase tracking-wider text-emerald-800">Direct Payout</div>
                             <div class="mt-1 text-xl font-bold text-emerald-950">₹{{ number_format($preview['total_payout'], 2) }}</div>
                             <div class="text-[11px] text-emerald-700">Max Cap ({{ $preview['effective_cap'] }}%): ₹{{ number_format($preview['max_chain_payout'], 2) }}</div>
                         </div>
@@ -76,9 +73,9 @@
                             <div class="mt-1 text-xl font-bold text-sky-950">₹{{ number_format($preview['company_retained'], 2) }}</div>
                         </div>
                         <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-4 flex flex-col justify-between">
-                            <div class="text-[11px] font-semibold uppercase tracking-wider text-amber-800">Slab Mode</div>
+                            <div class="text-[11px] font-semibold uppercase tracking-wider text-amber-800">Applied Commission Rate</div>
                             <div class="text-xs font-bold text-amber-950 mt-1">
-                                {{ $preview['using_draft_slabs'] ? 'DRAFT RSC Slabs Preview' : 'Enabled Policy v' . $preview['settings']->policy_version }}
+                                {{ number_format((float) ($preview['resolved_rate'] ?? ($selectedBooking->resolvedCommissionRate() ?? 5)), 2) }}% (Policy v{{ $preview['settings']->policy_version }})
                             </div>
                             @if (auth()->user()->canAccess('module.accounts.create'))
                                 <form method="POST" action="{{ route('admin.commissions.generate', $selectedBooking) }}" class="mt-2">
@@ -92,30 +89,28 @@
                         </div>
                     </div>
 
-                    <x-ui.table id="commission-preview-table" :caption="'Differential Chain Breakdown — ' . $selectedBooking->booking_number">
+                    <x-ui.table id="commission-preview-table" :caption="'Direct Commission Breakdown — ' . $selectedBooking->booking_number">
                         <thead>
                             <tr>
-                                <th scope="col">Chain Level</th>
+                                <th scope="col">Role</th>
                                 <th scope="col">Associate</th>
                                 <th scope="col">Income Type</th>
-                                <th scope="col">Rank Rate</th>
-                                <th scope="col">Allocated Below</th>
-                                <th scope="col">Differential %</th>
+                                <th scope="col">Applied Rate (%)</th>
+                                <th scope="col">Verified Base (₹)</th>
                                 <th scope="col">Payout (₹)</th>
                             </tr>
                         </thead>
                         <tbody>
                             @foreach ($preview['lines'] as $line)
                                 <tr>
-                                    <th scope="row">{{ $line['upline_depth'] === 0 ? 'Direct Seller' : 'Upline ' . $line['upline_depth'] }}</th>
+                                    <th scope="row">Direct Seller</th>
                                     <td data-label="Associate">
                                         <div class="font-semibold text-slate-900">{{ $line['associate_code'] }}</div>
                                         <div class="text-xs text-slate-500">{{ $line['associate_name'] }}</div>
                                     </td>
                                     <td data-label="Type">{{ $line['income_type']->label() }}</td>
-                                    <td data-label="Rank">{{ $line['rank_name'] }} ({{ $line['rank_snapshot_rate'] }}%)</td>
-                                    <td data-label="Below">{{ $line['allocated_rate_below'] }}%</td>
-                                    <td data-label="Differential" class="font-semibold">{{ $line['differential_rate'] }}%</td>
+                                    <td data-label="Rate" class="font-semibold text-indigo-700">{{ number_format((float) $line['differential_rate'], 2) }}%</td>
+                                    <td data-label="Base">₹{{ number_format($preview['commission_base'], 2) }}</td>
                                     <td data-label="Payout" class="font-bold {{ $line['amount'] > 0 ? 'text-emerald-800' : 'text-slate-400' }}">
                                         ₹{{ number_format($line['amount'], 2) }}
                                     </td>
@@ -162,7 +157,7 @@
                         <tr>
                             <th scope="col">ID / Key</th>
                             <th scope="col">Booking &amp; Associate</th>
-                            <th scope="col">Type &amp; Rank</th>
+                            <th scope="col">Type</th>
                             <th scope="col">Rate Breakdown</th>
                             <th scope="col">Amount (₹)</th>
                             <th scope="col">Status</th>
@@ -180,13 +175,12 @@
                                     <div class="font-semibold text-slate-900">{{ $entry->associate?->associate_code }} — {{ $entry->associate?->user?->name }}</div>
                                     <div class="text-xs text-slate-500">{{ $entry->booking?->booking_number }} • Policy v{{ $entry->policy_version }}</div>
                                 </td>
-                                <td data-label="Type & Rank">
+                                <td data-label="Type">
                                     <div>{{ $entry->income_type->label() }}</div>
-                                    <div class="text-xs text-slate-500">{{ $entry->rank_name }} ({{ $entry->rank_snapshot_rate }}%)</div>
+                                    <div class="text-xs text-slate-500">{{ $entry->rank_name }} ({{ number_format((float) $entry->rank_snapshot_rate, 2) }}%)</div>
                                 </td>
                                 <td data-label="Breakdown" class="text-xs">
-                                    <div>{{ $entry->differential_rate }}% of ₹{{ number_format((float) $entry->commission_base) }}</div>
-                                    <div class="text-[11px] text-slate-500">Below: {{ $entry->allocated_rate_below }}%</div>
+                                    <div>{{ number_format((float) $entry->differential_rate, 2) }}% of ₹{{ number_format((float) $entry->commission_base, 2) }}</div>
                                 </td>
                                 <td data-label="Amount" class="font-bold text-emerald-900">₹{{ number_format((float) $entry->amount, 2) }}</td>
                                 <td data-label="Status">
@@ -223,46 +217,6 @@
                 @if ($ledgers->hasPages())
                     <div class="rounded-2xl border border-slate-200 bg-white px-5 py-3 shadow-sm">
                         {{ $ledgers->appends(['tab' => 'ledger'])->links() }}
-                    </div>
-                @endif
-            </section>
-        @endif
-
-        {{-- TAB 3: BUSINESS VOLUME LEDGER (SELF vs GROUP) --}}
-        @if ($activeTab === 'volume')
-            <section class="space-y-4">
-                <x-ui.table id="business-volume-table" :caption="'Self & Group Business Volume Ledger (' . $volumeLedgers->total() . ' entries)'">
-                    <thead>
-                        <tr>
-                            <th scope="col">ID</th>
-                            <th scope="col">Associate</th>
-                            <th scope="col">Booking</th>
-                            <th scope="col">Self Business Δ (₹)</th>
-                            <th scope="col">Group Business Δ (₹)</th>
-                            <th scope="col">Period / Type</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse ($volumeLedgers as $row)
-                            <tr>
-                                <th scope="row">#{{ $row->id }}</th>
-                                <td data-label="Associate">{{ $row->associate?->associate_code }} — {{ $row->associate?->user?->name }}</td>
-                                <td data-label="Booking">{{ $row->booking?->booking_number }} ({{ $row->booking?->plot?->plot_number }})</td>
-                                <td data-label="Self" class="font-semibold text-emerald-800">₹{{ number_format((float) $row->self_business_delta, 2) }}</td>
-                                <td data-label="Group" class="font-semibold text-sky-800">₹{{ number_format((float) $row->group_business_delta, 2) }}</td>
-                                <td data-label="Period">{{ $row->period_key }} • {{ $row->entry_type }}</td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="6" class="text-center text-slate-500 py-8">No business volume credits posted yet.</td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </x-ui.table>
-
-                @if ($volumeLedgers->hasPages())
-                    <div class="rounded-2xl border border-slate-200 bg-white px-5 py-3 shadow-sm">
-                        {{ $volumeLedgers->appends(['tab' => 'volume'])->links() }}
                     </div>
                 @endif
             </section>

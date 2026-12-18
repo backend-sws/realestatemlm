@@ -192,7 +192,7 @@ class AdminCrudAndFiltersTest extends TestCase
             ->assertSee($booking->booking_number);
 
         $this->actingAs($salesAdmin)->post("/admin/bookings/{$booking->id}/cancel", [
-            'refund_amount' => 100000,
+            'refund_amount' => 95000,
             'reason' => 'Customer withdrew prior to registry',
         ])->assertRedirect(route('admin.bookings.index'));
 
@@ -345,9 +345,9 @@ class AdminCrudAndFiltersTest extends TestCase
             'sort_order' => 1,
         ])->assertRedirect(route('admin.landing-cms.index', ['tab' => 'options']));
 
-        $this->actingAs($superAdmin)->get('/admin/settings?tab=slabs')
+        $this->actingAs($superAdmin)->get('/admin/settings?tab=ids')
             ->assertOk()
-            ->assertSee('Rank Slabs (Policy v1)')
+            ->assertSee('ID &amp; Code Series Configuration', false)
             ->assertDontSee('Owner Policy Configuration');
     }
 }

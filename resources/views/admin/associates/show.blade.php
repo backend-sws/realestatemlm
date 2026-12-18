@@ -2,13 +2,13 @@
 
 @section('title', $associate->associate_code . ' — Complete Associate Profile')
 @section('page-title', 'Associate Profile: ' . $associate->associate_code)
-@section('page-subtitle', 'Complete Profile, Bank & KYC Verification (Approve / Reject with Reason) & Tree Line')
+@section('page-subtitle', 'Complete Profile, Commission Rate, Bank & KYC Verification (Approve / Reject with Reason)')
 
 @section('content')
     <div class="space-y-6">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <a href="{{ route('admin.associates.index') }}" class="btn-secondary btn-sm">← Back to Associates</a>
-            <a href="{{ route('admin.genealogy.index') }}" class="btn-saffron btn-sm">Full Genealogy Tree →</a>
+            <a href="{{ route('admin.associates.business-report', ['search' => $associate->associate_code]) }}" class="btn-saffron btn-sm">Business &amp; Sales Report →</a>
         </div>
 
         <div class="grid gap-6 lg:grid-cols-12">
@@ -32,7 +32,7 @@
                     @endif
 
                     <dl class="space-y-2 text-xs">
-                        <div class="flex justify-between gap-2"><dt class="text-slate-500">Rank / Level</dt><dd class="font-semibold text-[#034F2F]">{{ $associate->isLeadershipAccount() ? $associate->leadershipLabel() : ($associate->rankSlab?->name ?? 'Standard Associate') }}</dd></div>
+                        <div class="flex justify-between gap-2"><dt class="text-slate-500">Commission Rate</dt><dd class="font-bold text-[#034F2F]">{{ number_format($associate->effectiveCommissionRate($defaultCommissionRate ?? 5.0), 2) }}%</dd></div>
                         <div class="flex justify-between gap-2"><dt class="text-slate-500">Email</dt><dd class="font-medium">{{ str_ends_with((string) $associate->user?->email, '@associate.local') ? '—' : ($associate->user?->email ?: '—') }}</dd></div>
                         <div class="flex justify-between gap-2"><dt class="text-slate-500">Mobile</dt><dd class="font-medium">{{ $associate->user?->mobile }}</dd></div>
                         <div class="flex justify-between gap-2"><dt class="text-slate-500">Father / Husband</dt><dd class="font-medium">{{ $associate->father_husband_name ?: '—' }}</dd></div>
@@ -41,8 +41,7 @@
                         <div class="flex justify-between gap-2"><dt class="text-slate-500">Address</dt><dd class="font-medium text-right">{{ $associate->address ?: '—' }}</dd></div>
                         <div class="flex justify-between gap-2"><dt class="text-slate-500">City / State / Pin</dt><dd class="font-medium text-right">{{ trim(($associate->city ?? '') . ($associate->state ? ', ' . $associate->state : '') . ($associate->pincode ? ' - ' . $associate->pincode : ''), ', -') ?: '—' }}</dd></div>
                         <div class="flex justify-between gap-2"><dt class="text-slate-500">Nominee</dt><dd class="font-medium">{{ $associate->nominee_name ? $associate->nominee_name . ($associate->nominee_relation ? ' (' . $associate->nominee_relation . ')' : '') : '—' }}</dd></div>
-                        <div class="flex justify-between gap-2 pt-2 border-t border-slate-100"><dt class="text-slate-500">Primary Sponsor</dt><dd class="font-semibold text-[#001935]">{{ $associate->sponsor ? $associate->sponsor->associate_code . ' (' . $associate->sponsor->user?->name . ')' : 'Company Root' }}</dd></div>
-                        <div class="flex justify-between gap-2"><dt class="text-slate-500">PAN No.</dt><dd class="font-mono font-semibold">{{ $pan_plain ?? $pan_masked }}</dd></div>
+                        <div class="flex justify-between gap-2 pt-2 border-t border-slate-100"><dt class="text-slate-500">PAN No.</dt><dd class="font-mono font-semibold">{{ $pan_plain ?? $pan_masked }}</dd></div>
                         <div class="flex justify-between gap-2"><dt class="text-slate-500">Aadhar No.</dt><dd class="font-mono font-semibold">{{ $associate->aadhar_number ?: '—' }}</dd></div>
                         <div class="flex justify-between gap-2"><dt class="text-slate-500">Account Name</dt><dd class="font-medium">{{ $associate->account_holder_name ?: '—' }}</dd></div>
                         <div class="flex justify-between gap-2"><dt class="text-slate-500">Bank Account No.</dt><dd class="font-mono font-semibold">{{ $bank_plain ?? $bank_masked }}</dd></div>
@@ -189,57 +188,36 @@
             @endif
         </div>
 
-        {{-- Upline Chain & Visual Downline Tree Line --}}
-        <section class="rounded-2xl border border-emerald-200 bg-white p-6 shadow-sm space-y-5">
-            <div>
-                <h2 class="font-display text-base font-bold text-[#001935]">Upline Sponsor Chain &amp; Downline Tree Line</h2>
-                <p class="text-xs text-slate-600 mt-0.5">Complete hierarchy path from Company Root down through {{ $associate->associate_code }} and their downline network.</p>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2 rounded-xl border border-emerald-100 bg-[#f6fbf8] p-3">
-                <span class="rounded-lg bg-[#034F2F] px-2.5 py-1 text-xs font-bold text-white">Company Root</span>
-                @foreach (array_reverse($uplineChain) as $upline)
-                    <span class="text-slate-400 font-bold">→</span>
-                    <a href="{{ route('admin.associates.show', $upline) }}" class="rounded-lg border border-emerald-200 bg-white px-2.5 py-1 text-xs font-semibold text-[#034F2F] hover:bg-[#eaf7f0]">
-                        {{ $upline->associate_code }} ({{ $upline->user?->name }})
-                    </a>
-                @endforeach
-                <span class="text-slate-400 font-bold">→</span>
-                <span class="rounded-lg bg-[#EC7308] px-2.5 py-1 text-xs font-bold text-white">
-                    {{ $associate->associate_code }} ({{ $associate->user?->name }})
-                </span>
-            </div>
-
-            <x-ui.genealogy-canvas
-                :id="'admin-associate-tree-' . $associate->id"
-                :roots="[$downlineTree]"
-                :title="'Downline Tree Line — ' . $associate->associate_code"
-                subtitle="Drag to pan, zoom, or search any downline associate in this branch."
-            />
-        </section>
-
-        {{-- Sponsor Change History --}}
+        {{-- Direct Plot Sales & Commission Breakdown --}}
         <section>
-            <x-ui.table id="sponsor-history-table" caption="Sponsor / Upline Audit History">
+            <x-ui.table id="associate-direct-bookings-table" :caption="'Direct Plot Bookings by ' . $associate->associate_code">
                 <thead>
                     <tr>
-                        <th scope="col">Date</th>
-                        <th scope="col">Previous Sponsor</th>
-                        <th scope="col">New Sponsor</th>
-                        <th scope="col">Reason</th>
+                        <th scope="col">Booking No.</th>
+                        <th scope="col">Project / Plot</th>
+                        <th scope="col">Customer</th>
+                        <th scope="col">Comm. Rate</th>
+                        <th scope="col">Net Agreed (₹)</th>
+                        <th scope="col">Verified Paid (₹)</th>
+                        <th scope="col">Status</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @forelse ($associate->sponsorHistories as $history)
+                    @forelse ($recentBookings as $booking)
                         <tr>
-                            <th scope="row">{{ $history->created_at?->format('d M Y H:i') }}</th>
-                            <td data-label="Previous Sponsor">{{ $history->previousSponsor?->associate_code ?? 'None' }}</td>
-                            <td data-label="New Sponsor">{{ $history->newSponsor?->associate_code ?? 'Company Root' }}</td>
-                            <td data-label="Reason">{{ $history->reason }}</td>
+                            <th scope="row">
+                                <a href="{{ route('admin.bookings.ledger', ['booking_id' => $booking->booking_number]) }}" class="font-semibold text-indigo-700 hover:underline">{{ $booking->booking_number }}</a>
+                            </th>
+                            <td data-label="Plot">{{ $booking->plot?->project?->name ?? '—' }} / {{ $booking->plot?->plot_number ?? '—' }}</td>
+                            <td data-label="Customer">{{ $booking->lead?->name ?? '—' }}</td>
+                            <td data-label="Comm. Rate" class="font-semibold text-indigo-700">{{ number_format($booking->resolvedCommissionRate($defaultCommissionRate ?? 5.0), 2) }}%</td>
+                            <td data-label="Net Agreed">₹{{ number_format($booking->netPayablePrice(), 2) }}</td>
+                            <td data-label="Verified Paid" class="font-semibold text-emerald-700">₹{{ number_format($booking->totalVerifiedPaidAmount(), 2) }}</td>
+                            <td data-label="Status">{{ $booking->cancelled_at ? 'Cancelled' : $booking->status->label() }}</td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4" class="text-center text-slate-500 py-5">No sponsor history recorded.</td>
+                            <td colspan="7" class="text-center text-slate-500 py-6">No direct plot bookings recorded for this associate yet.</td>
                         </tr>
                     @endforelse
                 </tbody>

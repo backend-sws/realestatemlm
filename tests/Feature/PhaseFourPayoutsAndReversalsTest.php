@@ -11,7 +11,6 @@ use App\Enums\PayoutStatus;
 use App\Enums\PlotStatus;
 use App\Enums\UserRole;
 use App\Models\Associate;
-use App\Models\AssociateBusinessLedger;
 use App\Models\AssociateLoan;
 use App\Models\Booking;
 use App\Models\BrokerageReceipt;
@@ -137,7 +136,7 @@ class PhaseFourPayoutsAndReversalsTest extends TestCase
             'kyc_status' => KycStatus::Verified,
         ]);
 
-        // Unverified downline must be put ON_HOLD during payout batch creation
+        // Unverified associate must be put ON_HOLD during payout batch creation (zero upline split to RE-1001)
         $unverifiedUser = User::query()->create([
             'name' => 'No KYC Seller',
             'email' => 'nokyc@test.com',
@@ -149,8 +148,9 @@ class PhaseFourPayoutsAndReversalsTest extends TestCase
         $noKycSeller = Associate::query()->create([
             'user_id' => $unverifiedUser->id,
             'associate_code' => 'RE-9999',
-            'referral_code' => 'SPON-9999',
-            'sponsor_id' => $seller->id,
+            'referral_code' => 'RE-9999',
+            'sponsor_id' => null,
+            'commission_rate' => 5.00,
             'kyc_status' => KycStatus::Pending,
             'status' => 'ACTIVE',
             'activated_at' => now(),
@@ -206,16 +206,16 @@ class PhaseFourPayoutsAndReversalsTest extends TestCase
         $sellerLine = PayoutLine::query()->where('payout_batch_id', $batch->id)->where('associate_id', $seller->id)->firstOrFail();
         $noKycLine = PayoutLine::query()->where('payout_batch_id', $batch->id)->where('associate_id', $noKycSeller->id)->firstOrFail();
 
-        // Math Reconciliation (A15):
-        // RE-1001 earns Direct ₹1,00,000 (5% of 20L paid) + Team Differential ₹20,000 (Rank 2: 7% - 5% = 2% of 10L downline paid) => Total ₹1,20,000.
-        // TDS = 5% of ₹1,20,000 = ₹6,000. Loan = ₹1,000. Processing = ₹0. Payable = ₹1,13,000.
+        // Math Reconciliation (A15) for Direct Associate Payout:
+        // RE-1001 earns Direct ₹1,00,000 (5% of ₹20,00,000 paid), zero team split.
+        // TDS = 5% of ₹1,00,000 = ₹5,000. Loan = ₹1,000. Processing = ₹0. Payable = ₹94,000.
         $this->assertSame(100000.0, (float) $sellerLine->direct_income);
-        $this->assertSame(20000.0, (float) $sellerLine->team_income);
-        $this->assertSame(120000.0, (float) $sellerLine->total_income);
-        $this->assertSame(6000.0, (float) $sellerLine->tds_amount);
+        $this->assertSame(0.0, (float) $sellerLine->team_income);
+        $this->assertSame(100000.0, (float) $sellerLine->total_income);
+        $this->assertSame(5000.0, (float) $sellerLine->tds_amount);
         $this->assertSame(0.0, (float) $sellerLine->processing_charge);
         $this->assertSame(1000.0, (float) $sellerLine->loan_deduction);
-        $this->assertSame(113000.0, (float) $sellerLine->payable_amount);
+        $this->assertSame(94000.0, (float) $sellerLine->payable_amount);
         $this->assertSame('READY', $sellerLine->paid_status);
 
         // No-KYC seller held in carry_forward with ₹0 payable
@@ -312,12 +312,6 @@ class PhaseFourPayoutsAndReversalsTest extends TestCase
         $this->assertSame(-100000.0, (float) $revComm->amount);
         $this->assertSame($entry1->id, $revComm->reversal_of_id);
 
-        $revVol = AssociateBusinessLedger::query()
-            ->where('booking_id', $booking1->id)
-            ->where('entry_type', 'REVERSAL')
-            ->firstOrFail();
-        $this->assertSame(-2000000.0, (float) $revVol->self_business_delta);
-
         // Booking 2: ₹30,00,000 paid * 5% = ₹1,50,000 -> Next Batch automatically claws back -₹1,00,000 in back_forward => Payable ₹50,000!
         $booking2 = $this->createVerifiedSaleWithCommission($financeAdmin, $seller, 3000000.0, 200000.0, '502');
         $entry2 = CommissionLedger::query()->where('booking_id', $booking2->id)->firstOrFail();
@@ -338,8 +332,8 @@ class PhaseFourPayoutsAndReversalsTest extends TestCase
         $this->assertSame(50000.0, (float) $line2->total_income);
         $this->assertSame(50000.0, (float) $line2->payable_amount);
 
-        // Reports Hub & CSV export work for all 7 reports
-        foreach (['sales', 'business_volume', 'genealogy', 'commission_detail', 'payout', 'reward', 'audit'] as $rep) {
+        // Reports Hub & CSV export work for all 5 reports
+        foreach (['sales', 'associate_directory', 'commission_detail', 'payout', 'audit'] as $rep) {
             $this->actingAs($financeAdmin)->get("/admin/reports?report={$rep}")->assertOk();
         }
         $csvResponse = $this->actingAs($financeAdmin)->get('/admin/reports/export?report=payout')

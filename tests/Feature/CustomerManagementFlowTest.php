@@ -30,7 +30,7 @@ class CustomerManagementFlowTest extends TestCase
             ->assertSee('Nominee Details');
 
         $response = $this->actingAs($superAdmin)->post(route('admin.customers.store'), [
-            'sponsor_code' => 'SPON-ROOT',
+            'sponsor_code' => 'RE-1001',
             'name' => 'Ramesh Singh',
             'mobile' => '9876509876',
             'father_husband_name' => 'Hari Singh',

@@ -16,18 +16,10 @@
             </div>
         @endif
 
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="grid gap-4 sm:grid-cols-2">
             <div class="rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 p-5 text-white shadow-sm">
-                <p class="text-xs font-semibold uppercase tracking-wider text-emerald-100">Pending Direct Income</p>
+                <p class="text-xs font-semibold uppercase tracking-wider text-emerald-100">Pending Direct Commission Pool</p>
                 <p class="mt-2 text-2xl font-bold">₹{{ number_format($pendingDirect, 2) }}</p>
-            </div>
-            <div class="rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 p-5 text-white shadow-sm">
-                <p class="text-xs font-semibold uppercase tracking-wider text-blue-100">Pending Level Income</p>
-                <p class="mt-2 text-2xl font-bold">₹{{ number_format($pendingLevel, 2) }}</p>
-            </div>
-            <div class="rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 p-5 text-white shadow-sm">
-                <p class="text-xs font-semibold uppercase tracking-wider text-amber-100">Total Unclosed Pool</p>
-                <p class="mt-2 text-2xl font-bold">₹{{ number_format($pendingDirect + $pendingLevel, 2) }}</p>
             </div>
             <div class="rounded-2xl bg-gradient-to-br from-slate-700 to-slate-900 p-5 text-white shadow-sm">
                 <p class="text-xs font-semibold uppercase tracking-wider text-slate-300">Eligible Associates</p>
@@ -38,7 +30,7 @@
         <section class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
             <div class="admin-card-header px-6 py-4">
                 <h2 class="font-display text-base font-bold text-slate-900">Generate Closing</h2>
-                <p class="text-xs text-slate-500 mt-0.5">Select closing period dates to compile eligible approved Direct &amp; Level commissions into a Payout Batch.</p>
+                <p class="text-xs text-slate-500 mt-0.5">Select closing period dates to compile eligible approved Direct Associate commissions into a Payout Batch.</p>
             </div>
             <form method="POST" action="{{ route('admin.accounts.closing-generate.store') }}" class="p-6 space-y-4">
                 @csrf

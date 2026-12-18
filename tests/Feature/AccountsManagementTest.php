@@ -19,7 +19,6 @@ use App\Models\Lead;
 use App\Models\PayoutBatch;
 use App\Models\Plot;
 use App\Models\Project;
-use App\Models\RankSlab;
 use App\Models\SalePayment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -46,8 +45,6 @@ class AccountsManagementTest extends TestCase
             'status' => 'ACTIVE',
         ]);
 
-        $rank = RankSlab::query()->orderBy('rank_level')->firstOrFail();
-
         $assocUser = User::factory()->create([
             'name' => 'Accounts Test Associate',
             'role' => UserRole::Associate,
@@ -57,7 +54,7 @@ class AccountsManagementTest extends TestCase
             'user_id' => $assocUser->id,
             'associate_code' => 'RE-ACC-1',
             'referral_code' => 'REF-ACC-1',
-            'rank_slab_id' => $rank->id,
+            'commission_rate' => 5.00,
             'kyc_status' => KycStatus::Verified,
             'ifsc_code' => 'SBIN0001234',
             'bank_verified_at' => now(),
@@ -119,8 +116,8 @@ class AccountsManagementTest extends TestCase
             'associate_id' => $associate->id,
             'income_type' => IncomeType::Direct,
             'upline_depth' => 0,
-            'rank_level' => $rank->rank_level,
-            'rank_name' => $rank->name,
+            'rank_level' => 1,
+            'rank_name' => 'Direct Commission (5.00%)',
             'rank_snapshot_rate' => 5.00,
             'commission_base' => 250000,
             'allocated_rate_below' => 0,
@@ -130,23 +127,7 @@ class AccountsManagementTest extends TestCase
             'idempotency_key' => 'acc-test-direct-1',
         ]);
 
-        $levelLedger = CommissionLedger::query()->create([
-            'booking_id' => $booking->id,
-            'associate_id' => $associate->id,
-            'income_type' => IncomeType::Team,
-            'upline_depth' => 1,
-            'rank_level' => $rank->rank_level,
-            'rank_name' => $rank->name,
-            'rank_snapshot_rate' => 7.00,
-            'commission_base' => 250000,
-            'allocated_rate_below' => 5.00,
-            'differential_rate' => 2.00,
-            'amount' => 5000,
-            'status' => CommissionStatus::Approved,
-            'idempotency_key' => 'acc-test-level-1',
-        ]);
-
-        // 1. All 9 Accounts routes render 200
+        // 1. All 8 Accounts routes render 200
         foreach ([
             route('admin.accounts.closing-generate'),
             route('admin.accounts.closing-reverse'),
@@ -154,7 +135,6 @@ class AccountsManagementTest extends TestCase
             route('admin.accounts.expenses.create'),
             route('admin.accounts.expense-report'),
             route('admin.accounts.direct-income-report'),
-            route('admin.accounts.level-income-report'),
             route('admin.accounts.transaction-report'),
             route('admin.accounts.business-report'),
         ] as $url) {
@@ -201,10 +181,6 @@ class AccountsManagementTest extends TestCase
             ->assertOk()
             ->assertSee('12,500.00');
 
-        $this->actingAs($admin)->get(route('admin.accounts.level-income-report', ['closing_id' => $batch->id]))
-            ->assertOk()
-            ->assertSee('5,000.00');
-
         $this->actingAs($admin)->post(route('admin.accounts.closing-reverse.store'), [
             'closing_batch_id' => $batch->id,
             'reason' => 'Correction test',
@@ -213,7 +189,6 @@ class AccountsManagementTest extends TestCase
         $this->assertSame(PayoutStatus::Cancelled, $batch->fresh()->status);
         $this->assertNull($directLedger->fresh()->payout_batch_id);
         $this->assertSame(CommissionStatus::Approved, $directLedger->fresh()->status);
-        $this->assertSame(CommissionStatus::Approved, $levelLedger->fresh()->status);
 
         // 4. Transaction Report & Business Report
         $this->actingAs($admin)->get(route('admin.accounts.transaction-report'))

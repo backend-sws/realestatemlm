@@ -214,6 +214,10 @@
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Depth (ft)</label>
                         <input type="number" step="0.01" name="length_ft" value="{{ $plot->length_ft }}" class="form-control">
                     </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Commission Rate (%) <span class="text-slate-400 font-normal">(optional)</span></label>
+                        <input type="number" step="0.01" min="0" max="100" name="commission_rate" value="{{ $plot->commission_rate }}" placeholder="Project / Associate %" class="form-control">
+                    </div>
                 </div>
 
                 <div class="flex justify-end gap-2 pt-2">

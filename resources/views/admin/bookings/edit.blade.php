@@ -26,6 +26,7 @@
 
             $projectData = $projects->mapWithKeys(fn ($p) => [
                 $p->id => [
+                    'commission_rate' => $p->commission_rate !== null ? (float) $p->commission_rate : null,
                     'blocks' => $p->blocks->map(fn ($b) => ['id' => $b->id, 'name' => $b->name])->values(),
                     'plots' => $p->plots->map(fn ($pl) => [
                         'id' => $pl->id,
@@ -33,6 +34,7 @@
                         'label' => $pl->plot_number . ' (' . number_format((float) $pl->area, 0) . ' sqft)' . ($pl->id === $booking->plot_id ? ' [Current]' : ''),
                         'area' => (float) $pl->area,
                         'rate' => (float) $pl->area > 0 ? round((float) $pl->base_price / (float) $pl->area, 2) : 1200,
+                        'commission_rate' => $pl->commission_rate !== null ? (float) $pl->commission_rate : null,
                         'plc_name' => $pl->plcCharge?->name ?? '',
                         'plc_rate' => (float) ($pl->plcCharge?->amount ?? 0),
                         'plc_charge_type' => $pl->plcCharge?->charge_type ?? 'PER_SQFT',
@@ -250,19 +252,24 @@
                         </div>
 
                         <div>
-                            <label for="edit-sponsor-id" class="block text-xs font-semibold text-slate-700 mb-1.5">Sponsor / Associate Id <span class="text-rose-600">*</span></label>
+                            <label for="edit-sponsor-id" class="block text-xs font-semibold text-slate-700 mb-1.5">Associate ID <span class="text-rose-600">*</span></label>
                             <select id="edit-sponsor-id" name="seller_associate_id" required class="form-control">
                                 @foreach ($associates as $assoc)
                                     <option value="{{ $assoc->id }}" @selected((int) old('seller_associate_id', $booking->seller_associate_id) === $assoc->id)>
-                                        {{ $assoc->associate_code }} — {{ $assoc->user?->name }}
+                                        {{ $assoc->associate_code }} — {{ $assoc->user?->name }} ({{ number_format($assoc->effectiveCommissionRate($defaultCommissionRate ?? 5.0), 2) }}%)
                                     </option>
                                 @endforeach
                             </select>
                         </div>
 
                         <div>
-                            <label for="edit-sponsor-name" class="block text-xs font-semibold text-slate-700 mb-1.5">Sponsor Name</label>
+                            <label for="edit-sponsor-name" class="block text-xs font-semibold text-slate-700 mb-1.5">Associate Name</label>
                             <input id="edit-sponsor-name" type="text" readonly class="form-control bg-slate-100 text-slate-600">
+                        </div>
+
+                        <div>
+                            <label for="edit-commission-rate" class="block text-xs font-semibold text-slate-700 mb-1.5">Commission Rate (%)</label>
+                            <input id="edit-commission-rate" type="number" step="0.01" min="0" max="100" name="commission_rate" value="{{ old('commission_rate', number_format($booking->resolvedCommissionRate($defaultCommissionRate ?? 5.0), 2, '.', '')) }}" class="form-control font-semibold text-indigo-700">
                         </div>
 
                         <div>

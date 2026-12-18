@@ -5,20 +5,19 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Enums\CommissionStatus;
+use App\Enums\IncomeType;
 use App\Enums\KycStatus;
 use App\Enums\PlotStatus;
 use App\Enums\UserRole;
 use App\Models\Associate;
-use App\Models\AssociateBusinessLedger;
 use App\Models\Booking;
-use App\Models\BrokerageReceipt;
 use App\Models\CommissionLedger;
-use App\Models\CompanySettings;
 use App\Models\Lead;
 use App\Models\Plot;
 use App\Models\Project;
 use App\Models\SalePayment;
 use App\Models\User;
+use App\Services\BookingService;
 use App\Services\CommissionEngineService;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -28,7 +27,7 @@ class PhaseThreeCommissionEngineTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function createAssociateWithSponsor(string $code, string $email, string $mobile, ?Associate $sponsor = null): Associate
+    private function createDirectAssociate(string $code, string $email, string $mobile, float $rate = 5.0): Associate
     {
         $user = User::query()->create([
             'name' => "Assoc {$code}",
@@ -42,34 +41,32 @@ class PhaseThreeCommissionEngineTest extends TestCase
         return Associate::query()->create([
             'user_id' => $user->id,
             'associate_code' => $code,
-            'referral_code' => "REF-{$code}",
-            'sponsor_id' => $sponsor?->id,
+            'referral_code' => $code,
+            'sponsor_id' => null,
+            'commission_rate' => $rate,
             'kyc_status' => KycStatus::Verified,
             'status' => 'ACTIVE',
             'activated_at' => now(),
         ]);
     }
 
-    private function seedVolumeHistory(Associate $associate, Booking $dummyBooking, float $selfBusiness, float $groupBusiness): void
-    {
-        AssociateBusinessLedger::query()->create([
-            'associate_id' => $associate->id,
-            'booking_id' => $dummyBooking->id,
-            'self_business_delta' => $selfBusiness,
-            'group_business_delta' => $groupBusiness,
-            'period_key' => 'LIFETIME',
-            'entry_type' => 'CREDIT',
-        ]);
-    }
-
-    private function makeEligibleBooking(User $actor, Associate $seller, float $plotPrice = 2000000.0, float $brokerage = 40000.0, string $plotSuffix = '101'): Booking
-    {
-        $project = Project::query()->first() ?? Project::query()->create([
-            'project_code' => 'PRJ-P3',
-            'name' => 'Phase 3 Township',
+    private function makeEligibleBooking(
+        User $actor,
+        Associate $seller,
+        float $plotPrice = 2000000.0,
+        float $paidAmount = 400000.0,
+        string $plotSuffix = '101',
+        ?float $projectRate = null,
+        ?float $plotRate = null,
+        ?float $bookingRate = null,
+    ): Booking {
+        $project = Project::query()->create([
+            'project_code' => 'PRJ-'.$plotSuffix.'-'.uniqid(),
+            'name' => 'Phase 3 Township '.$plotSuffix,
             'location' => 'East Corridor',
             'rera_status' => 'REGISTERED',
             'status' => 'ACTIVE',
+            'commission_rate' => $projectRate,
         ]);
 
         $plot = Plot::query()->create([
@@ -78,6 +75,7 @@ class PhaseThreeCommissionEngineTest extends TestCase
             'area' => 1200,
             'unit' => 'sq.ft',
             'base_price' => $plotPrice,
+            'commission_rate' => $plotRate,
             'status' => PlotStatus::SoldRegistered,
         ]);
 
@@ -98,9 +96,10 @@ class PhaseThreeCommissionEngineTest extends TestCase
             'plot_id' => $plot->id,
             'active_plot_id' => $plot->id,
             'seller_associate_id' => $seller->id,
+            'commission_rate' => $bookingRate,
             'agreed_price' => $plotPrice,
             'discount_amount' => 0,
-            'token_amount' => $plotPrice,
+            'token_amount' => $paidAmount,
             'registry_status' => 'VERIFIED',
             'registry_verified_at' => now(),
             'sale_verified_at' => now(),
@@ -111,8 +110,8 @@ class PhaseThreeCommissionEngineTest extends TestCase
         SalePayment::query()->create([
             'booking_id' => $booking->id,
             'installment_no' => 1,
-            'due_amount' => $brokerage,
-            'paid_amount' => $brokerage,
+            'due_amount' => $paidAmount,
+            'paid_amount' => $paidAmount,
             'payment_mode' => 'BANK_TRANSFER',
             'bank_reference' => 'UTR-'.$plotSuffix,
             'receipt_number' => 'RCPT-'.$plotSuffix.'-'.uniqid(),
@@ -120,117 +119,125 @@ class PhaseThreeCommissionEngineTest extends TestCase
             'verified_by' => $actor->id,
         ]);
 
-        BrokerageReceipt::query()->create([
-            'booking_id' => $booking->id,
-            'invoice_number' => 'INV-'.$plotSuffix.'-'.uniqid(),
-            'gross_brokerage' => $brokerage,
-            'gst_tax_component' => 0,
-            'external_broker_share' => 0,
-            'commissionable_brokerage' => $brokerage,
-            'cleared_amount' => $brokerage,
-            'cleared_date' => now()->toDateString(),
-            'confirmed_by' => $actor->id,
-        ]);
-
         return $booking;
     }
 
-    public function test_a08_worked_example_40k_brokerage_calculates_exact_7200_chain_payout(): void
+    public function test_direct_associate_commission_calculates_on_verified_payments_with_plot_project_associate_priority(): void
     {
         $this->seed(DatabaseSeeder::class);
         $financeAdmin = User::query()->where('email', 'finance@realestatemlm.test')->firstOrFail();
-
-        // Build 8-level chain from top (Upline 7: 18%) down to Direct Seller (5%)
-        $u7 = $this->createAssociateWithSponsor('U7', 'u7@test.com', '9800000007');
-        $u6 = $this->createAssociateWithSponsor('U6', 'u6@test.com', '9800000006', $u7);
-        $u5 = $this->createAssociateWithSponsor('U5', 'u5@test.com', '9800000005', $u6);
-        $u4 = $this->createAssociateWithSponsor('U4', 'u4@test.com', '9800000004', $u5);
-        $u3 = $this->createAssociateWithSponsor('U3', 'u3@test.com', '9800000003', $u4);
-        $u2 = $this->createAssociateWithSponsor('U2', 'u2@test.com', '9800000002', $u3);
-        $u1 = $this->createAssociateWithSponsor('U1', 'u1@test.com', '9800000001', $u2);
-        $seller = $this->createAssociateWithSponsor('S1', 's1@test.com', '9800000000', $u1);
-
-        // Anchor booking solely to attach historical qualifying business volumes
-        $seedBooking = $this->makeEligibleBooking($financeAdmin, $u7, 1000000.0, 20000.0, '001');
-        $this->seedVolumeHistory($u1, $seedBooking, 7500000, 12000000);       // 13%
-        $this->seedVolumeHistory($u2, $seedBooking, 7500000, 12000000);       // 13%
-        $this->seedVolumeHistory($u3, $seedBooking, 15000000, 60000000);      // 14%
-        $this->seedVolumeHistory($u4, $seedBooking, 25000000, 120000000);     // 15%
-        $this->seedVolumeHistory($u5, $seedBooking, 35000000, 260000000);     // 16%
-        $this->seedVolumeHistory($u6, $seedBooking, 75000000, 510000000);     // 17%
-        $this->seedVolumeHistory($u7, $seedBooking, 150000000, 1010000000);   // 18%
-
-        // Target ₹20,00,000 sale with ₹40,000 cleared brokerage
-        $targetBooking = $this->makeEligibleBooking($financeAdmin, $seller, 2000000.0, 40000.0, '108');
-
         $engine = app(CommissionEngineService::class);
-        $preview = $engine->previewDistribution($targetBooking);
 
-        $amountsByCode = collect($preview['lines'])->pluck('amount', 'associate_code')->all();
+        $seller = $this->createDirectAssociate('S1', 's1@test.com', '9800000001', rate: 6.00);
 
-        $this->assertSame(2000.0, $amountsByCode['S1']); // 5%
-        $this->assertSame(3200.0, $amountsByCode['U1']); // 13% - 5% = 8%
-        $this->assertSame(0.0, $amountsByCode['U2']);    // 13% - 13% = 0%
-        $this->assertSame(400.0, $amountsByCode['U3']);  // 14% - 13% = 1%
-        $this->assertSame(400.0, $amountsByCode['U4']);  // 15% - 14% = 1%
-        $this->assertSame(400.0, $amountsByCode['U5']);  // 16% - 15% = 1%
-        $this->assertSame(400.0, $amountsByCode['U6']);  // 17% - 16% = 1%
-        $this->assertSame(400.0, $amountsByCode['U7']);  // 18% - 17% = 1%
-        $this->assertSame(400.0, $amountsByCode['COMP-1000']); // 1% fixed
-        $this->assertSame(400.0, $amountsByCode['DIR-1002']);  // 1% fixed
-        $this->assertSame(400.0, $amountsByCode['DIR-1001']);  // 1% fixed
+        // 1. Falls back to Associate rate (6%) -> 6% of ₹4,00,000 = ₹24,000
+        $b1 = $this->makeEligibleBooking($financeAdmin, $seller, 2000000.0, 400000.0, '101');
+        $p1 = $engine->previewDistribution($b1);
+        $this->assertSame(6.0, $p1['resolved_rate']);
+        $this->assertSame(24000.0, $p1['total_payout']);
+        $this->assertCount(1, $p1['lines']);
+        $this->assertSame(IncomeType::Direct, $p1['lines'][0]['income_type']);
 
-        $this->assertSame(8400.0, $preview['total_payout']);
-        $this->assertSame(31600.0, $preview['company_retained']);
+        // 2. Project rate (7.5%) overrides Associate rate (6%) -> ₹30,000
+        $b2 = $this->makeEligibleBooking($financeAdmin, $seller, 2000000.0, 400000.0, '102', projectRate: 7.50);
+        $p2 = $engine->previewDistribution($b2);
+        $this->assertSame(7.5, $p2['resolved_rate']);
+        $this->assertSame(30000.0, $p2['total_payout']);
+
+        // 3. Plot rate (9%) overrides Project rate (7.5%) -> ₹36,000
+        $b3 = $this->makeEligibleBooking($financeAdmin, $seller, 2000000.0, 400000.0, '103', projectRate: 7.50, plotRate: 9.00);
+        $p3 = $engine->previewDistribution($b3);
+        $this->assertSame(9.0, $p3['resolved_rate']);
+        $this->assertSame(36000.0, $p3['total_payout']);
+
+        // 4. Booking snapshot rate (11%) overrides Plot rate (9%) -> ₹44,000
+        $b4 = $this->makeEligibleBooking($financeAdmin, $seller, 2000000.0, 400000.0, '104', projectRate: 7.50, plotRate: 9.00, bookingRate: 11.00);
+        $this->actingAs($financeAdmin)->post("/admin/commissions/{$b4->id}/generate")
+            ->assertRedirect(route('admin.commissions.index', ['tab' => 'ledger']));
+
+        $this->assertSame(1, CommissionLedger::query()->where('booking_id', $b4->id)->count());
+        $ledger = CommissionLedger::query()->where('booking_id', $b4->id)->firstOrFail();
+        $this->assertSame(44000.0, (float) $ledger->amount);
+        $this->assertSame(IncomeType::Direct, $ledger->income_type);
+
+        // Idempotent repeat generation creates zero duplicates
+        $this->actingAs($financeAdmin)->post("/admin/commissions/{$b4->id}/generate")
+            ->assertRedirect(route('admin.commissions.index', ['tab' => 'ledger']));
+        $this->assertSame(1, CommissionLedger::query()->where('booking_id', $b4->id)->count());
     }
 
-    public function test_a09_a10_a11_a12_differential_cap_self_exclusion_and_branch_isolation(): void
+    public function test_future_commission_rate_increase_protects_existing_bookings_while_applying_to_new_bookings(): void
     {
         $this->seed(DatabaseSeeder::class);
-        $financeAdmin = User::query()->where('email', 'finance@realestatemlm.test')->firstOrFail();
+        $superAdmin = User::query()->where('email', 'superadmin@realestatemlm.test')->firstOrFail();
+        $seller = $this->createDirectAssociate('S2', 's2@test.com', '9800000002', rate: 5.00);
 
-        $top = $this->createAssociateWithSponsor('TOP', 'top@test.com', '9800000101');
-        $midLow = $this->createAssociateWithSponsor('MID', 'mid@test.com', '9800000102', $top);
-        $seller = $this->createAssociateWithSponsor('SEL', 'sel@test.com', '9800000103', $midLow);
-        $unrelated = $this->createAssociateWithSponsor('UNR', 'unr@test.com', '9800000104', $top);
+        $project = Project::query()->create([
+            'project_code' => 'PRJ-FUT',
+            'name' => 'Future Rate Park',
+            'location' => 'North Ring',
+            'status' => 'ACTIVE',
+        ]);
+        $plot1 = Plot::query()->create([
+            'project_id' => $project->id,
+            'plot_number' => 'F-1',
+            'area' => 1000,
+            'unit' => 'sq.ft',
+            'base_price' => 1000000,
+            'status' => PlotStatus::Available,
+        ]);
+        $plot2 = Plot::query()->create([
+            'project_id' => $project->id,
+            'plot_number' => 'F-2',
+            'area' => 1000,
+            'unit' => 'sq.ft',
+            'base_price' => 1000000,
+            'status' => PlotStatus::Available,
+        ]);
+        $lead = Lead::query()->create([
+            'name' => 'Rate Test Buyer',
+            'mobile' => '9811199900',
+            'normalized_mobile' => '9811199900',
+            'source' => 'DIRECT',
+            'status' => 'NEW',
+            'consent_given' => true,
+            'created_by' => $superAdmin->id,
+        ]);
 
-        $seedBooking = $this->makeEligibleBooking($financeAdmin, $top, 500000.0, 10000.0, '201');
-        $this->seedVolumeHistory($seller, $seedBooking, 3500000, 6000000);   // 11%
-        $this->seedVolumeHistory($midLow, $seedBooking, 1000000, 600000);    // 7% (lower than seller!)
-        $this->seedVolumeHistory($top, $seedBooking, 25000000, 120000000);   // 15%
+        $bookingService = app(BookingService::class);
 
-        // Lower max cap temporarily to 12% to prove V1 configurable cap clamps total payout
-        CompanySettings::query()->latest('policy_version')->firstOrFail()->update(['max_commission_cap' => 12.00]);
+        // Booking 1 created while seller is at 5% -> snapshots 5.00% on Booking 1
+        $res1 = $bookingService->createBooking($superAdmin, [
+            'plot_id' => $plot1->id,
+            'customer_lead_id' => $lead->id,
+            'seller_associate_id' => $seller->id,
+            'agreed_price' => 1000000,
+            'token_amount' => 100000,
+            'payment_mode' => 'UPI',
+        ]);
+        $this->assertTrue($res1->success);
+        /** @var Booking $bk1 */
+        $bk1 = $res1->data;
+        $this->assertSame(5.0, (float) $bk1->commission_rate);
 
-        $sale = $this->makeEligibleBooking($financeAdmin, $seller, 2000000.0, 50000.0, '202');
+        // Admin increases seller rate from 5% -> 8% for future sales
+        $seller->update(['commission_rate' => 8.00]);
 
-        $this->actingAs($financeAdmin)->post("/admin/commissions/{$sale->id}/generate")
-            ->assertRedirect(route('admin.commissions.index', ['tab' => 'ledger']));
+        // Booking 2 picks up new 8% while Booking 1 keeps its 5% snapshot
+        $res2 = $bookingService->createBooking($superAdmin, [
+            'plot_id' => $plot2->id,
+            'customer_lead_id' => $lead->id,
+            'seller_associate_id' => $seller->id,
+            'agreed_price' => 1000000,
+            'token_amount' => 100000,
+            'payment_mode' => 'UPI',
+        ]);
+        $this->assertTrue($res2->success);
+        /** @var Booking $bk2 */
+        $bk2 = $res2->data;
 
-        // A11: Seller got Self Business = 50,000 and Group Business = 0; Uplines got Group Business = 50,000; Unrelated branch got 0
-        $sellerRow = AssociateBusinessLedger::query()->where('booking_id', $sale->id)->where('associate_id', $seller->id)->firstOrFail();
-        $this->assertSame(50000.0, (float) $sellerRow->self_business_delta);
-        $this->assertSame(0.0, (float) $sellerRow->group_business_delta);
-
-        $midRow = AssociateBusinessLedger::query()->where('booking_id', $sale->id)->where('associate_id', $midLow->id)->firstOrFail();
-        $this->assertSame(0.0, (float) $midRow->self_business_delta);
-        $this->assertSame(50000.0, (float) $midRow->group_business_delta);
-
-        // A12: Unrelated branch receives ZERO business credit & ZERO commission
-        $this->assertFalse(AssociateBusinessLedger::query()->where('booking_id', $sale->id)->where('associate_id', $unrelated->id)->exists());
-        $this->assertFalse(CommissionLedger::query()->where('booking_id', $sale->id)->where('associate_id', $unrelated->id)->exists());
-
-        // A09 & A10: Seller 11% (₹5,500), midLow lower rank gets 0 (no row), top capped at 12% gets 1% diff (₹500) => total ₹6,000 (12% of ₹50,000)
-        $sellerComm = CommissionLedger::query()->where('booking_id', $sale->id)->where('associate_id', $seller->id)->firstOrFail();
-        $topComm = CommissionLedger::query()->where('booking_id', $sale->id)->where('associate_id', $top->id)->firstOrFail();
-        $this->assertSame(5500.0, (float) $sellerComm->amount);
-        $this->assertSame(500.0, (float) $topComm->amount);
-        $this->assertFalse(CommissionLedger::query()->where('booking_id', $sale->id)->where('associate_id', $midLow->id)->exists());
-
-        // A13: Repeat generation on same booking is idempotent (row count stays 5: seller + top + 3 fixed 1% leadership)
-        $this->actingAs($financeAdmin)->post("/admin/commissions/{$sale->id}/generate")
-            ->assertRedirect(route('admin.commissions.index', ['tab' => 'ledger']));
-        $this->assertSame(5, CommissionLedger::query()->where('booking_id', $sale->id)->count());
+        $this->assertSame(5.0, $bk1->fresh()->resolvedCommissionRate());
+        $this->assertSame(8.0, $bk2->fresh()->resolvedCommissionRate());
     }
 
     public function test_a06_and_a17_ineligible_blocked_and_approval_requires_live_payout_switch(): void
@@ -280,7 +287,7 @@ class PhaseThreeCommissionEngineTest extends TestCase
             'eligible_at' => null,
         ]);
 
-        // A06: Ineligible booking is blocked
+        // Ineligible booking is blocked
         $this->actingAs($financeAdmin)->post("/admin/commissions/{$ineligibleBooking->id}/generate")
             ->assertSessionHasErrors('business_rule');
 
@@ -301,81 +308,24 @@ class PhaseThreeCommissionEngineTest extends TestCase
 
         // Configure policy & enable live payouts
         $this->actingAs($superAdmin)->put('/admin/settings/policy', [
-            'company_name' => 'RealEstate MLM',
-            'max_commission_cap' => 18,
-            'qualification_period' => 'lifetime',
-            'self_target_mode' => 'rank_upgrade_gate',
-            'entry_rank_enabled' => '1',
+            'company_name' => 'RealEstate Network',
+            'default_commission_rate' => 5.00,
+            'max_commission_cap' => 25,
             'payout_cycle' => 'MONTHLY',
             'min_payout_threshold' => 1000,
             'live_payout_enabled' => '1',
-            'reason' => 'Owner confirmed all Section 14 rules',
+            'reason' => 'Owner enabled live payouts for direct commissions',
         ])->assertRedirect(route('admin.settings.index'));
 
         $this->actingAs($financeAdmin)->patch("/admin/commissions/entries/{$entry->id}/decide", [
             'decision' => 'APPROVE',
-            'reason' => 'Cleared brokerage and KYC verified',
+            'reason' => 'Verified payment and KYC',
         ])->assertRedirect(route('admin.commissions.index', ['tab' => 'ledger']));
 
         $this->assertSame(CommissionStatus::Approved, $entry->fresh()->status);
 
         // Visiting Finance Commissions UI tabs works cleanly
-        $this->actingAs($financeAdmin)->get('/admin/commissions?tab=preview')->assertOk()->assertSee('Differential Payout Preview');
+        $this->actingAs($financeAdmin)->get('/admin/commissions?tab=preview')->assertOk()->assertSee('Direct Commission Payout Preview');
         $this->actingAs($financeAdmin)->get('/admin/commissions?tab=ledger')->assertOk()->assertSee($entry->idempotency_key);
-        $this->actingAs($financeAdmin)->get('/admin/commissions?tab=volume')->assertOk()->assertSee('Self &amp; Group Business Volume Ledger', false);
-    }
-
-    public function test_leadership_accounts_cannot_sell_plots_and_see_full_downline_tree(): void
-    {
-        $this->seed(DatabaseSeeder::class);
-        $superAdmin = User::query()->where('email', 'superadmin@realestatemlm.test')->firstOrFail();
-        $director1 = Associate::query()->where('associate_code', 'DIR-1001')->firstOrFail();
-        $director2 = Associate::query()->where('associate_code', 'DIR-1002')->firstOrFail();
-        $companyId = Associate::query()->where('associate_code', 'COMP-1000')->firstOrFail();
-
-        $project = Project::query()->create([
-            'project_code' => 'PRJ-LDR',
-            'name' => 'Leadership Park',
-            'location' => 'Central Ave',
-            'rera_status' => 'REGISTERED',
-            'status' => 'ACTIVE',
-        ]);
-
-        $plot = Plot::query()->create([
-            'project_id' => $project->id,
-            'plot_number' => 'L-101',
-            'block_sector' => 'L',
-            'area' => 1000,
-            'unit' => 'SQ_FT',
-            'base_price' => 1000000,
-            'status' => PlotStatus::Available,
-        ]);
-
-        foreach ([$director1, $director2, $companyId] as $leader) {
-            $this->actingAs($superAdmin)->post(route('admin.bookings.new.store'), [
-                'booking_date' => now()->toDateString(),
-                'customer_name' => 'Blocked Buyer',
-                'mobile' => '9876500000',
-                'seller_associate_id' => $leader->id,
-                'project_id' => $project->id,
-                'plot_id' => $plot->id,
-                'rate_per_sqft' => 1000,
-                'total_amount' => 1000000,
-                'booking_amount' => 100000,
-                'paid_amount' => 100000,
-                'payment_mode' => 'UPI',
-                'payment_date' => now()->toDateString(),
-            ])->assertSessionHasErrors('seller_associate_id');
-        }
-
-        // Director 1 can log into the Associate Portal and see the entire downline tree including RE-1001
-        $this->actingAs($director1->user)
-            ->get(route('associate.dashboard', ['tab' => 'network']))
-            ->assertOk()
-            ->assertSee('DIR-1001')
-            ->assertSee('DIR-1002')
-            ->assertSee('COMP-1000')
-            ->assertSee('RE-1001')
-            ->assertDontSee('+ Register Client Lead');
     }
 }

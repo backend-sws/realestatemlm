@@ -24,6 +24,7 @@ class StoreBookingRequest extends BaseFormRequest
             'seller_associate_id' => ['required', 'integer', 'exists:associates,id'],
             'agreed_price' => ['required', 'numeric', 'min:1'],
             'discount_amount' => ['nullable', 'numeric', 'min:0'],
+            'commission_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'token_amount' => ['nullable', 'numeric', 'min:0'],
             'payment_mode' => ['nullable', 'string', 'in:BANK_TRANSFER,UPI,CHEQUE,CASH'],
             'bank_reference' => ['nullable', 'string', 'max:100'],

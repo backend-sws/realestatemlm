@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Enums\KycStatus;
 use App\Enums\PlotStatus;
-use App\Enums\UserRole;
 use App\Models\Associate;
 use App\Models\Booking;
 use App\Models\Lead;
@@ -22,74 +20,18 @@ class AssociateReferralAndTreeTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_associate_team_tree_renders_multilevel_hierarchy_and_share_links(): void
+    public function test_associate_portal_shows_direct_commission_and_no_mlm_tree(): void
     {
         $this->seed(DatabaseSeeder::class);
 
         $assocUser = User::query()->where('email', 'associate@realestatemlm.test')->firstOrFail();
-        $rootAssoc = Associate::query()->where('user_id', $assocUser->id)->firstOrFail();
-
-        $l1User = User::query()->create([
-            'name' => 'Level One Partner',
-            'email' => 'l1partner@test.com',
-            'mobile' => '9810000001',
-            'role' => UserRole::Associate,
-            'status' => 'ACTIVE',
-            'password' => bcrypt('Password@123'),
-        ]);
-
-        $l1Assoc = Associate::query()->create([
-            'user_id' => $l1User->id,
-            'associate_code' => 'RE-L101',
-            'referral_code' => 'SPON-L101',
-            'sponsor_id' => $rootAssoc->id,
-            'kyc_status' => KycStatus::Verified,
-            'status' => 'ACTIVE',
-            'activated_at' => now(),
-        ]);
-
-        $l2User = User::query()->create([
-            'name' => 'Level Two Partner',
-            'email' => 'l2partner@test.com',
-            'mobile' => '9810000002',
-            'role' => UserRole::Associate,
-            'status' => 'ACTIVE',
-            'password' => bcrypt('Password@123'),
-        ]);
-
-        Associate::query()->create([
-            'user_id' => $l2User->id,
-            'associate_code' => 'RE-L202',
-            'referral_code' => 'SPON-L202',
-            'sponsor_id' => $l1Assoc->id,
-            'kyc_status' => KycStatus::Pending,
-            'status' => 'ACTIVE',
-            'activated_at' => now(),
-        ]);
 
         $overview = $this->actingAs($assocUser)->get('/associate/dashboard?tab=overview');
         $overview->assertOk();
-        $overview->assertDontSee('Associate Share Links &amp; Live Tracking', false);
-
-        $treeView = $this->actingAs($assocUser)->get('/associate/dashboard?tab=network');
-        $treeView->assertOk();
-        $treeView->assertSee('Visual Team Hierarchy Tree (Canvas)');
-        $treeView->assertSee('data-genealogy-canvas', false);
-        $treeView->assertSee('My Interactive Sponsor Genealogy List');
-        $treeView->assertSee('RE-1001');
-        $treeView->assertSee('RE-L101');
-        $treeView->assertSee('Level One Partner');
-        $treeView->assertSee('RE-L202');
-        $treeView->assertSee('Level Two Partner');
-        $treeView->assertDontSee('l1partner@test.com');
-        $treeView->assertDontSee('9810000002');
-
-        $superAdmin = User::query()->where('email', 'superadmin@realestatemlm.test')->firstOrFail();
-        $this->actingAs($superAdmin)->get('/admin/genealogy')
-            ->assertOk()
-            ->assertSee('Visual Sponsor Hierarchy Tree')
-            ->assertSee('data-genealogy-canvas', false)
-            ->assertSee('RE-L202');
+        $overview->assertSee('Verified Plot Sales');
+        $overview->assertSee('My Commission Rate');
+        $overview->assertDontSee('Total Group Business');
+        $overview->assertDontSee('Genealogy');
     }
 
     public function test_referral_link_tracks_clicks_landing_inquiries_and_referred_customers(): void
@@ -103,11 +45,11 @@ class AssociateReferralAndTreeTest extends TestCase
         $corridor = PlotCorridor::query()->where('is_active', true)->firstOrFail();
 
         // Guest visits landing page via Associate referral link -> increments click once per session
-        $this->get('/?ref=SPON-ROOT')->assertOk();
-        $this->get('/?ref=SPON-ROOT')->assertOk();
+        $this->get('/?ref=RE-1001')->assertOk();
+        $this->get('/?ref=RE-1001')->assertOk();
         $this->assertSame(1, (int) $rootAssoc->fresh()->referral_clicks);
 
-        // Guest submits callback inquiry -> attributed to SPON-ROOT
+        // Guest submits callback inquiry -> attributed to RE-1001
         $this->post('/inquiry', [
             'full_name' => 'Referral Visitor',
             'mobile' => '9822233344',
@@ -128,7 +70,7 @@ class AssociateReferralAndTreeTest extends TestCase
             'name' => 'Referred Buyer Priya',
             'mobile' => '9833344455',
             'email' => 'priya.buyer@example.com',
-            'referral_code' => 'SPON-ROOT',
+            'referral_code' => 'RE-1001',
             'password' => 'Secret1234',
             'password_confirmation' => 'Secret1234',
         ])->assertRedirect(route('customer.dashboard'));

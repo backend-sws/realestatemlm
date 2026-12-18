@@ -10,7 +10,9 @@ use App\Models\CompanySettings;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class PhaseSixSecurityAndComplianceTest extends TestCase
@@ -19,6 +21,7 @@ class PhaseSixSecurityAndComplianceTest extends TestCase
 
     public function test_security_headers_and_kyc_masking_audit_and_clean_activity_logs_work(): void
     {
+        Storage::fake('local');
         $this->seed(DatabaseSeeder::class);
 
         $response = $this->get('/login');
@@ -40,6 +43,9 @@ class PhaseSixSecurityAndComplianceTest extends TestCase
         $this->actingAs($superAdmin)->put("/admin/associates/{$associate->id}/kyc", [
             'kyc_status' => KycStatus::Verified->value,
             'pan_number' => 'ABCDE1234F',
+            'aadhar_number' => '123456789012',
+            'pan_document' => UploadedFile::fake()->image('pan.jpg'),
+            'aadhar_document' => UploadedFile::fake()->image('aadhar.jpg'),
             'bank_account_number' => '998877665544',
             'ifsc_code' => 'HDFC0001234',
             'bank_name' => 'HDFC Bank',
@@ -54,10 +60,15 @@ class PhaseSixSecurityAndComplianceTest extends TestCase
 
         $viewResponse = $this->actingAs($superAdmin)->get("/admin/associates/{$associate->id}");
         $viewResponse->assertStatus(200);
-        $viewResponse->assertDontSee('ABCDE1234F');
-        $viewResponse->assertDontSee('998877665544');
-        $viewResponse->assertSee('******234F');
-        $viewResponse->assertSee('********5544');
+        $viewResponse->assertSee('ABCDE1234F');
+        $viewResponse->assertSee('998877665544');
+
+        $auditor = User::query()->where('email', 'auditor@realestatemlm.test')->firstOrFail();
+        $auditorView = $this->actingAs($auditor)->get("/admin/associates/{$associate->id}");
+        $auditorView->assertStatus(200);
+        $auditorView->assertSee('RESTRICTED');
+        $auditorView->assertDontSee('ABCDE1234F');
+        $auditorView->assertDontSee('998877665544');
 
         $this->assertDatabaseHas('audit_logs', [
             'action' => 'ASSOCIATE_KYC_VIEWED',

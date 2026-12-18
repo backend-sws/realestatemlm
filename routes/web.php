@@ -13,7 +13,6 @@ use App\Http\Controllers\Admin\CustomerManagementController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\EngagementController;
 use App\Http\Controllers\Admin\FlexiBookingController;
-use App\Http\Controllers\Admin\GenealogyController;
 use App\Http\Controllers\Admin\LandingCmsController;
 use App\Http\Controllers\Admin\LeadController;
 use App\Http\Controllers\Admin\LeadManagementController;
@@ -105,8 +104,6 @@ Route::prefix('admin')
             Route::put('/settings/id-formats', [SettingsController::class, 'updateIdFormats'])->middleware('permission:btn.edit')->name('settings.id-formats.update');
             Route::put('/settings/theme', [SettingsController::class, 'updateTheme'])->middleware('permission:btn.edit')->name('settings.theme.update');
             Route::put('/settings/bank-accounts', [SettingsController::class, 'updateBankAccounts'])->middleware('permission:btn.edit')->name('settings.bank-accounts.update');
-            Route::put('/settings/slabs/{slab}', [SettingsController::class, 'updateRankSlab'])->middleware('permission:btn.edit')->name('settings.slabs.update');
-            Route::post('/settings/publish-version', [SettingsController::class, 'publishVersion'])->middleware('permission:btn.edit')->name('settings.publish-version');
         });
 
         Route::middleware('role:super_admin')->group(function (): void {
@@ -125,16 +122,10 @@ Route::prefix('admin')
             Route::post('/users/{user}/impersonate', [UserController::class, 'impersonate'])->middleware('permission:btn.impersonate')->name('users.impersonate');
         });
 
-        Route::post('/genealogy/change-sponsor', [GenealogyController::class, 'changeSponsor'])
-            ->middleware(['permission:module.associates', 'permission:btn.edit'])
-            ->name('genealogy.change-sponsor');
-
         Route::middleware('permission:module.associates')->group(function (): void {
             Route::get('/associates', [AssociateController::class, 'index'])->name('associates.index');
             Route::get('/associates/create', [AssociateManagementController::class, 'create'])->middleware('permission:btn.create')->name('associates.create');
             Route::get('/associates/kyc-report', [AssociateManagementController::class, 'kycReport'])->name('associates.kyc-report');
-            Route::get('/associates/direct-downline', [AssociateManagementController::class, 'directDownlineReport'])->name('associates.direct-downline');
-            Route::get('/associates/downline-report', [AssociateManagementController::class, 'downlineReport'])->name('associates.downline-report');
             Route::get('/associates/login-report', [AssociateManagementController::class, 'loginReport'])->name('associates.login-report');
             Route::get('/associates/business-report', [AssociateManagementController::class, 'businessReport'])->name('associates.business-report');
 
@@ -146,19 +137,14 @@ Route::prefix('admin')
                 Route::post('/advance/repayment', [AdvanceManagementController::class, 'storeRepayment'])->middleware('permission:btn.create')->name('advance.repayment.store');
                 Route::get('/advance/ledger', [AdvanceManagementController::class, 'ledger'])->name('advance.ledger');
             });
-            Route::get('/associates/edit-rank', [AssociateManagementController::class, 'editRankForm'])->middleware('permission:btn.edit')->name('associates.edit-rank');
-            Route::put('/associates/edit-rank', [AssociateManagementController::class, 'updateRank'])->middleware('permission:btn.edit')->name('associates.edit-rank.update');
             Route::patch('/associates/{associate}/kyc-decision', [AssociateManagementController::class, 'quickKycDecision'])->middleware('permission:btn.approve')->name('associates.kyc-decision');
 
             Route::post('/associates', [AssociateController::class, 'store'])->middleware('permission:btn.create')->name('associates.store');
-            Route::patch('/associates/toggle-legacy-fields', [AssociateController::class, 'toggleLegacyFields'])->middleware('role:super_admin')->name('associates.toggle-legacy-fields');
             Route::put('/associates/{associate}', [AssociateController::class, 'update'])->middleware('permission:btn.edit')->name('associates.update');
             Route::delete('/associates/{associate}', [AssociateController::class, 'destroy'])->middleware('permission:btn.delete')->name('associates.destroy');
             Route::put('/associates/{associate}/password', [AssociateController::class, 'updatePassword'])->middleware('permission:btn.edit')->name('associates.password.update');
             Route::get('/associates/{associate}', [AssociateController::class, 'show'])->name('associates.show');
             Route::put('/associates/{associate}/kyc', [AssociateController::class, 'updateKyc'])->middleware('permission:btn.approve')->name('associates.kyc.update');
-
-            Route::get('/genealogy', [GenealogyController::class, 'index'])->name('genealogy.index');
         });
 
         // Phase 2: Project Manager + Super Admin (Auditor read-only for index/show)
@@ -286,7 +272,6 @@ Route::prefix('admin')
             Route::get('/commissions', [CommissionController::class, 'index'])->name('commissions.index');
             Route::post('/commissions/{booking}/generate', [CommissionController::class, 'generate'])->middleware('permission:btn.create')->name('commissions.generate');
             Route::patch('/commissions/entries/{entry}/decide', [CommissionController::class, 'decide'])->middleware('permission:btn.approve')->name('commissions.decide');
-            Route::post('/commissions/{booking}/credit-volume', [CommissionController::class, 'creditVolume'])->middleware('permission:btn.create')->name('commissions.credit-volume');
 
             Route::get('/payouts', [PayoutController::class, 'index'])->name('payouts.index');
             Route::get('/payouts/batches/{batch}/export', [PayoutController::class, 'exportBatch'])->middleware('permission:btn.export')->name('payouts.batches.export');
@@ -315,16 +300,14 @@ Route::prefix('admin')
                     Route::post('/expenses', [AccountsController::class, 'storeExpense'])->middleware('permission:btn.create')->name('expenses.store');
                     Route::get('/expense-report', [AccountsController::class, 'expenseReport'])->name('expense-report');
                     Route::get('/direct-income-report', [AccountsController::class, 'directIncomeReport'])->name('direct-income-report');
-                    Route::get('/level-income-report', [AccountsController::class, 'levelIncomeReport'])->name('level-income-report');
                     Route::get('/transaction-report', [AccountsController::class, 'transactionReport'])->name('transaction-report');
                     Route::get('/business-report', [AccountsController::class, 'businessReport'])->name('business-report');
                 });
         });
 
-        // Phase 5: Admin Rewards, Announcements & Associate Support Hub
+        // Phase 5: Admin Announcements & Support Hub
         Route::middleware('permission:module.engagement')->group(function (): void {
             Route::get('/engagement', [EngagementController::class, 'index'])->name('engagement.index');
-            Route::patch('/engagement/rewards/{claim}/decide', [EngagementController::class, 'decideReward'])->middleware('permission:btn.approve')->name('engagement.rewards.decide');
             Route::patch('/engagement/tickets/{ticket}/reply', [EngagementController::class, 'replyTicket'])->middleware('permission:btn.edit')->name('engagement.tickets.reply');
             Route::post('/engagement/announcements', [EngagementController::class, 'storeAnnouncement'])->middleware('permission:btn.create')->name('engagement.announcements.store');
             Route::patch('/engagement/announcements/{announcement}/toggle', [EngagementController::class, 'toggleAnnouncement'])->middleware('permission:btn.edit')->name('engagement.announcements.toggle');
@@ -337,7 +320,6 @@ Route::prefix('associate')
     ->group(function (): void {
         Route::get('/dashboard', [AssociateDashboardController::class, 'index'])->name('dashboard');
         Route::post('/leads', [AssociateDashboardController::class, 'storeLead'])->name('leads.store');
-        Route::post('/rewards/{slab}/claim', [AssociateDashboardController::class, 'claimReward'])->name('rewards.claim');
         Route::post('/tickets', [AssociateDashboardController::class, 'storeTicket'])->name('tickets.store');
         Route::post('/kyc', [AssociateDashboardController::class, 'submitKyc'])->name('kyc.submit');
         Route::put('/profile', [AssociateDashboardController::class, 'updateProfile'])->name('profile.update');

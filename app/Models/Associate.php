@@ -22,6 +22,7 @@ use Illuminate\Support\Facades\Crypt;
     'referral_clicks',
     'sponsor_id',
     'rank_slab_id',
+    'commission_rate',
     'legacy_self_business',
     'legacy_group_business',
     'reward_starting_rank_level',
@@ -71,6 +72,7 @@ class Associate extends Model
         return [
             'kyc_status' => KycStatus::class,
             'date_of_birth' => 'date',
+            'commission_rate' => 'decimal:2',
             'legacy_self_business' => 'decimal:2',
             'legacy_group_business' => 'decimal:2',
             'reward_starting_rank_level' => 'integer',
@@ -192,18 +194,22 @@ class Associate extends Model
         return strtoupper((string) $this->status) === 'ACTIVE';
     }
 
+    public function effectiveCommissionRate(?float $defaultFallback = null): float
+    {
+        if ($this->commission_rate !== null) {
+            return round((float) $this->commission_rate, 2);
+        }
+
+        return round($defaultFallback ?? 5.00, 2);
+    }
+
     public function isLeadershipAccount(): bool
     {
-        return $this->leadership_type !== null && $this->leadership_type !== '';
+        return false;
     }
 
     public function leadershipLabel(): ?string
     {
-        return match ($this->leadership_type) {
-            self::LEADERSHIP_DIRECTOR_1 => 'Director 1 (1% Fixed)',
-            self::LEADERSHIP_DIRECTOR_2 => 'Director 2 (1% Fixed)',
-            self::LEADERSHIP_COMPANY_ID => 'Company ID (1% Fixed)',
-            default => null,
-        };
+        return null;
     }
 }

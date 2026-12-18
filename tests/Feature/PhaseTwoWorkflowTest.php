@@ -10,6 +10,7 @@ use App\Models\Booking;
 use App\Models\Lead;
 use App\Models\Plot;
 use App\Models\Project;
+use App\Models\SalePayment;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -174,21 +175,26 @@ class PhaseTwoWorkflowTest extends TestCase
         // A06: Booking with 0 payment is NOT commission eligible
         $this->assertFalse($booking->fresh()->isCommissionEligible());
 
-        // First customer installment (₹2,00,000) -> becomes eligible immediately & generates commission on ₹2,00,000
+        // First customer installment (₹2,00,000) -> Super Admin verifies payment -> becomes eligible & generates commission on ₹2,00,000
         $this->actingAs($financeAdmin)->post("/admin/bookings/{$booking->id}/payments", [
             'paid_amount' => 200000,
             'payment_mode' => 'BANK_TRANSFER',
             'bank_reference' => 'UTR100001',
         ]);
+        $p1 = SalePayment::query()->where('booking_id', $booking->id)->latest('id')->firstOrFail();
+        $this->actingAs($superAdmin)->patch("/admin/bookings/{$booking->id}/payments/{$p1->id}/verify")->assertRedirect(route('admin.bookings.index'));
+
         $this->assertTrue($booking->fresh()->isCommissionEligible());
         $this->assertSame(200000.0, $booking->fresh()->totalPaidAmount());
 
-        // Second customer installment (₹18,00,000) -> incremental commission generated on ₹18,00,000
+        // Second customer installment (₹18,00,000) -> Super Admin verifies payment -> incremental commission generated on ₹18,00,000
         $this->actingAs($financeAdmin)->post("/admin/bookings/{$booking->id}/payments", [
             'paid_amount' => 1800000,
             'payment_mode' => 'BANK_TRANSFER',
             'bank_reference' => 'UTR123456',
         ]);
+        $p2 = SalePayment::query()->where('booking_id', $booking->id)->latest('id')->firstOrFail();
+        $this->actingAs($superAdmin)->patch("/admin/bookings/{$booking->id}/payments/{$p2->id}/verify")->assertRedirect(route('admin.bookings.index'));
 
         $booking->refresh();
         $this->assertSame(2000000.0, $booking->totalPaidAmount());

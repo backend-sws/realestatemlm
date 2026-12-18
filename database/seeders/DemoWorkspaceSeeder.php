@@ -8,8 +8,6 @@ use App\Enums\CommissionStatus;
 use App\Enums\KycStatus;
 use App\Enums\PayoutStatus;
 use App\Enums\PlotStatus;
-use App\Enums\QualificationPeriod;
-use App\Enums\SelfTargetMode;
 use App\Enums\UserRole;
 use App\Models\Announcement;
 use App\Models\Associate;
@@ -25,7 +23,6 @@ use App\Models\PayoutBatch;
 use App\Models\PayoutLine;
 use App\Models\Plot;
 use App\Models\Project;
-use App\Models\RankSlab;
 use App\Models\SalePayment;
 use App\Models\SupportTicket;
 use App\Models\User;
@@ -44,21 +41,16 @@ class DemoWorkspaceSeeder extends Seeder
         $rootAssoc = Associate::query()->where('associate_code', 'RE-1001')->firstOrFail();
         $demoCustomer = User::query()->where('email', 'customer@realestatemlm.test')->firstOrFail();
 
-        // 1. Enable live policy & Rank Slabs v1 for demo showcase
+        // 1. Enable live policy & default commission rate for demo showcase
         $settings = CompanySettings::query()->latest('policy_version')->firstOrFail();
         $settings->update([
-            'qualification_period' => QualificationPeriod::Lifetime,
-            'self_target_mode' => SelfTargetMode::RankUpgradeGate,
-            'entry_rank_enabled' => true,
+            'max_commission_cap' => 25.00,
+            'default_commission_rate' => 5.00,
             'min_payout_threshold' => 500,
             'live_payout_enabled' => true,
             'approved_by' => $superAdmin->id,
             'approved_at' => $settings->approved_at ?? now(),
         ]);
-
-        RankSlab::query()
-            ->where('policy_version', $settings->policy_version)
-            ->update(['is_draft' => false, 'enabled' => true]);
 
         // Set PAN/Bank + Demo clicks on Root Associate so payouts & referral tracking look rich
         $rootAssoc->update([
@@ -90,11 +82,11 @@ class DemoWorkspaceSeeder extends Seeder
             ]
         );
 
-        // 3. Multi-Level Associate Genealogy Tree under RE-1001
-        $arjun = $this->upsertAssociate('Arjun Mehta', 'arjun.demo@realestatemlm.test', '9000000011', 'RE-1002', 'SPON-A102', $rootAssoc->id, 'XYZAB1002C', '400011223302', 9);
-        $neha = $this->upsertAssociate('Neha Verma', 'neha.demo@realestatemlm.test', '9000000012', 'RE-1003', 'SPON-B103', $rootAssoc->id, 'LMNOP1003D', '400011223303', 4);
-        $rohit = $this->upsertAssociate('Rohit Sharma', 'rohit.demo@realestatemlm.test', '9000000013', 'RE-1004', 'SPON-C104', $arjun->id, 'QRSTU1004E', '400011223304', 6);
-        $pooja = $this->upsertAssociate('Pooja Singh', 'pooja.demo@realestatemlm.test', '9000000014', 'RE-1005', 'SPON-D105', $rohit->id, 'VWXYZ1005F', '400011223305', 3);
+        // 3. Direct Associates with varied custom commission rates
+        $arjun = $this->upsertAssociate('Arjun Mehta', 'arjun.demo@realestatemlm.test', '9000000011', 'RE-1002', 'RE-1002', null, 'XYZAB1002C', '400011223302', 9, 6.50);
+        $neha = $this->upsertAssociate('Neha Verma', 'neha.demo@realestatemlm.test', '9000000012', 'RE-1003', 'RE-1003', null, 'LMNOP1003D', '400011223303', 4, 5.00);
+        $rohit = $this->upsertAssociate('Rohit Sharma', 'rohit.demo@realestatemlm.test', '9000000013', 'RE-1004', 'RE-1004', null, 'QRSTU1004E', '400011223304', 6, 7.00);
+        $pooja = $this->upsertAssociate('Pooja Singh', 'pooja.demo@realestatemlm.test', '9000000014', 'RE-1005', 'RE-1005', null, 'VWXYZ1005F', '400011223305', 3, 5.50);
 
         // 4. Projects, Mother Land Parcel & Subdivided Child Plots
         $greenValley = Project::query()->updateOrCreate(
@@ -456,10 +448,11 @@ class DemoWorkspaceSeeder extends Seeder
         string $mobile,
         string $assocCode,
         string $refCode,
-        int $sponsorId,
+        ?int $sponsorId,
         string $pan,
         string $bankAcc,
         int $clicks,
+        float $commissionRate = 5.00,
     ): Associate {
         $user = User::query()->updateOrCreate(
             ['email' => $email],
@@ -480,6 +473,7 @@ class DemoWorkspaceSeeder extends Seeder
                 'referral_code' => $refCode,
                 'referral_clicks' => $clicks,
                 'sponsor_id' => $sponsorId,
+                'commission_rate' => $commissionRate,
                 'kyc_status' => KycStatus::Verified,
                 'pan_encrypted' => $pan,
                 'bank_account_encrypted' => $bankAcc,

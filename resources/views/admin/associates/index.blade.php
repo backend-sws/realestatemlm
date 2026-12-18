@@ -2,7 +2,7 @@
 
 @section('title', 'Associates & KYC — ' . config('app.name'))
 @section('page-title', 'Associate Network & KYC Directory')
-@section('page-subtitle', 'Onboard associates under active sponsors, update account details, and manage KYC verification')
+@section('page-subtitle', 'Onboard direct associates, configure commission rates, update details, and manage KYC verification')
 
 @section('content')
     <div class="space-y-5 w-full">
@@ -96,8 +96,7 @@
                     <tr>
                         <th scope="col">Associate ID</th>
                         <th scope="col">Name & Contact</th>
-                        <th scope="col">Rank &amp; %</th>
-                        <th scope="col">Sponsor</th>
+                        <th scope="col">Commission Rate (%)</th>
                         <th scope="col">KYC</th>
                         <th scope="col">Status</th>
                         <th scope="col">Actions</th>
@@ -111,25 +110,11 @@
                                 <div class="font-semibold text-slate-900">{{ $associate->user?->name }}</div>
                                 <div class="text-xs text-slate-500 font-mono">{{ $associate->user?->mobile }}</div>
                             </td>
-                            <td data-label="Rank">
-                                @if ($associate->isLeadershipAccount())
-                                    <span class="inline-flex items-center gap-1 rounded-full bg-amber-50 border-amber-200 text-amber-900 border px-2.5 py-0.5 text-xs font-bold">
-                                        {{ $associate->leadershipLabel() }}
-                                    </span>
-                                @else
-                                    @php
-                                        $displaySlab = $associate->rankSlab ?? $rankSlabs->first();
-                                    @endphp
-                                    @if ($displaySlab)
-                                        <span class="inline-flex items-center gap-1 rounded-full {{ $associate->rankSlab ? 'bg-indigo-50 border-indigo-200 text-indigo-900' : 'bg-slate-100 border-slate-200 text-slate-700' }} border px-2.5 py-0.5 text-xs font-bold">
-                                            {{ $displaySlab->name }} ({{ number_format((float) $displaySlab->commission_rate, 2) }}%)
-                                        </span>
-                                    @else
-                                        <span class="text-xs text-slate-400">—</span>
-                                    @endif
-                                @endif
+                            <td data-label="Commission Rate">
+                                <span class="inline-flex items-center gap-1 rounded-full bg-indigo-50 border-indigo-200 text-indigo-900 border px-2.5 py-0.5 text-xs font-bold">
+                                    {{ number_format($associate->effectiveCommissionRate($defaultCommissionRate ?? 5.0), 2) }}%
+                                </span>
                             </td>
-                            <td data-label="Sponsor">{{ $associate->sponsor ? $associate->sponsor->associate_code . ' (' . $associate->sponsor->user?->name . ')' : 'Company Root' }}</td>
                             <td data-label="KYC">
                                 <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $associate->kyc_status === \App\Enums\KycStatus::Verified ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800' }}">
                                     {{ $associate->kyc_status->label() }}
@@ -150,7 +135,7 @@
                                             Password
                                         </button>
                                     @endif
-                                    @if ((auth()->user()->canAccess('sub.associates.report.delete') || auth()->user()->canAccess('module.associates.delete')) && ! $associate->isLeadershipAccount())
+                                    @if (auth()->user()->canAccess('sub.associates.report.delete') || auth()->user()->canAccess('module.associates.delete'))
                                         <form method="POST" action="{{ route('admin.associates.destroy', $associate) }}" onsubmit="return confirm('Soft-delete associate {{ $associate->associate_code }}?');" class="inline">
                                             @csrf
                                             @method('DELETE')
@@ -165,7 +150,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="text-center text-slate-500 py-8">No matching associates found.</td>
+                            <td colspan="6" class="text-center text-slate-500 py-8">No matching associates found.</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -179,37 +164,13 @@
         </section>
 
         @if (auth()->user()->canAccess('sub.associates.add.create') || auth()->user()->canAccess('module.associates.create') || auth()->user()->canAccess('sub.associates.report.edit') || auth()->user()->canAccess('module.associates.edit'))
-            @php
-                $sponsorMap = $sponsors->mapWithKeys(fn ($sp) => [
-                    strtoupper($sp->associate_code) => $sp->user?->name ?? $sp->associate_code,
-                    strtoupper((string) $sp->referral_code) => $sp->user?->name ?? $sp->associate_code,
-                ]);
-            @endphp
             <x-ui.modal id="create-associate-modal" title="Add Associate (Complete Onboarding)">
                 <form method="POST" action="{{ route('admin.associates.store') }}" class="space-y-4" data-validate>
                     @csrf
                     <div class="grid gap-3 sm:grid-cols-2">
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Sponsor Id *</label>
-                            <select id="admin-assoc-sponsor" name="sponsor_code" required class="form-control" data-searchable="true">
-                                <option value="">Select Sponsor (SPON-ROOT or RE-1001)</option>
-                                @foreach ($sponsors as $sp)
-                                    <option value="{{ $sp->associate_code }}">{{ $sp->associate_code }} — {{ $sp->user?->name }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Sponsor Name</label>
-                            <input id="admin-assoc-sponsor-name" type="text" readonly class="form-control bg-slate-100 text-slate-600" placeholder="Auto-filled">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Select Level</label>
-                            <select name="rank_slab_id" class="form-control">
-                                <option value="">Select Level (Default)</option>
-                                @foreach ($rankSlabs as $slab)
-                                    <option value="{{ $slab->id }}">{{ $slab->name }} ({{ number_format((float) $slab->commission_rate, 1) }}%)</option>
-                                @endforeach
-                            </select>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Commission Rate (%) *</label>
+                            <input type="number" step="0.01" min="0" max="100" name="commission_rate" value="{{ number_format((float) ($defaultCommissionRate ?? 5), 2, '.', '') }}" required class="form-control font-semibold">
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Name *</label>
@@ -315,17 +276,6 @@
             </x-ui.modal>
             <script>
                 (function () {
-                    const sponsorMap = @json($sponsorMap);
-                    const input = document.getElementById('admin-assoc-sponsor');
-                    const nameOut = document.getElementById('admin-assoc-sponsor-name');
-                    if (input && nameOut) {
-                        const sync = () => {
-                            nameOut.value = sponsorMap[(input.value || '').trim().toUpperCase()] || '';
-                        };
-                        input.addEventListener('input', sync);
-                        input.addEventListener('change', sync);
-                    }
-
                     const indiaStatesModal = @json($indiaStatesModal);
                     const mState = document.getElementById('modal-assoc-state');
                     const mDistrict = document.getElementById('modal-assoc-district');
@@ -374,31 +324,11 @@
                                     @endforeach
                                 </select>
                             </div>
-                            @unless ($associate->isLeadershipAccount())
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Sponsor</label>
-                                    <select name="sponsor_id" class="form-control">
-                                        @foreach ($sponsors as $sp)
-                                            @if ($sp->id !== $associate->id)
-                                                <option value="{{ $sp->id }}" @selected((int) $associate->sponsor_id === $sp->id)>
-                                                    {{ $sp->associate_code }} — {{ $sp->user?->name }}
-                                                </option>
-                                            @endif
-                                        @endforeach
-                                    </select>
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Select Level</label>
-                                    <select name="rank_slab_id" class="form-control">
-                                        <option value="">Select Level (Default)</option>
-                                        @foreach ($rankSlabs as $slab)
-                                            <option value="{{ $slab->id }}" @selected((int) $associate->rank_slab_id === $slab->id)>
-                                                {{ $slab->name }} ({{ number_format((float) $slab->commission_rate, 1) }}%)
-                                            </option>
-                                        @endforeach
-                                    </select>
-                                </div>
-                            @endunless
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Commission Rate (%) *</label>
+                                <input type="number" step="0.01" min="0" max="100" name="commission_rate" value="{{ number_format($associate->effectiveCommissionRate($defaultCommissionRate ?? 5.0), 2, '.', '') }}" required class="form-control font-semibold">
+                                <p class="mt-0.5 text-[10px] text-slate-500">Applies to future bookings (existing bookings keep their snapshotted rate).</p>
+                            </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">Father / Husband Name</label>
                                 <input type="text" name="father_husband_name" value="{{ $associate->father_husband_name }}" class="form-control">
@@ -519,32 +449,6 @@
                                     <option value="Current" @selected($associate->account_type === 'Current')>Current</option>
                                 </select>
                             </div>
-                            @if ($showLegacyBusinessFields)
-                                <div class="sm:col-span-2 rounded-xl border border-amber-200 bg-amber-50/60 p-3 space-y-3">
-                                    <div class="text-xs font-bold text-amber-950">Prior Company Opening Business (Rewards Only — No Commission)</div>
-                                    <div class="grid gap-3 sm:grid-cols-3">
-                                        <div>
-                                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Prior Self Business (₹)</label>
-                                            <input type="number" step="0.01" min="0" name="legacy_self_business" value="{{ (float) ($associate->legacy_self_business ?? 0) }}" class="form-control">
-                                        </div>
-                                        <div>
-                                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Prior Team Business (₹)</label>
-                                            <input type="number" step="0.01" min="0" name="legacy_group_business" value="{{ (float) ($associate->legacy_group_business ?? 0) }}" class="form-control">
-                                        </div>
-                                        <div>
-                                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Rewards Start Rank</label>
-                                            <select name="reward_starting_rank_level" class="form-control">
-                                                <option value="">Default (Rank 1+)</option>
-                                                @foreach ($rankSlabs as $slab)
-                                                    <option value="{{ $slab->rank_level }}" @selected((int) $associate->reward_starting_rank_level === (int) $slab->rank_level)>
-                                                        Rank {{ $slab->rank_level }} — {{ $slab->name }}
-                                                    </option>
-                                                @endforeach
-                                            </select>
-                                        </div>
-                                    </div>
-                                </div>
-                            @endif
                             <div class="sm:col-span-2">
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">Reason for Change *</label>
                                 <input type="text" name="reason" required placeholder="e.g. Verified contact update per request" class="form-control">

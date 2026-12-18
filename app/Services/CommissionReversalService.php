@@ -8,7 +8,6 @@ use App\Enums\CommissionStatus;
 use App\Enums\IncomeType;
 use App\Exceptions\BusinessRuleException;
 use App\Exceptions\UnauthorizedActionException;
-use App\Models\AssociateBusinessLedger;
 use App\Models\Booking;
 use App\Models\CommissionLedger;
 use App\Models\User;
@@ -17,7 +16,7 @@ use App\Support\ServiceResult;
 class CommissionReversalService extends BaseService
 {
     /**
-     * Post non-destructive negative REVERSAL entries in business volume and commission ledgers (A14).
+     * Post non-destructive negative REVERSAL entries in the commission ledger.
      * Never deletes original financial ledger rows.
      */
     public function reverseForBooking(
@@ -38,39 +37,7 @@ class CommissionReversalService extends BaseService
                 throw new BusinessRuleException('Reversal ratio must be greater than zero.', 'INVALID_REVERSAL_RATIO');
             }
 
-            // 1. Reverse Business Volume (Self & Group deltas) without deleting original credits
-            $credits = AssociateBusinessLedger::query()
-                ->where('booking_id', $locked->id)
-                ->where('entry_type', 'CREDIT')
-                ->get();
-
-            $reversedVolumeCount = 0;
-            foreach ($credits as $credit) {
-                $alreadyReversed = AssociateBusinessLedger::query()
-                    ->where('booking_id', $locked->id)
-                    ->where('associate_id', $credit->associate_id)
-                    ->where('entry_type', 'REVERSAL')
-                    ->exists();
-
-                if ($alreadyReversed) {
-                    continue;
-                }
-
-                AssociateBusinessLedger::query()->create([
-                    'associate_id' => $credit->associate_id,
-                    'booking_id' => $locked->id,
-                    'self_business_delta' => -round((float) $credit->self_business_delta * $ratio, 2),
-                    'group_business_delta' => -round((float) $credit->group_business_delta * $ratio, 2),
-                    'period_key' => $credit->period_key,
-                    'entry_type' => 'REVERSAL',
-                    'reversal_of_id' => $credit->id,
-                    'notes' => $reason,
-                    'created_by' => $actor->id,
-                ]);
-                $reversedVolumeCount++;
-            }
-
-            // 2. Reverse Commission Ledger entries without deleting original rows
+            // Reverse Commission Ledger entries without deleting original rows
             $originals = CommissionLedger::query()
                 ->where('booking_id', $locked->id)
                 ->whereIn('income_type', [IncomeType::Direct->value, IncomeType::Team->value])
@@ -132,8 +99,8 @@ class CommissionReversalService extends BaseService
                 $reversalTotal += $reverseAmount;
             }
 
-            if ($reversedVolumeCount === 0 && $reversedCommissionCount === 0) {
-                return $this->ok("No active business or commission credits remained to reverse for {$locked->booking_number}.");
+            if ($reversedCommissionCount === 0) {
+                return $this->ok("No active commission credits remained to reverse for {$locked->booking_number}.");
             }
 
             $this->recordAudit(
@@ -143,7 +110,6 @@ class CommissionReversalService extends BaseService
                 after: [
                     'booking_number' => $locked->booking_number,
                     'ratio' => $ratio,
-                    'volume_reversals' => $reversedVolumeCount,
                     'commission_reversals' => $reversedCommissionCount,
                     'reversal_total' => round($reversalTotal, 2),
                 ],
@@ -151,7 +117,7 @@ class CommissionReversalService extends BaseService
             );
 
             return $this->ok(
-                "Posted {$reversedCommissionCount} commission reversal(s) & {$reversedVolumeCount} volume reversal(s) for {$locked->booking_number}.",
+                "Posted {$reversedCommissionCount} commission reversal(s) for {$locked->booking_number}.",
                 $locked->fresh(),
             );
         });
