@@ -175,7 +175,7 @@
                         <article class="rounded-2xl overflow-hidden bg-white border border-[#001935]/12 shadow-sm flex flex-col justify-between">
                             <div>
                                 <a href="{{ route('public.projects.show', $project) }}" class="block relative overflow-hidden group">
-                                    <img src="{{ asset($project->cover_image_path ?? 'images/plot-green-valley.jpg') }}" alt="{{ $project->name }}" class="w-full aspect-[16/10] object-cover group-hover:scale-[1.03] transition duration-300">
+                                    <img src="{{ asset($project->cover_image_path ?? 'images/deoghar-plots-avenue.jpg') }}" alt="{{ $project->name }}" class="w-full aspect-[16/10] object-cover group-hover:scale-[1.03] transition duration-300">
                                     <span class="absolute top-3 right-3 rounded-full bg-[#D95F02] px-3 py-1 text-[11px] font-bold text-white shadow-xs">
                                         {{ $project->available_plots_count }} Plots Available
                                     </span>
@@ -210,7 +210,7 @@
                 <div class="grid gap-6 md:grid-cols-3">
                     @foreach ($featuredProjects as $index => $project)
                         <article class="rounded-2xl overflow-hidden bg-white border border-[#001935]/12 shadow-sm flex flex-col">
-                            <img src="{{ asset($project->image_path ?? 'images/plot-green-valley.jpg') }}" alt="{{ $project->title }}" class="w-full aspect-[16/10] object-cover">
+                            <img src="{{ asset($project->image_path ?? 'images/deoghar-plots-avenue.jpg') }}" alt="{{ $project->title }}" class="w-full aspect-[16/10] object-cover">
                             <div class="p-6 space-y-2 flex-1">
                                 <div class="text-[11px] font-bold uppercase tracking-wider text-[#009966]">PRJ-0{{ $index + 1 }}</div>
                                 <h3 class="font-display font-bold text-lg text-[#001935]">{{ $project->title }}</h3>

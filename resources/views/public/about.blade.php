@@ -5,7 +5,7 @@
 @section('content')
     @php
         $aboutSection = $contents->get('about_page');
-        $aboutImage = $aboutSection?->meta['image'] ?? 'images/hero-township.jpg';
+        $aboutImage = $aboutSection?->meta['image'] ?? 'images/hero-deoghar-township.jpg';
     @endphp
     <section class="page-breadcrumb-banner text-white py-12 sm:py-16">
         <div class="max-w-[84rem] mx-auto px-4 sm:px-8 space-y-2">

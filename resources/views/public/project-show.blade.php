@@ -34,7 +34,7 @@
     <section class="bg-white py-10 sm:py-12 border-b border-[#001935]/10">
         <div class="max-w-[84rem] mx-auto px-4 sm:px-8 space-y-8">
             @php
-                $coverPath = $project->cover_image_path ?? 'images/plot-green-valley.jpg';
+                $coverPath = $project->cover_image_path ?? 'images/deoghar-plots-avenue.jpg';
             @endphp
 
             <div class="rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden shadow-sm">

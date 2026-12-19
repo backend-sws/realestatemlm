@@ -35,13 +35,13 @@
                     <figure class="group rounded-2xl border border-[#001935]/12 bg-white overflow-hidden shadow-2xs hover:shadow-md transition">
                         <button
                             type="button"
-                            data-gallery-src="{{ asset($item->image_path ?? 'images/hero-township.jpg') }}"
+                            data-gallery-src="{{ asset($item->image_path ?? 'images/hero-deoghar-township.jpg') }}"
                             data-gallery-title="{{ $item->title }}{{ $item->subtitle ? ' — ' . $item->subtitle : '' }}"
                             class="block w-full text-left cursor-pointer"
                         >
                             <div class="overflow-hidden">
                                 <img
-                                    src="{{ asset($item->image_path ?? 'images/hero-township.jpg') }}"
+                                    src="{{ asset($item->image_path ?? 'images/hero-deoghar-township.jpg') }}"
                                     alt="{{ $item->title }}"
                                     loading="lazy"
                                     width="800"

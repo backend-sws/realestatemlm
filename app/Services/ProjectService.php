@@ -43,7 +43,7 @@ class ProjectService extends BaseService
                 'status' => $data['status'] ?? 'ACTIVE',
                 'description' => $data['description'] ?? null,
                 'is_featured_on_landing' => (bool) ($data['is_featured_on_landing'] ?? false),
-                'cover_image_path' => $data['cover_image_path'] ?? 'images/plot-green-valley.jpg',
+                'cover_image_path' => $data['cover_image_path'] ?? 'images/deoghar-plots-avenue.jpg',
             ]);
 
             $this->recordAudit(

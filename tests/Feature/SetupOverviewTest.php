@@ -26,9 +26,13 @@ class SetupOverviewTest extends TestCase
         // 1. Home Page (/)
         $home = $this->get('/');
         $home->assertStatus(200);
-        $home->assertSee('Realise Your Dream of Owning a Verified Plot');
+        $home->assertSee('Own a Clear-Title Plot in Growing Deoghar');
+        $home->assertSee('Deoghar Branch');
         $home->assertSee('Rejuvenating Life');
         $home->assertSee('Latest');
+        $home->assertSee('Site Gallery');
+        $home->assertSee('hero-deoghar-township.jpg');
+        $home->assertSee('deoghar-plots-avenue.jpg');
         $home->assertSee('Prime');
         $home->assertSee('Privacy Policy');
 
@@ -43,7 +47,7 @@ class SetupOverviewTest extends TestCase
         // 2-6. Dedicated Public URLs
         $this->get('/about')->assertStatus(200)->assertSee('About')->assertDontSee('RERA');
         $this->get('/projects')->assertStatus(200)->assertSee('Available Plots')->assertDontSee('RERA');
-        $this->get('/gallery')->assertStatus(200)->assertSee('Site &amp; Project Photo Gallery', false)->assertDontSee('RERA');
+        $this->get('/gallery')->assertStatus(200)->assertSee('Deoghar Site &amp; Township Photo Gallery', false)->assertDontSee('RERA');
         $this->get('/faqs')->assertStatus(200)->assertSee('Plot Buying Guide')->assertDontSee('RERA');
         $this->get('/contact')->assertStatus(200)->assertSee('Book a Site Visit')->assertDontSee('RERA');
         $this->get('/login')->assertStatus(200)->assertDontSee('RERA');
@@ -63,7 +67,7 @@ class SetupOverviewTest extends TestCase
         $inquiry = $this->post('/inquiry', [
             'full_name' => 'Priya Singh',
             'mobile' => '+91 9876543219',
-            'preferred_area' => 'East Bypass Corridor',
+            'preferred_area' => 'Deoghar – Jasidih Road Corridor',
             'plot_dimension' => '1000-1400',
             'inquiry_type' => 'site_visit',
             'privacy_accepted' => '1',
@@ -74,14 +78,14 @@ class SetupOverviewTest extends TestCase
         $this->assertDatabaseHas('landing_inquiries', [
             'full_name' => 'Priya Singh',
             'normalized_mobile' => '9876543219',
-            'preferred_area' => 'East Bypass Corridor',
+            'preferred_area' => 'Deoghar – Jasidih Road Corridor',
         ]);
 
         $contactInquiry = $this->post('/inquiry', [
             'source_page' => 'contact',
             'full_name' => 'Rohan Kumar',
             'mobile' => '9876543218',
-            'preferred_area' => 'East Bypass Corridor',
+            'preferred_area' => 'Deoghar – Jasidih Road Corridor',
             'plot_dimension' => '1400-2000',
             'inquiry_type' => 'plot_pricing',
             'privacy_accepted' => '1',

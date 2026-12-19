@@ -20,7 +20,7 @@ class CompanySettingsSeeder extends Seeder
             Storage::disk('local')->put($defaultLogoStoragePath, File::get($sourceLogoPath));
         }
 
-        $defaultAddress = "HO : Plot No. 59, Bypass Road, Patna - 800020\nBO : NH-20, Near Main Market, Bihar Sharif - 803101";
+        $defaultAddress = "Deoghar Branch : Jasidih Link Road, Near AIIMS Corridor, Deoghar, Jharkhand - 814112\nHO : Plot No. 59, Bypass Road, Patna - 800020";
         $defaultPhone = '+91 98765 43210';
         $defaultEmail = 'support@realestate-network.in';
 
@@ -59,7 +59,7 @@ class CompanySettingsSeeder extends Seeder
         if (blank($settings->logo_path) && Storage::disk('local')->exists($defaultLogoStoragePath)) {
             $updates['logo_path'] = $defaultLogoStoragePath;
         }
-        if (blank($settings->office_address)) {
+        if (blank($settings->office_address) || str_contains((string) $settings->office_address, 'Bihar Sharif - 803101')) {
             $updates['office_address'] = $defaultAddress;
         }
         if (blank($settings->support_phone)) {

@@ -181,7 +181,7 @@
                     @foreach ($contents as $content)
                         @php
                             [$secHeading, $secHelp] = $sectionMetaLabels[$content->section_key] ?? [ucfirst(str_replace('_', ' ', $content->section_key)), ''];
-                            $currentImage = $content->meta['image'] ?? ($content->section_key === 'hero' ? ($content->meta['hero_image'] ?? 'images/hero-township.jpg') : null);
+                            $currentImage = $content->meta['image'] ?? ($content->section_key === 'hero' ? ($content->meta['hero_image'] ?? 'images/hero-deoghar-township.jpg') : null);
                             $isAbout = $content->section_key === 'about_page';
                         @endphp
                         <form method="POST" action="{{ route('admin.landing-cms.contents.update', $content) }}" enctype="multipart/form-data" class="rounded-xl border border-slate-200 bg-slate-50 p-4 sm:p-5 space-y-3">
