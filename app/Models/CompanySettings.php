@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'support_email',
     'office_address',
     'advisory_hours',
+    'social_links',
     'logo_path',
     'favicon_path',
     'currency',
@@ -58,6 +59,7 @@ class CompanySettings extends Model
             'id_formats' => 'array',
             'sidebar_theme' => 'array',
             'bank_accounts' => 'array',
+            'social_links' => 'array',
             'qualification_period' => QualificationPeriod::class,
             'self_target_mode' => SelfTargetMode::class,
             'approved_at' => 'datetime',
@@ -181,5 +183,69 @@ class CompanySettings extends Model
             })
             ->values()
             ->all();
+    }
+
+    /**
+     * Supported footer social media platforms managed via Admin Branding settings.
+     *
+     * @return array<string, array{label: string, placeholder: string}>
+     */
+    public static function socialPlatforms(): array
+    {
+        return [
+            'facebook' => [
+                'label' => 'Facebook',
+                'placeholder' => 'https://facebook.com/yourpage',
+            ],
+            'instagram' => [
+                'label' => 'Instagram',
+                'placeholder' => 'https://instagram.com/yourhandle',
+            ],
+            'youtube' => [
+                'label' => 'YouTube',
+                'placeholder' => 'https://youtube.com/@yourchannel',
+            ],
+            'linkedin' => [
+                'label' => 'LinkedIn',
+                'placeholder' => 'https://linkedin.com/company/yourcompany',
+            ],
+            'twitter' => [
+                'label' => 'X (Twitter)',
+                'placeholder' => 'https://x.com/yourhandle',
+            ],
+            'whatsapp' => [
+                'label' => 'WhatsApp',
+                'placeholder' => 'https://wa.me/919876543210',
+            ],
+        ];
+    }
+
+    /**
+     * Normalize and return only configured, safe http/https social links for public footer display.
+     *
+     * @return array<string, string>
+     */
+    public function resolvedSocialLinks(): array
+    {
+        $saved = is_array($this->social_links) ? $this->social_links : [];
+        $resolved = [];
+
+        foreach (array_keys(self::socialPlatforms()) as $platform) {
+            $raw = trim((string) ($saved[$platform] ?? ''));
+            if ($raw === '') {
+                continue;
+            }
+
+            if (! preg_match('/^https?:\/\//i', $raw)) {
+                $raw = 'https://'.ltrim($raw, '/');
+            }
+
+            $scheme = strtolower((string) parse_url($raw, PHP_URL_SCHEME));
+            if (in_array($scheme, ['http', 'https'], true) && filter_var($raw, FILTER_VALIDATE_URL) !== false) {
+                $resolved[$platform] = $raw;
+            }
+        }
+
+        return $resolved;
     }
 }

@@ -159,6 +159,19 @@ class LandingCmsController extends Controller
 
     public function updateBranding(Request $request): RedirectResponse
     {
+        $rawSocialLinks = $request->input('social_links');
+        if (is_array($rawSocialLinks)) {
+            $normalizedSocials = [];
+            foreach ($rawSocialLinks as $key => $url) {
+                $cleanUrl = trim((string) $url);
+                if ($cleanUrl !== '' && ! preg_match('/^https?:\/\//i', $cleanUrl)) {
+                    $cleanUrl = 'https://'.ltrim($cleanUrl, '/');
+                }
+                $normalizedSocials[$key] = $cleanUrl !== '' ? $cleanUrl : null;
+            }
+            $request->merge(['social_links' => $normalizedSocials]);
+        }
+
         $validated = $request->validate([
             'company_name' => ['required', 'string', 'min:2', 'max:120'],
             'brand_tagline' => ['nullable', 'string', 'max:160'],
@@ -166,6 +179,8 @@ class LandingCmsController extends Controller
             'support_email' => ['nullable', 'email', 'max:160'],
             'office_address' => ['nullable', 'string', 'max:255'],
             'advisory_hours' => ['nullable', 'string', 'max:120'],
+            'social_links' => ['nullable', 'array'],
+            'social_links.*' => ['nullable', 'url:http,https', 'max:255'],
             'logo_file' => ['nullable', 'file', 'mimes:png,jpg,jpeg,webp,svg', 'max:4096'],
             'favicon_file' => ['nullable', 'file', 'mimes:ico,png,jpg,jpeg,svg', 'max:1024'],
             'remove_logo' => ['nullable', 'boolean'],

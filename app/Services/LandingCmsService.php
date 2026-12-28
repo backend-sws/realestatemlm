@@ -703,6 +703,7 @@ class LandingCmsService extends BaseService
                 'support_email',
                 'office_address',
                 'advisory_hours',
+                'social_links',
                 'logo_path',
                 'favicon_path',
             ]);
@@ -723,6 +724,19 @@ class LandingCmsService extends BaseService
                 $faviconPath = Storage::disk('local')->putFile('branding', $faviconFile);
             }
 
+            $socialLinks = $settings->social_links;
+            if (array_key_exists('social_links', $data)) {
+                $cleanedSocials = [];
+                $rawSocials = is_array($data['social_links']) ? $data['social_links'] : [];
+                foreach (array_keys(CompanySettings::socialPlatforms()) as $platform) {
+                    $url = trim((string) ($rawSocials[$platform] ?? ''));
+                    if ($url !== '') {
+                        $cleanedSocials[$platform] = $url;
+                    }
+                }
+                $socialLinks = $cleanedSocials !== [] ? $cleanedSocials : null;
+            }
+
             $settings->update([
                 'company_name' => trim((string) $data['company_name']),
                 'brand_tagline' => ! empty($data['brand_tagline']) ? trim((string) $data['brand_tagline']) : null,
@@ -730,6 +744,7 @@ class LandingCmsService extends BaseService
                 'support_email' => ! empty($data['support_email']) ? trim((string) $data['support_email']) : null,
                 'office_address' => ! empty($data['office_address']) ? trim((string) $data['office_address']) : null,
                 'advisory_hours' => ! empty($data['advisory_hours']) ? trim((string) $data['advisory_hours']) : null,
+                'social_links' => $socialLinks,
                 'logo_path' => $logoPath,
                 'favicon_path' => $faviconPath,
             ]);

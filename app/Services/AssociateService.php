@@ -221,23 +221,6 @@ class AssociateService extends BaseService
 
             $before = $locked->only(['associate_code', 'status', 'sponsor_id']);
 
-            $allowLegacyEdit = (bool) (CompanySettings::query()->latest('policy_version')->value('show_legacy_business_fields') ?? true);
-
-            $panDocPath = $locked->pan_document_path;
-            if ($panFile !== null) {
-                $panDocPath = Storage::disk('local')->putFile("kyc-docs/{$locked->id}", $panFile);
-            }
-
-            $bankProofPath = $locked->bank_proof_path;
-            if ($bankFile !== null) {
-                $bankProofPath = Storage::disk('local')->putFile("kyc-docs/{$locked->id}", $bankFile);
-            }
-
-            $aadharDocPath = $locked->aadhar_document_path;
-            if ($aadharFile !== null) {
-                $aadharDocPath = Storage::disk('local')->putFile("kyc-docs/{$locked->id}", $aadharFile);
-            }
-
             $locked->update(['status' => 'INACTIVE']);
             if ($locked->user !== null) {
                 $locked->user->update(['status' => 'INACTIVE']);

@@ -45,6 +45,14 @@ class WebsiteBrandingSettingsTest extends TestCase
             'support_email' => 'care@aurelialandcraft.in',
             'office_address' => '101 Ring Road Plaza, Patna',
             'advisory_hours' => 'Mon–Sun, 9:30 AM – 7:00 PM',
+            'social_links' => [
+                'facebook' => 'https://facebook.com/aurelialandcraft',
+                'instagram' => 'instagram.com/aurelialandcraft',
+                'youtube' => 'https://youtube.com/@aurelialandcraft',
+                'whatsapp' => 'https://wa.me/919811122334',
+                'linkedin' => '',
+                'twitter' => '',
+            ],
             'logo_file' => $logo,
             'favicon_file' => $favicon,
         ])->assertRedirect(route('admin.landing-cms.index', ['tab' => 'branding']));
@@ -52,6 +60,12 @@ class WebsiteBrandingSettingsTest extends TestCase
         $settings = CompanySettings::query()->latest('policy_version')->firstOrFail();
         $this->assertSame('Aurelia Landcraft', $settings->company_name);
         $this->assertSame('+91 98111 22334', $settings->support_phone);
+        $this->assertSame([
+            'facebook' => 'https://facebook.com/aurelialandcraft',
+            'instagram' => 'https://instagram.com/aurelialandcraft',
+            'youtube' => 'https://youtube.com/@aurelialandcraft',
+            'whatsapp' => 'https://wa.me/919811122334',
+        ], $settings->social_links);
         $this->assertNotNull($settings->logo_path);
         $this->assertNotNull($settings->favicon_path);
         Storage::disk('local')->assertExists($settings->logo_path);
@@ -69,6 +83,12 @@ class WebsiteBrandingSettingsTest extends TestCase
             ->assertSee('+91 98111 22334')
             ->assertSee('care@aurelialandcraft.in')
             ->assertSee('101 Ring Road Plaza, Patna')
+            ->assertSee('https://facebook.com/aurelialandcraft')
+            ->assertSee('https://instagram.com/aurelialandcraft')
+            ->assertSee('https://youtube.com/@aurelialandcraft')
+            ->assertSee('https://wa.me/919811122334')
+            ->assertSee('aria-label="Facebook"', false)
+            ->assertDontSee('aria-label="LinkedIn"', false)
             ->assertSee('/brand-asset/logo')
             ->assertSee('/brand-asset/favicon');
 

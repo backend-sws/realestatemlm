@@ -174,6 +174,32 @@
                 <p class="text-xs leading-relaxed text-emerald-100/90 max-w-sm">
                     {{ (isset($contents) ? $contents->get('footer')?->body : null) ?? 'Trusted residential, villa, and farmhouse plot developments featuring clear legal titles, wide paved boulevards, green parks, and transparent buyer documentation.' }}
                 </p>
+
+                @if (! empty($siteBrand['social_links']))
+                    @php
+                        $socialPlatforms = \App\Models\CompanySettings::socialPlatforms();
+                    @endphp
+                    <div class="pt-1 space-y-2">
+                        <div class="text-[11px] font-display font-bold uppercase tracking-wider text-[#6EE7B7]">Connect With Us</div>
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            @foreach ($siteBrand['social_links'] as $platformKey => $socialUrl)
+                                @php
+                                    $platformLabel = $socialPlatforms[$platformKey]['label'] ?? ucfirst($platformKey);
+                                @endphp
+                                <a
+                                    href="{{ $socialUrl }}"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    aria-label="{{ $platformLabel }}"
+                                    title="{{ $platformLabel }}"
+                                    class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/20 bg-white/10 text-emerald-50 hover:bg-[#EC7308] hover:border-[#EC7308] hover:text-white transition"
+                                >
+                                    <x-ui.social-icon :platform="$platformKey" class="h-4 w-4" />
+                                </a>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
             </div>
 
             <div class="lg:col-span-3 space-y-4">

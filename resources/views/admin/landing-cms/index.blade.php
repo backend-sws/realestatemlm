@@ -145,6 +145,37 @@
                         @endif
                     </div>
 
+                    <div class="sm:col-span-2 rounded-xl border border-emerald-200/80 bg-emerald-50/40 p-4 space-y-3">
+                        <div>
+                            <div class="text-xs font-bold text-slate-900">Footer Social Media Links &amp; Icons</div>
+                            <p class="text-[11px] text-slate-600">Add your social page URLs below. Only filled platforms will appear with icons in the public website footer.</p>
+                        </div>
+
+                        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                            @php
+                                $savedSocialLinks = old('social_links', is_array($companySettings?->social_links) ? $companySettings->social_links : []);
+                            @endphp
+                            @foreach (\App\Models\CompanySettings::socialPlatforms() as $platformKey => $platformMeta)
+                                <div>
+                                    <label for="social-{{ $platformKey }}" class="flex items-center gap-1.5 text-xs font-semibold text-slate-700 mb-1">
+                                        <span class="inline-flex h-5 w-5 items-center justify-center rounded bg-white border border-slate-200 text-[#034F2F]">
+                                            <x-ui.social-icon :platform="$platformKey" class="h-3.5 w-3.5" />
+                                        </span>
+                                        <span>{{ $platformMeta['label'] }} URL</span>
+                                    </label>
+                                    <input
+                                        id="social-{{ $platformKey }}"
+                                        name="social_links[{{ $platformKey }}]"
+                                        type="url"
+                                        value="{{ $savedSocialLinks[$platformKey] ?? '' }}"
+                                        placeholder="{{ $platformMeta['placeholder'] }}"
+                                        class="form-control bg-white text-xs"
+                                    >
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+
                     <div class="sm:col-span-2 pt-2">
                         <button type="submit" class="btn-primary">
                             Save Brand, Logo &amp; Contact Settings

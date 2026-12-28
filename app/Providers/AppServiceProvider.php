@@ -40,6 +40,7 @@ class AppServiceProvider extends ServiceProvider
      *     hours: string,
      *     logo_url: ?string,
      *     favicon_url: ?string,
+     *     social_links: array<string, string>,
      * }
      */
     private function resolveSiteBrand(): array
@@ -55,6 +56,7 @@ class AppServiceProvider extends ServiceProvider
             'hours' => 'Mon–Sat, 10:00 AM – 6:30 PM IST',
             'logo_url' => null,
             'favicon_url' => null,
+            'social_links' => [],
         ];
 
         try {
@@ -80,6 +82,7 @@ class AppServiceProvider extends ServiceProvider
                 'hours' => filled($settings->advisory_hours) ? (string) $settings->advisory_hours : 'Mon–Sat, 10:00 AM – 6:30 PM IST',
                 'logo_url' => ! empty($settings->logo_path) ? route('brand.asset', ['type' => 'logo', 'v' => $version]) : null,
                 'favicon_url' => ! empty($settings->favicon_path) ? route('brand.asset', ['type' => 'favicon', 'v' => $version]) : null,
+                'social_links' => $settings->resolvedSocialLinks(),
             ];
         } catch (Throwable) {
             return $default;
