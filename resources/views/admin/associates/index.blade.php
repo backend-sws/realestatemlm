@@ -350,7 +350,7 @@
 
             @foreach ($associates as $associate)
                 <x-ui.modal id="edit-associate-{{ $associate->id }}" :title="'Edit Associate — ' . $associate->associate_code">
-                    <form method="POST" action="{{ route('admin.associates.update', $associate) }}" class="space-y-4">
+                    <form method="POST" action="{{ route('admin.associates.update', $associate) }}" enctype="multipart/form-data" class="space-y-4">
                         @csrf
                         @method('PUT')
                         <div class="grid gap-4 sm:grid-cols-2">
@@ -518,6 +518,38 @@
                                     <option value="Savings" @selected($associate->account_type === 'Savings')>Savings</option>
                                     <option value="Current" @selected($associate->account_type === 'Current')>Current</option>
                                 </select>
+                            </div>
+                            <div class="sm:col-span-2 rounded-xl border border-emerald-200 bg-emerald-50/50 p-3.5 space-y-3">
+                                <div class="text-xs font-bold text-[#034F2F]">KYC &amp; Bank Cheque Document Uploads (PDF / JPG / PNG, max 5MB)</div>
+                                <div class="grid gap-3 sm:grid-cols-3">
+                                    <div>
+                                        <div class="flex items-center justify-between mb-1">
+                                            <label class="block text-[11px] font-semibold text-slate-700">PAN Document</label>
+                                            @if ($associate->pan_document_path)
+                                                <a href="{{ route('documents.kyc', ['associate' => $associate, 'type' => 'pan']) }}" target="_blank" class="text-[10px] font-bold text-emerald-700 hover:underline">View Current</a>
+                                            @endif
+                                        </div>
+                                        <input type="file" name="pan_document" accept=".pdf,.jpg,.jpeg,.png" class="form-control text-xs">
+                                    </div>
+                                    <div>
+                                        <div class="flex items-center justify-between mb-1">
+                                            <label class="block text-[11px] font-semibold text-slate-700">Aadhar Document</label>
+                                            @if ($associate->aadhar_document_path)
+                                                <a href="{{ route('documents.kyc', ['associate' => $associate, 'type' => 'aadhar']) }}" target="_blank" class="text-[10px] font-bold text-emerald-700 hover:underline">View Current</a>
+                                            @endif
+                                        </div>
+                                        <input type="file" name="aadhar_document" accept=".pdf,.jpg,.jpeg,.png" class="form-control text-xs">
+                                    </div>
+                                    <div>
+                                        <div class="flex items-center justify-between mb-1">
+                                            <label class="block text-[11px] font-semibold text-slate-700">Bank Cheque / Proof</label>
+                                            @if ($associate->bank_proof_path)
+                                                <a href="{{ route('documents.kyc', ['associate' => $associate, 'type' => 'bank']) }}" target="_blank" class="text-[10px] font-bold text-emerald-700 hover:underline">View Current</a>
+                                            @endif
+                                        </div>
+                                        <input type="file" name="bank_proof" accept=".pdf,.jpg,.jpeg,.png" class="form-control text-xs">
+                                    </div>
+                                </div>
                             </div>
                             @if ($showLegacyBusinessFields)
                                 <div class="sm:col-span-2 rounded-xl border border-amber-200 bg-amber-50/60 p-3 space-y-3">

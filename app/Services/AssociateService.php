@@ -57,13 +57,19 @@ class AssociateService extends BaseService
      *
      * @param  array{name: string, email: string, mobile: string, status: string, reason: string}  $data
      */
-    public function updateBasicInfo(User $actor, Associate $associate, array $data): ServiceResult
-    {
+    public function updateBasicInfo(
+        User $actor,
+        Associate $associate,
+        array $data,
+        ?UploadedFile $panFile = null,
+        ?UploadedFile $bankFile = null,
+        ?UploadedFile $aadharFile = null,
+    ): ServiceResult {
         if (! $actor->canAccess('module.associates.edit')) {
             throw new UnauthorizedActionException('You do not have permission to edit Associate details.');
         }
 
-        return $this->runInTransaction(function () use ($actor, $associate, $data): ServiceResult {
+        return $this->runInTransaction(function () use ($actor, $associate, $data, $panFile, $bankFile, $aadharFile): ServiceResult {
             $locked = Associate::query()->with('user')->lockForUpdate()->findOrFail($associate->id);
             $user = $locked->user;
 
@@ -118,6 +124,21 @@ class AssociateService extends BaseService
 
             $allowLegacyEdit = (bool) (CompanySettings::query()->latest('policy_version')->value('show_legacy_business_fields') ?? true);
 
+            $panDocPath = $locked->pan_document_path;
+            if ($panFile !== null) {
+                $panDocPath = Storage::disk('local')->putFile("kyc-docs/{$locked->id}", $panFile);
+            }
+
+            $bankProofPath = $locked->bank_proof_path;
+            if ($bankFile !== null) {
+                $bankProofPath = Storage::disk('local')->putFile("kyc-docs/{$locked->id}", $bankFile);
+            }
+
+            $aadharDocPath = $locked->aadhar_document_path;
+            if ($aadharFile !== null) {
+                $aadharDocPath = Storage::disk('local')->putFile("kyc-docs/{$locked->id}", $aadharFile);
+            }
+
             $locked->update([
                 'status' => $data['status'],
                 'sponsor_id' => $newSponsorId,
@@ -144,6 +165,9 @@ class AssociateService extends BaseService
                 'bank_name' => $data['bank_name'] ?? $locked->bank_name,
                 'branch_name' => $data['branch_name'] ?? $locked->branch_name,
                 'account_type' => $data['account_type'] ?? $locked->account_type,
+                'pan_document_path' => $panDocPath,
+                'bank_proof_path' => $bankProofPath,
+                'aadhar_document_path' => $aadharDocPath,
                 'legacy_self_business' => ($allowLegacyEdit && array_key_exists('legacy_self_business', $data)) ? round((float) ($data['legacy_self_business'] ?? 0), 2) : $locked->legacy_self_business,
                 'legacy_group_business' => ($allowLegacyEdit && array_key_exists('legacy_group_business', $data)) ? round((float) ($data['legacy_group_business'] ?? 0), 2) : $locked->legacy_group_business,
                 'reward_starting_rank_level' => ($allowLegacyEdit && array_key_exists('reward_starting_rank_level', $data)) ? ($data['reward_starting_rank_level'] ?: null) : $locked->reward_starting_rank_level,
@@ -198,6 +222,21 @@ class AssociateService extends BaseService
             $before = $locked->only(['associate_code', 'status', 'sponsor_id']);
 
             $allowLegacyEdit = (bool) (CompanySettings::query()->latest('policy_version')->value('show_legacy_business_fields') ?? true);
+
+            $panDocPath = $locked->pan_document_path;
+            if ($panFile !== null) {
+                $panDocPath = Storage::disk('local')->putFile("kyc-docs/{$locked->id}", $panFile);
+            }
+
+            $bankProofPath = $locked->bank_proof_path;
+            if ($bankFile !== null) {
+                $bankProofPath = Storage::disk('local')->putFile("kyc-docs/{$locked->id}", $bankFile);
+            }
+
+            $aadharDocPath = $locked->aadhar_document_path;
+            if ($aadharFile !== null) {
+                $aadharDocPath = Storage::disk('local')->putFile("kyc-docs/{$locked->id}", $aadharFile);
+            }
 
             $locked->update(['status' => 'INACTIVE']);
             if ($locked->user !== null) {
@@ -542,6 +581,21 @@ class AssociateService extends BaseService
             }
 
             $allowLegacyEdit = (bool) (CompanySettings::query()->latest('policy_version')->value('show_legacy_business_fields') ?? true);
+
+            $panDocPath = $locked->pan_document_path;
+            if ($panFile !== null) {
+                $panDocPath = Storage::disk('local')->putFile("kyc-docs/{$locked->id}", $panFile);
+            }
+
+            $bankProofPath = $locked->bank_proof_path;
+            if ($bankFile !== null) {
+                $bankProofPath = Storage::disk('local')->putFile("kyc-docs/{$locked->id}", $bankFile);
+            }
+
+            $aadharDocPath = $locked->aadhar_document_path;
+            if ($aadharFile !== null) {
+                $aadharDocPath = Storage::disk('local')->putFile("kyc-docs/{$locked->id}", $aadharFile);
+            }
 
             $locked->update([
                 'pan_encrypted' => $panInput !== '' ? strtoupper($panInput) : $locked->pan_encrypted,

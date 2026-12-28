@@ -265,4 +265,45 @@ class AssociateOnboardingAndKycProfileTest extends TestCase
         $this->assertSoftDeleted('associates', ['id' => $member->id]);
         $this->assertSame('INACTIVE', $memberUser->fresh()->status);
     }
+
+    public function test_admin_edit_associate_can_upload_pan_aadhar_and_bank_cheque_documents(): void
+    {
+        Storage::fake('local');
+        $this->seed(DatabaseSeeder::class);
+
+        $superAdmin = User::query()->where('email', 'superadmin@realestatemlm.test')->firstOrFail();
+        $associate = Associate::query()->where('associate_code', 'RE-1001')->firstOrFail();
+
+        $panDoc = UploadedFile::fake()->image('pan-edit.jpg', 600, 400);
+        $aadharDoc = UploadedFile::fake()->image('aadhar-edit.png', 600, 400);
+        $chequeDoc = UploadedFile::fake()->image('cancelled-cheque.jpg', 600, 400);
+
+        $this->actingAs($superAdmin)->put(route('admin.associates.update', $associate), [
+            'name' => $associate->user->name,
+            'mobile' => $associate->user->mobile,
+            'status' => 'ACTIVE',
+            'pan_number' => 'ABCDE1234F',
+            'aadhar_number' => '987654321012',
+            'bank_account_number' => '112233445566',
+            'ifsc_code' => 'SBIN0001234',
+            'bank_name' => 'State Bank of India',
+            'pan_document' => $panDoc,
+            'aadhar_document' => $aadharDoc,
+            'bank_proof' => $chequeDoc,
+            'reason' => 'Uploaded PAN, Aadhar, and cancelled bank cheque in Edit modal',
+        ])->assertRedirect(route('admin.associates.index'));
+
+        $fresh = $associate->fresh();
+        $this->assertNotNull($fresh->pan_document_path);
+        $this->assertNotNull($fresh->aadhar_document_path);
+        $this->assertNotNull($fresh->bank_proof_path);
+
+        Storage::disk('local')->assertExists($fresh->pan_document_path);
+        Storage::disk('local')->assertExists($fresh->aadhar_document_path);
+        Storage::disk('local')->assertExists($fresh->bank_proof_path);
+
+        $this->actingAs($superAdmin)->get(route('documents.kyc', ['associate' => $fresh, 'type' => 'pan']))->assertOk();
+        $this->actingAs($superAdmin)->get(route('documents.kyc', ['associate' => $fresh, 'type' => 'aadhar']))->assertOk();
+        $this->actingAs($superAdmin)->get(route('documents.kyc', ['associate' => $fresh, 'type' => 'bank']))->assertOk();
+    }
 }

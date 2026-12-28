@@ -105,6 +105,9 @@ class AssociateController extends Controller
             'bank_name' => ['nullable', 'string', 'max:100'],
             'branch_name' => ['nullable', 'string', 'max:120'],
             'account_type' => ['nullable', 'string', 'in:Savings,Current'],
+            'pan_document' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'aadhar_document' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'bank_proof' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
             'legacy_self_business' => ['nullable', 'numeric', 'min:0', 'max:9999999999'],
             'legacy_group_business' => ['nullable', 'numeric', 'min:0', 'max:9999999999'],
             'reward_starting_rank_level' => ['nullable', 'integer', 'min:1', 'max:50'],
@@ -115,7 +118,14 @@ class AssociateController extends Controller
             $validated['email'] = strtolower($associate->associate_code).'@associate.local';
         }
 
-        $result = $this->associateService->updateBasicInfo($request->user(), $associate, $validated);
+        $result = $this->associateService->updateBasicInfo(
+            $request->user(),
+            $associate,
+            $validated,
+            $request->file('pan_document'),
+            $request->file('bank_proof'),
+            $request->file('aadhar_document'),
+        );
 
         return $this->respondWithResult($request, $result, 'admin.associates.index');
     }
